@@ -68,6 +68,10 @@ export interface CalendarItem {
   readonly concealed?: boolean;
   /** Saved child IDs for tasks and reminders, including children no longer shown. */
   readonly childIds?: readonly string[];
+  /** Waiting on a Maybe answer (#757): why, and the decision deadline in the family's time zone. */
+  readonly maybe?: { readonly reason: string; readonly deadline: LocalDateTime } | null;
+  /** A Maybe that expired unanswered (#757), shown as "Expired — not confirmed" with status `declined`. */
+  readonly expired?: boolean;
 }
 
 export const CATEGORY_LABELS: Record<CalendarCategory | 'Reminder' | 'Task', TranslationKey> = {
@@ -182,6 +186,8 @@ export function toItems(
       location: hidden ? null : event.location,
       notes: hidden ? null : event.notes,
       warnings: event.warnings,
+      maybe: event.maybe ? { reason: event.maybe.reason, deadline: toFamilyLocal(event.maybe.deadline, timeZone) } : null,
+      expired: !!event.expiredUnconfirmed,
     } satisfies CalendarItem;
   });
 }

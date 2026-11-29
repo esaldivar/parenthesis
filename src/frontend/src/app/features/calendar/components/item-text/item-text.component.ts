@@ -1,6 +1,6 @@
 import { AppLocale } from '../../../../core/i18n/locale.service';
 import { translate } from '../../../../core/i18n/translations';
-import { monthDay, timeLabel } from '../../../../core/dates/dates';
+import { dateTimeLabel, monthDay, timeLabel } from '../../../../core/dates/dates';
 import { CalendarItem } from '../../calendar-items';
 
 // How a calendar item reads in words: when, its status and the one sentence a screen reader hears. The Quiet Planner
@@ -35,11 +35,18 @@ export function statusText(item: CalendarItem, locale: AppLocale = 'en'): string
   }
   switch (item.status) {
     case 'pending':
-      return translate('calendar.filter.pending', locale);
+      // A Maybe (#757) is still waiting, and says when the answer is due.
+      return item.maybe
+        ? translate('maybe.status', locale, { date: dateTimeLabel(item.maybe.deadline, locale === 'en' ? 'en-US' : locale) })
+        : translate('calendar.filter.pending', locale);
     case 'change-pending':
-      return item.pendingChange === 'Cancel' ? translate('calendar.cancel.pending', locale) : translate('calendar.filter.change-pending', locale);
+      return item.pendingChange === 'Cancel'
+        ? translate('calendar.cancel.pending', locale)
+        : item.maybe
+          ? translate('maybe.statusChange', locale)
+          : translate('calendar.filter.change-pending', locale);
     case 'declined':
-      return translate('calendar.filter.declined', locale);
+      return item.expired ? translate('maybe.expired', locale) : translate('calendar.filter.declined', locale);
     default:
       return null;
   }
@@ -52,9 +59,9 @@ export function statusWord(item: CalendarItem, locale: AppLocale = 'en'): string
   }
   switch (item.status) {
     case 'pending':
-      return translate('calendar.month.proposed', locale);
+      return item.maybe ? translate('maybe.answer', locale) : translate('calendar.month.proposed', locale);
     case 'declined':
-      return translate('feature.declined', locale);
+      return item.expired ? translate('maybe.expiredWord', locale) : translate('feature.declined', locale);
     case 'change-pending':
       return statusText(item, locale);
     default:

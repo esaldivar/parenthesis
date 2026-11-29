@@ -10,6 +10,11 @@ that points back here.
 
 ## Big projects
 
+- [ ] **Maybe with a decision deadline (#757).** Owner decisions needed: the milestone; whether Maybe applies to
+  proposed parenting time and swaps (implemented) or only to family events and holidays; one Maybe per request
+  (implemented) or allow changing the deadline; whether reminders and expiry notices should also be emailed (in-app
+  only now). On Development, check the Maybe form, tentative and expired states at 320px and 390px and on desktop in
+  both themes, with keyboard and a screen reader. The 24-hour reminder and expiry run on the server every 5 minutes.
 - [ ] **Mobile Month agenda visibility (#736).** On Development, verify the separate grid and agenda scroll areas at 320px and 390px in both themes. Confirm date taps, the selected-day heading above bottom navigation, and keyboard access to the last row and agenda actions.
 - [ ] **Release 0.5.0 follow-up (#741).** Verify the combined release head clears Sonar's new-code gate after the corrective PR lands. On Development, verify both feedback entry points, email delivery and focus, and retest the desktop diary full-entry reader with keyboard and NVDA.
 
