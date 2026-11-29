@@ -47,15 +47,19 @@ internal abstract class EventCreateHandler(CalendarDbContext db, IFamilyRoster r
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<DateTimeOffset?> MaybeDeadlineLimitAsync(ApprovalTarget target, CancellationToken cancellationToken)
+    /// <summary>A single proposed event's start; a repeating schedule takes no Maybe.</summary>
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> MaybeDeadlineLimitsAsync(
+        IReadOnlyCollection<ApprovalTarget> targets, CancellationToken cancellationToken)
     {
-        if (target.TargetType == CalendarEndpoints.SeriesTarget)
+        var ids = targets.Where(t => t.TargetType != CalendarEndpoints.SeriesTarget).Select(t => t.TargetId).Distinct().ToList();
+        if (ids.Count == 0)
         {
-            return null;
+            return new Dictionary<Guid, DateTimeOffset>();
         }
 
-        var calendarEvent = await db.Events.SingleOrDefaultAsync(e => e.Id == target.TargetId, cancellationToken);
-        return calendarEvent?.Status == EventStatus.PendingApproval ? calendarEvent.StartsAt : null;
+        return await db.Events
+            .Where(e => ids.Contains(e.Id) && e.Status == EventStatus.PendingApproval)
+            .ToDictionaryAsync(e => e.Id, e => e.StartsAt, cancellationToken);
     }
 
     public async Task MarkMaybeAsync(ApprovalTarget target, MaybeAnswer answer, CancellationToken cancellationToken)
@@ -132,12 +136,21 @@ internal sealed class CalendarModifyHandler(CalendarDbContext db, TimeProvider c
     }
 
     /// <summary>Before the event or the proposed time starts, whichever is first.</summary>
-    public async Task<DateTimeOffset?> MaybeDeadlineLimitAsync(ApprovalTarget target, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> MaybeDeadlineLimitsAsync(
+        IReadOnlyCollection<ApprovalTarget> targets, CancellationToken cancellationToken)
     {
-        var calendarEvent = await db.Events.SingleOrDefaultAsync(e => e.Id == target.TargetId, cancellationToken);
-        return calendarEvent is { Status: EventStatus.Confirmed, PendingChange: PendingChange.Modify, Proposed: { } proposed }
-            ? (proposed.StartsAt < calendarEvent.StartsAt ? proposed.StartsAt : calendarEvent.StartsAt)
-            : null;
+        var ids = targets.Select(t => t.TargetId).Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, DateTimeOffset>();
+        }
+
+        var changes = await db.Events
+            .Where(e => ids.Contains(e.Id) && e.Status == EventStatus.Confirmed && e.PendingChange == PendingChange.Modify)
+            .ToListAsync(cancellationToken);
+        return changes
+            .Where(e => e.Proposed is not null)
+            .ToDictionary(e => e.Id, e => e.Proposed!.StartsAt < e.StartsAt ? e.Proposed.StartsAt : e.StartsAt);
     }
 
     public async Task MarkMaybeAsync(ApprovalTarget target, MaybeAnswer answer, CancellationToken cancellationToken)

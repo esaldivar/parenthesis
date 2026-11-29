@@ -188,7 +188,7 @@ export class MaybeForm {
   /** Whether the chosen deadline leaves a full day for the reminder. */
   protected readonly reminderNote = computed(() => {
     const { date, time } = this.values();
-    const chosen = date && time ? Date.parse(fromFamilyLocal(`${date}T${time}`, this.timeZone())) : NaN;
+    const chosen = date && time ? Date.parse(fromFamilyLocal(`${date}T${time}`, this.timeZone())) : Number.NaN;
     return translate(Number.isFinite(chosen) && chosen - Date.now() < 24 * 3_600_000 ? 'maybe.noReminder' : 'maybe.reminder', this.locale.locale());
   });
 
