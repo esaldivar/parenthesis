@@ -52,6 +52,15 @@ Status: approved design decisions for future implementation. Do not interrupt th
 - Joint event acceptance must not implicitly change custody/parenting time.
 - **One-off joint events only for the first version**; recurrence can be considered later.
 
+## Maybe with a decision deadline (#757, November 29, 2026)
+- **Where it's offered.** Alongside Approve and Decline, only on a single invitation that needs the other parent's agreement: a proposed family event, holiday or parenting time, and a proposed change to a confirmed one (including a parenting-time swap). Never on tasks, reminders, events that don't need approval, cancellations, repeating schedules, children or PINs. The API decides (`canMaybe`), and refuses Maybe elsewhere.
+- **What it needs.** A reason and a decision deadline chosen by the answering parent: in the future and before the event (or, for a change, the earlier of the current and proposed start) starts. Both the form and the API check it. Maybe is answered once per request; Accept and Decline stay available until the deadline.
+- **What both parents see.** The request still waits: it's never shown as confirmed. Its status reads "Maybe — decision due {date}" (the short word "Maybe" on cards and bars), and its details show who answered, why and the deadline. Children never see it.
+- **Notices (in-app).** The requester is told of the Maybe and of the final Accept or Decline. The answering parent is reminded 24 hours before the deadline, once, only when the deadline was at least 24 hours away when they answered.
+- **Expiry.** Unanswered by the deadline, the server expires it with no client open (it checks every few minutes, and refuses any answer after the deadline at once). It reads "Expired — not confirmed", is treated as declined for scheduling (never on the schedule, never a conflict), both parents are told, and it stays on each calendar like a declined request until its dates pass or that parent removes it. The history shows Expired, distinct from Declined. A new invitation is needed to reopen it.
+- **Custody is never changed by an expiry.** An expired change or swap is dropped and the confirmed event, parenting time included, stays exactly as it was; nothing established is cancelled.
+- A Maybe request waits for its own deadline, not the 14-day request lifetime.
+
 ## Repeats (#238, #239, October 23, 2026)
 - Repeat options: does not repeat, every day, every week on the start's weekday, every month on the start's date, and Custom (every 1 to 99 days, weeks on chosen weekdays, or months). No yearly repeat. A repeat ends on a date or after a number of times, within a year of the first date.
 - Monthly repeats use the same date each month and skip months without it (the 31st skips 30-day months).
