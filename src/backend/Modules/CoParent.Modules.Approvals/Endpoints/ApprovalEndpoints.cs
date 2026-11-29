@@ -92,14 +92,10 @@ internal static class ApprovalEndpoints
                 .Where(r => r.Status == ChangeRequestStatus.Pending)
                 .OrderBy(r => r.CreatedAt)
                 .ToListAsync(cancellationToken);
-        var views = new List<ChangeRequestView>(pending.Count);
-        foreach (var request in pending)
-        {
-            var limit = await MaybeLimitAsync(request, tenant.MembershipId, maybeTargets, clock.GetUtcNow(), cancellationToken);
-            views.Add(View(request, tenant.MembershipId, Required(request, handlers, parents), limit));
-        }
-
-        return TypedResults.Ok(views);
+        var limits = await MaybeLimitsAsync(pending, tenant.MembershipId, maybeTargets, clock.GetUtcNow(), cancellationToken);
+        return TypedResults.Ok(pending
+            .Select(r => View(r, tenant.MembershipId, Required(r, handlers, parents), limits.TryGetValue(r.Id, out var limit) ? limit : null))
+            .ToList());
     }
 
     private static async Task<Results<Ok<ChangeRequestView>, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>> DecideAsync(
@@ -231,7 +227,10 @@ internal static class ApprovalEndpoints
 
         var maybe = s.MaybeTargets.SingleOrDefault(t => t.Type == request.Type);
         var target = new ApprovalTarget(request.Id, request.FamilyId, request.TargetType, request.TargetId);
-        var limit = maybe is null ? null : await maybe.MaybeDeadlineLimitAsync(target, cancellationToken);
+        var limit = maybe is not null
+            && (await maybe.MaybeDeadlineLimitsAsync([target], cancellationToken)).TryGetValue(request.TargetId, out var found)
+                ? found
+                : (DateTimeOffset?)null;
         if (maybe is null || limit is null)
         {
             return TypedResults.Problem(
@@ -322,21 +321,34 @@ internal static class ApprovalEndpoints
     }
 
     /// <summary>
-    /// The latest deadline a Maybe may have, when this parent can still answer Maybe on the request; otherwise null.
+    /// For each request this parent can still answer Maybe on, the latest its deadline may be, keyed by request id.
+    /// Each target type loads its limits in one query (Copilot review on #759): never one query per request.
     /// </summary>
-    private static async Task<DateTimeOffset?> MaybeLimitAsync(
-        ChangeRequest request, Guid membershipId, IEnumerable<IMaybeTarget> maybeTargets, DateTimeOffset now, CancellationToken cancellationToken)
+    private static async Task<Dictionary<Guid, DateTimeOffset>> MaybeLimitsAsync(
+        IReadOnlyList<ChangeRequest> requests, Guid membershipId, IEnumerable<IMaybeTarget> maybeTargets, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (request.Status != ChangeRequestStatus.Pending || request.IsTentative || request.ProposerMembershipId == membershipId
-            || request.Decisions.Any(d => d.DeciderMembershipId == membershipId)
-            || maybeTargets.SingleOrDefault(t => t.Type == request.Type) is not { } maybe)
+        var limits = new Dictionary<Guid, DateTimeOffset>();
+        var open = requests.Where(r => r.Status == ChangeRequestStatus.Pending && !r.IsTentative && r.ProposerMembershipId != membershipId
+            && r.Decisions.All(d => d.DeciderMembershipId != membershipId));
+        foreach (var byType in open.GroupBy(r => r.Type))
         {
-            return null;
+            if (maybeTargets.SingleOrDefault(t => t.Type == byType.Key) is not { } maybe)
+            {
+                continue;
+            }
+
+            var found = await maybe.MaybeDeadlineLimitsAsync(
+                byType.Select(r => new ApprovalTarget(r.Id, r.FamilyId, r.TargetType, r.TargetId)).ToList(), cancellationToken);
+            foreach (var request in byType)
+            {
+                if (found.TryGetValue(request.TargetId, out var limit) && limit > now)
+                {
+                    limits[request.Id] = limit;
+                }
+            }
         }
 
-        var limit = await maybe.MaybeDeadlineLimitAsync(
-            new ApprovalTarget(request.Id, request.FamilyId, request.TargetType, request.TargetId), cancellationToken);
-        return limit > now ? limit : null;
+        return limits;
     }
 
     /// <summary>The proposer can take a pending request back.</summary>

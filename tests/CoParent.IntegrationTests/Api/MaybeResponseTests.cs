@@ -236,6 +236,42 @@ public sealed class MaybeResponseTests(ApiFactory api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_inbox_gives_each_waiting_request_its_own_Maybe_limit()
+    {
+        using var f = await FamilyAsync();
+        var weekend = await JsonAsync(await f.Dad.PostAsync(Events(f), ParentingTime(f, _start)));
+        await Decide(f.Mom, f, weekend, "approve");
+        var swap = await JsonAsync(await f.Dad.PostAsync(
+            $"{Events(f)}/{weekend.GetProperty("id").GetGuid()}/swap", new { startsAt = _start.AddDays(-2), endsAt = _start, allDay = true }));
+        var dinner = await DinnerAsync(f);
+        var lunch = await JsonAsync(await f.Dad.PostAsync(Events(f), Dinner(_start.AddDays(3))));
+        var series = await JsonAsync(await f.Dad.PostAsync(Events(f), new
+        {
+            category = "ParentingTime",
+            title = "Weekends with Dad",
+            startsAt = _start.AddDays(21),
+            endsAt = _start.AddDays(22),
+            allDay = true,
+            childIds = new[] { f.KaiId },
+            caregiverMembershipId = f.DadMembershipId,
+            repeat = new { days = new[] { _start.AddDays(21).DayOfWeek }, count = 3 },
+        }));
+
+        var inbox = (await InboxAsync(f.Mom, f)).ToDictionary(r => r.GetProperty("id").GetGuid());
+        DateTimeOffset? Limit(JsonElement created) =>
+            inbox[created.GetProperty("changeRequestId").GetGuid()].GetProperty("maybeDeadlineLimit") is { ValueKind: JsonValueKind.String } limit
+                ? limit.GetDateTimeOffset()
+                : null;
+
+        // A swap is limited by the earlier of its current and proposed starts; each family event by its own start.
+        Assert.Equal(_start.AddDays(-2), Limit(swap));
+        Assert.Equal(_start, Limit(dinner));
+        Assert.Equal(_start.AddDays(3), Limit(lunch));
+        Assert.Null(Limit(series));
+        Assert.Equal(3, inbox.Values.Count(r => r.GetProperty("canMaybe").GetBoolean()));
+    }
+
+    [Fact]
     public async Task A_14_day_old_request_with_a_Maybe_waits_for_its_own_deadline()
     {
         using var f = await FamilyAsync();

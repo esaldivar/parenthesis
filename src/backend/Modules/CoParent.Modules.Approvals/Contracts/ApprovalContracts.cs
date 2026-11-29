@@ -78,10 +78,12 @@ public interface IMaybeTarget
     string Type { get; }
 
     /// <summary>
-    /// The latest a Maybe's decision deadline may be (when the event starts), or null when this target can't take a
-    /// Maybe (for example, a repeating schedule).
+    /// For each target that can take a Maybe, the latest its decision deadline may be (when the event starts), keyed by
+    /// <see cref="ApprovalTarget.TargetId"/>. A target that can't (for example, a repeating schedule) is left out. Loads
+    /// them all at once, so the approvals inbox costs one query per target type, not one per request.
     /// </summary>
-    Task<DateTimeOffset?> MaybeDeadlineLimitAsync(ApprovalTarget target, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, DateTimeOffset>> MaybeDeadlineLimitsAsync(
+        IReadOnlyCollection<ApprovalTarget> targets, CancellationToken cancellationToken);
 
     /// <summary>Shows the Maybe, its reason and deadline on both parents' calendars. Deciding the request clears it.</summary>
     Task MarkMaybeAsync(ApprovalTarget target, MaybeAnswer answer, CancellationToken cancellationToken);
