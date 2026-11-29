@@ -1108,7 +1108,7 @@ export const featureTranslations = {
   "maybe.answer": ["Maybe", "Tal vez"],
   "maybe.title": ["Answer Maybe", "Responder Tal vez"],
   "maybe.explain": ["The request keeps waiting for your answer. If you don’t accept or decline by your deadline, it expires and isn’t confirmed.", "La solicitud sigue esperando tu respuesta. Si no la aceptas o rechazas antes de tu fecha límite, vence y no se confirma."],
-  "maybe.reason.label": ["Why can’t you answer yet? (required)", "¿Por qué aún no puedes responder? (obligatorio)"],
+  "maybe.reason.label": ["Why can’t you answer yet?", "¿Por qué aún no puedes responder?"],
   "maybe.reason.required": ["Say why you can’t answer yet.", "Di por qué aún no puedes responder."],
   "maybe.deadline.label": ["I’ll decide by", "Decidiré antes del"],
   "maybe.deadline.date": ["Decision date", "Fecha de decisión"],
