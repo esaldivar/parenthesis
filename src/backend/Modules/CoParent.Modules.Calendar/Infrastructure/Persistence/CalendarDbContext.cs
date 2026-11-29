@@ -64,6 +64,7 @@ internal sealed class CalendarDbContext(DbContextOptions<CalendarDbContext> opti
             e.HasMany(x => x.Children).WithOne().HasForeignKey(c => c.EventId);
             e.Navigation(x => x.Children).AutoInclude();
             e.Property(x => x.PendingChange).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.MaybeReason).HasMaxLength(CalendarEvent.MaybeReasonMaxLength);
             e.OwnsOne(x => x.Proposed, p =>
             {
                 p.Property(x => x.Title).HasMaxLength(CalendarEvent.TitleMaxLength);

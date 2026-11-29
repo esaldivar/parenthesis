@@ -260,7 +260,7 @@ export interface ChangeRequest {
   readonly summary: string;
   /** The proposer's optional note to the other parent (e.g. why they ask for a swap). Shown in the app only. */
   readonly reason: string | null;
-  readonly status: 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn';
+  readonly status: 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn' | 'Expired';
   readonly proposerMembershipId: string;
   readonly createdAt: string;
   readonly approvals: number;
@@ -271,6 +271,21 @@ export interface ChangeRequest {
   readonly proposedByYou: boolean;
   readonly resolvedAt: string | null;
   readonly decisions: readonly { deciderMembershipId: string; decision: 'Approve' | 'Reject'; comment: string | null; decidedAt: string }[];
+  /** A Maybe answer (#757): who, why and the decision deadline; the request still waits for Accept or Decline. */
+  readonly maybe?: MaybeAnswer | null;
+  /** True when this parent can still answer Maybe: an eligible invitation, not yet answered Maybe. */
+  readonly canMaybe?: boolean;
+  /** The latest the deadline may be (when the event starts), while `canMaybe`. */
+  readonly maybeDeadlineLimit?: string | null;
+}
+
+export interface MaybeAnswer {
+  readonly membershipId: string;
+  readonly reason: string;
+  readonly deadline: string;
+  readonly answeredAt: string;
+  /** False when the deadline was too close for the 24-hour reminder. */
+  readonly reminderDue: boolean;
 }
 
 export type DeviceKind = 'Household' | 'ChildPaired';
@@ -592,6 +607,10 @@ export interface CalendarEvent {
   /** A repeating event's series (#193): each date is its own event; `repeat` says how it repeats. */
   readonly seriesId?: string | null;
   readonly repeat?: EventRepeat | null;
+  /** The request waits on a Maybe answer (#757): why, and the decision deadline. Children never get it. */
+  readonly maybe?: { readonly reason: string; readonly deadline: string } | null;
+  /** A Maybe left unanswered past its deadline (#757): "Expired — not confirmed", never on the schedule. */
+  readonly expiredUnconfirmed?: boolean;
 }
 
 export interface NewCalendarEvent {
@@ -1010,9 +1029,12 @@ export interface SchoolHistoryPage {
   readonly beforeRevision: number | null;
 }
 
+/** Calendar notices, and the Maybe answer's (#757): answered, reminder, accepted, declined, expired. */
+export type NotificationKind = 'Added' | 'Updated' | 'Cancelled' | 'Maybe' | 'MaybeReminder' | 'MaybeAccepted' | 'MaybeDeclined' | 'MaybeExpired';
+
 export interface NotificationItem {
   id: string;
-  kind: 'Added' | 'Updated' | 'Cancelled';
+  kind: NotificationKind;
   createdAt: string;
   seen: boolean;
   eventId: string | null;
@@ -1267,6 +1289,9 @@ export class Api {
     this.call(this.http.post<ChangeRequest>(`/api/families/${familyId}/approvals/${requestId}/approve`, { comment }));
   reject = (familyId: string, requestId: string, comment?: string) =>
     this.call(this.http.post<ChangeRequest>(`/api/families/${familyId}/approvals/${requestId}/reject`, { comment }));
+  /** Maybe (#757): a reason and a decision deadline (an ISO instant before the event starts). */
+  maybe = (familyId: string, requestId: string, reason: string, deadline: string) =>
+    this.call(this.http.post<ChangeRequest>(`/api/families/${familyId}/approvals/${requestId}/maybe`, { reason, deadline }));
   withdraw = (familyId: string, requestId: string) =>
     this.call(this.http.post<void>(`/api/families/${familyId}/approvals/${requestId}/withdraw`, {}));
 

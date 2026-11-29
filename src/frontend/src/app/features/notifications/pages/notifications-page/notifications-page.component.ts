@@ -2,7 +2,7 @@ import { AppDatePipe } from '../../../../core/i18n/locale-formatting';
 import { TranslatePipe } from '../../../../core/i18n/translations';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, afterNextRender, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api, NotificationItem } from '../../../../core/api/api';
+import { Api, NotificationItem, NotificationKind } from '../../../../core/api/api';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { NotificationsStore } from '../../../../core/notifications/notifications.store';
 
@@ -18,7 +18,7 @@ import { NotificationsStore } from '../../../../core/notifications/notifications
       @if (items().length) {
         <ol role="list">
           @for (item of items(); track item.id) {
-            <li [class.cancelled]="item.kind === 'Cancelled'">
+            <li [class.cancelled]="item.kind === 'Cancelled' || item.kind === 'MaybeExpired' || item.kind === 'MaybeDeclined'" [class.maybe]="item.kind === 'Maybe' || item.kind === 'MaybeReminder'">
               <span class="icon" aria-hidden="true">{{ icons[item.kind] }}</span>
               <div>
                 <strong>{{ labels[item.kind] | tr }}</strong>
@@ -70,6 +70,7 @@ import { NotificationsStore } from '../../../../core/notifications/notifications
       font-weight: bold;
     }
     .cancelled .icon { background: var(--color-status-rejected-bg); }
+    .maybe .icon { background: var(--color-status-pending-bg); border: 1px dotted var(--color-outline); }
     time, a { display: block; }
     a, button { color: var(--color-action); min-height: var(--target-min); }
     a { display: inline-flex; align-items: center; }
@@ -93,12 +94,26 @@ export class NotificationsPage implements OnInit {
   protected readonly loading = signal(false);
   protected readonly error = signal(false);
   protected readonly hasMore = signal(false);
-  protected readonly icons = { Added: '+', Updated: '↻', Cancelled: '×' };
+  protected readonly icons: Record<NotificationKind, string> = {
+    Added: '+',
+    Updated: '↻',
+    Cancelled: '×',
+    Maybe: '?',
+    MaybeReminder: '!',
+    MaybeAccepted: '✓',
+    MaybeDeclined: '×',
+    MaybeExpired: '⌛',
+  };
   protected readonly labels = {
     Added: 'notification.added',
     Updated: 'notification.updated',
     Cancelled: 'notification.cancelled',
-  } as const;
+    Maybe: 'notification.maybe',
+    MaybeReminder: 'notification.maybeReminder',
+    MaybeAccepted: 'notification.maybeAccepted',
+    MaybeDeclined: 'notification.maybeDeclined',
+    MaybeExpired: 'notification.maybeExpired',
+  } as const satisfies Record<NotificationKind, string>;
 
   ngOnInit(): void {
     void this.load(false);

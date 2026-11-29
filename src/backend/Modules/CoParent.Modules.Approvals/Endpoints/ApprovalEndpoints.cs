@@ -15,6 +15,15 @@ namespace CoParent.Modules.Approvals.Endpoints;
 
 internal sealed record DecisionRequest(string? Comment);
 
+/// <summary>A Maybe answer (#757): why, and the decision deadline the answering parent chooses.</summary>
+internal sealed record MaybeRequest(string? Reason, DateTimeOffset? Deadline);
+
+/// <summary>
+/// A Maybe answer while it waits (#757): who answered, why, and when they'll decide by. <paramref name="ReminderDue"/>
+/// is false when the deadline was too close for a 24-hour reminder.
+/// </summary>
+internal sealed record MaybeView(Guid MembershipId, string Reason, DateTimeOffset Deadline, DateTimeOffset AnsweredAt, bool ReminderDue);
+
 internal sealed record DecisionView(Guid DeciderMembershipId, string Decision, string? Comment, DateTimeOffset DecidedAt);
 
 internal sealed record ChangeRequestView(
@@ -32,7 +41,10 @@ internal sealed record ChangeRequestView(
     bool CanDecide,
     bool ProposedByYou,
     DateTimeOffset? ResolvedAt,
-    IReadOnlyList<DecisionView> Decisions);
+    IReadOnlyList<DecisionView> Decisions,
+    MaybeView? Maybe = null,
+    bool CanMaybe = false,
+    DateTimeOffset? MaybeDeadlineLimit = null);
 
 /// <summary>The approvals inbox and decisions (ADR-0003). Parents only; children never see approvals.</summary>
 internal static class ApprovalEndpoints
@@ -49,6 +61,7 @@ internal static class ApprovalEndpoints
             "/{requestId:guid}/reject",
             (Guid requestId, DecisionRequest? body, [AsParameters] DecisionServices s, CancellationToken ct) =>
                 DecideAsync(requestId, Decision.Reject, body?.Comment, s, ct));
+        approvals.MapPost("/{requestId:guid}/maybe", MaybeAsync);
         approvals.MapPost("/{requestId:guid}/withdraw", WithdrawAsync);
     }
 
@@ -59,6 +72,8 @@ internal static class ApprovalEndpoints
         ApprovalsDbContext db,
         IEnumerable<IApprovalTargetHandler> handlers,
         IApprovalParticipants participants,
+        IEnumerable<IMaybeTarget> maybeTargets,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (tenant.Role != FamilyRole.Parent)
@@ -77,7 +92,14 @@ internal static class ApprovalEndpoints
                 .Where(r => r.Status == ChangeRequestStatus.Pending)
                 .OrderBy(r => r.CreatedAt)
                 .ToListAsync(cancellationToken);
-        return TypedResults.Ok(pending.Select(r => View(r, tenant.MembershipId, Required(r, handlers, parents))).ToList());
+        var views = new List<ChangeRequestView>(pending.Count);
+        foreach (var request in pending)
+        {
+            var limit = await MaybeLimitAsync(request, tenant.MembershipId, maybeTargets, clock.GetUtcNow(), cancellationToken);
+            views.Add(View(request, tenant.MembershipId, Required(request, handlers, parents), limit));
+        }
+
+        return TypedResults.Ok(views);
     }
 
     private static async Task<Results<Ok<ChangeRequestView>, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>> DecideAsync(
@@ -103,23 +125,14 @@ internal static class ApprovalEndpoints
             return TypedResults.NotFound();
         }
 
-        if (request.Status != ChangeRequestStatus.Pending)
+        var now = s.Clock.GetUtcNow();
+        if (CantAnswer(request, s.Tenant.MembershipId, now) is { } cantAnswer)
         {
-            return TypedResults.Problem(title: "This request has already been decided.", statusCode: StatusCodes.Status409Conflict);
-        }
-
-        if (request.ProposerMembershipId == s.Tenant.MembershipId
-            || request.Decisions.Any(d => d.DeciderMembershipId == s.Tenant.MembershipId))
-        {
-            return TypedResults.Problem(
-                title: "You've already given your answer on this request.",
-                detail: "Proposing counts as your approval. The other parent decides.",
-                statusCode: StatusCodes.Status409Conflict);
+            return cantAnswer;
         }
 
         var handler = s.Handlers.Single(h => h.Type == request.Type);
         var parents = await s.Participants.CountActiveParentsAsync(cancellationToken);
-        var now = s.Clock.GetUtcNow();
         var userId = s.Http.User.GetUserId();
         var target = new ApprovalTarget(request.Id, request.FamilyId, request.TargetType, request.TargetId);
 
@@ -149,6 +162,14 @@ internal static class ApprovalEndpoints
                     await handler.ApplyAsync(target, ct);
                 }
 
+                // A Maybe answered for good: the requester hears the final decision (#757).
+                if (request.IsTentative && request.Status != ChangeRequestStatus.Pending
+                    && s.MaybeTargets.SingleOrDefault(t => t.Type == request.Type) is { } maybe)
+                {
+                    var notice = request.Status == ChangeRequestStatus.Approved ? MaybeNotice.Accepted : MaybeNotice.Declined;
+                    await maybe.NotifyAsync(target, notice, [request.ProposerMembershipId], ct);
+                }
+
                 await s.Db.SaveChangesAsync(ct);
                 var action = decision == Decision.Reject ? "change_request.rejected" : "change_request.approved";
                 await s.Audit.RecordAsync(new AuditEntry(request.FamilyId, userId, action, "change_request", request.Id), ct);
@@ -167,6 +188,155 @@ internal static class ApprovalEndpoints
         }
 
         return TypedResults.Ok(View(request, s.Tenant.MembershipId, Required(request, s.Handlers, parents)));
+    }
+
+    /// <summary>
+    /// Maybe (#757): the deciding parent can't answer yet. It needs a reason and a decision deadline in the future and
+    /// before the event starts. The request stays pending and keeps its Accept and Decline; the requester is told, the
+    /// answering parent is reminded 24 hours before the deadline, and unanswered by then it expires on the server.
+    /// Only invitations that need agreement take it (see <see cref="IMaybeTarget"/>), and only once per request.
+    /// </summary>
+    private static async Task<Results<Ok<ChangeRequestView>, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>> MaybeAsync(
+        Guid requestId, MaybeRequest? body, [AsParameters] DecisionServices s, CancellationToken cancellationToken)
+    {
+        if (s.Tenant.Role != FamilyRole.Parent)
+        {
+            return TypedResults.Forbid();
+        }
+
+        if (MaybeErrors(body) is { } errors)
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        var request = await s.Db.ChangeRequests.SingleOrDefaultAsync(r => r.Id == requestId, cancellationToken);
+        if (request is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var now = s.Clock.GetUtcNow();
+        if (CantAnswer(request, s.Tenant.MembershipId, now) is { } refused)
+        {
+            return refused;
+        }
+
+        if (request.IsTentative)
+        {
+            return TypedResults.Problem(
+                title: "Maybe has already been answered on this request.",
+                detail: "Accept or decline it before the deadline.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        var maybe = s.MaybeTargets.SingleOrDefault(t => t.Type == request.Type);
+        var target = new ApprovalTarget(request.Id, request.FamilyId, request.TargetType, request.TargetId);
+        var limit = maybe is null ? null : await maybe.MaybeDeadlineLimitAsync(target, cancellationToken);
+        if (maybe is null || limit is null)
+        {
+            return TypedResults.Problem(
+                title: "Maybe isn't available for this request.",
+                detail: "Accept or decline it.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        var reason = body!.Reason!.Trim();
+        var deadline = body.Deadline!.Value.ToUniversalTime();
+        if (deadline <= now || deadline >= limit)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["deadline"] = ["Choose a time in the future and before the event starts."],
+            });
+        }
+
+        try
+        {
+            await s.UnitOfWork.ExecuteAsync(async ct =>
+            {
+                request.MarkMaybe(s.Tenant.MembershipId, reason, deadline, now);
+                await maybe.MarkMaybeAsync(target, new MaybeAnswer(reason, deadline), ct);
+                await maybe.NotifyAsync(target, MaybeNotice.Maybe, [request.ProposerMembershipId], ct);
+                await s.Db.SaveChangesAsync(ct);
+                await s.Audit.RecordAsync(
+                    new AuditEntry(request.FamilyId, s.Http.User.GetUserId(), "change_request.maybe", "change_request", request.Id), ct);
+            }, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return TypedResults.Problem(
+                title: "Someone else just answered this request.", detail: "Refresh to see its current state.", statusCode: StatusCodes.Status409Conflict);
+        }
+
+        var parents = await s.Participants.CountActiveParentsAsync(cancellationToken);
+        return TypedResults.Ok(View(request, s.Tenant.MembershipId, Required(request, s.Handlers, parents)));
+    }
+
+    /// <summary>A Maybe needs a reason (up to the limit) and a deadline; null when both are there.</summary>
+    private static Dictionary<string, string[]>? MaybeErrors(MaybeRequest? body)
+    {
+        var reason = body?.Reason?.Trim();
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrEmpty(reason))
+        {
+            errors["reason"] = ["Say why you can't answer yet."];
+        }
+        else if (reason.Length > ChangeRequest.MaybeReasonMaxLength)
+        {
+            errors["reason"] = [$"Keep the reason under {ChangeRequest.MaybeReasonMaxLength} characters."];
+        }
+
+        if (body?.Deadline is null)
+        {
+            errors["deadline"] = ["Choose when you'll decide by."];
+        }
+
+        return errors.Count > 0 ? errors : null;
+    }
+
+    /// <summary>
+    /// Why this parent can't answer the request now, or null: it's decided, they've answered (proposing counts), or a
+    /// Maybe's deadline passed (#757). The server expires that shortly; an answer after the deadline never counts.
+    /// </summary>
+    private static ProblemHttpResult? CantAnswer(ChangeRequest request, Guid membershipId, DateTimeOffset now)
+    {
+        if (request.Status != ChangeRequestStatus.Pending)
+        {
+            return TypedResults.Problem(title: "This request has already been decided.", statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (request.ProposerMembershipId == membershipId || request.Decisions.Any(d => d.DeciderMembershipId == membershipId))
+        {
+            return TypedResults.Problem(
+                title: "You've already given your answer on this request.",
+                detail: "Proposing counts as your approval. The other parent decides.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        return request.DecisionDeadline <= now
+            ? TypedResults.Problem(
+                title: "The decision deadline has passed.",
+                detail: "This request expired without an answer. A new invitation is needed to reopen it.",
+                statusCode: StatusCodes.Status409Conflict)
+            : null;
+    }
+
+    /// <summary>
+    /// The latest deadline a Maybe may have, when this parent can still answer Maybe on the request; otherwise null.
+    /// </summary>
+    private static async Task<DateTimeOffset?> MaybeLimitAsync(
+        ChangeRequest request, Guid membershipId, IEnumerable<IMaybeTarget> maybeTargets, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (request.Status != ChangeRequestStatus.Pending || request.IsTentative || request.ProposerMembershipId == membershipId
+            || request.Decisions.Any(d => d.DeciderMembershipId == membershipId)
+            || maybeTargets.SingleOrDefault(t => t.Type == request.Type) is not { } maybe)
+        {
+            return null;
+        }
+
+        var limit = await maybe.MaybeDeadlineLimitAsync(
+            new ApprovalTarget(request.Id, request.FamilyId, request.TargetType, request.TargetId), cancellationToken);
+        return limit > now ? limit : null;
     }
 
     /// <summary>The proposer can take a pending request back.</summary>
@@ -200,7 +370,7 @@ internal static class ApprovalEndpoints
     private static int Required(ChangeRequest request, IEnumerable<IApprovalTargetHandler> handlers, int parents) =>
         Math.Max(parents, handlers.Single(h => h.Type == request.Type).MinimumApprovals);
 
-    private static ChangeRequestView View(ChangeRequest r, Guid membershipId, int required) => new(
+    private static ChangeRequestView View(ChangeRequest r, Guid membershipId, int required, DateTimeOffset? maybeLimit = null) => new(
         r.Id,
         r.Type,
         r.TargetType,
@@ -219,7 +389,12 @@ internal static class ApprovalEndpoints
         r.ResolvedAt,
         r.Decisions.OrderBy(d => d.DecidedAt)
             .Select(d => new DecisionView(d.DeciderMembershipId, d.Decision.ToString(), d.Comment, d.DecidedAt))
-            .ToList());
+            .ToList(),
+        r.MaybeByMembershipId is { } by
+            ? new MaybeView(by, r.MaybeReason!, r.DecisionDeadline!.Value, r.MaybeAt!.Value, r.ReminderDueAt is not null)
+            : null,
+        CanMaybe: maybeLimit is not null,
+        MaybeDeadlineLimit: maybeLimit);
 }
 
 /// <summary>The services a decision needs, bound from DI in one parameter.</summary>
@@ -231,4 +406,5 @@ internal sealed record DecisionServices(
     IApprovalParticipants Participants,
     IUnitOfWork UnitOfWork,
     IAuditLog Audit,
-    TimeProvider Clock);
+    TimeProvider Clock,
+    IEnumerable<IMaybeTarget> MaybeTargets);

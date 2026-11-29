@@ -46,8 +46,14 @@ internal static class NotificationEndpoints
                 n.CreatedAt,
                 Seen = n.SeenAt != null,
                 n.EventId,
+                // Maybe notices (#757) also link a request that still waits, or that expired, while it's on the calendar.
                 EventStart = n.Kind == CalendarNoticeKind.Cancelled ? null : db.Events
-                    .Where(e => e.Id == n.EventId && e.Status == EventStatus.Confirmed && e.Category != EventCategory.Unavailable)
+                    .Where(e => e.Id == n.EventId && e.Category != EventCategory.Unavailable
+                        && (e.Status == EventStatus.Confirmed
+                            || ((n.Kind == CalendarNoticeKind.Maybe || n.Kind == CalendarNoticeKind.MaybeReminder
+                                    || n.Kind == CalendarNoticeKind.MaybeDeclined || n.Kind == CalendarNoticeKind.MaybeExpired)
+                                && (e.Status == EventStatus.PendingApproval
+                                    || (e.Status == EventStatus.Rejected && (e.DeclinedByParent || e.ExpiredUnconfirmed))))))
                     .Select(e => (DateTimeOffset?)e.StartsAt).FirstOrDefault(),
             })
             .ToListAsync(ct);

@@ -7,8 +7,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoParent.Modules.Calendar.Infrastructure;
 
-/// <summary>Confirms or rejects a proposed event once the parents decide (ADR-0003, AP-03).</summary>
-internal abstract class EventCreateHandler(CalendarDbContext db, IFamilyRoster roster) : IApprovalTargetHandler
+/// <summary>
+/// Confirms or rejects a proposed event once the parents decide (ADR-0003, AP-03). A single proposed event can take a
+/// Maybe answer (#757); a repeating schedule can't.
+/// </summary>
+internal abstract class EventCreateHandler(CalendarDbContext db, IFamilyRoster roster, TimeProvider clock) : IApprovalTargetHandler, IMaybeTarget
 {
     public abstract string Type { get; }
 
@@ -36,10 +39,34 @@ internal abstract class EventCreateHandler(CalendarDbContext db, IFamilyRoster r
             calendarEvent.Status = status;
             // Only a parent's Decline shows on the calendar as declined (#199); a withdrawn or expired request just goes.
             calendarEvent.DeclinedByParent = status == EventStatus.Rejected && target.DeclinedByParent;
+            // A Maybe left unanswered shows as "Expired — not confirmed" (#757), never on the schedule.
+            calendarEvent.ExpiredUnconfirmed = status == EventStatus.Rejected && target.ExpiredAfterMaybe;
+            calendarEvent.ClearMaybe();
         }
 
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<DateTimeOffset?> MaybeDeadlineLimitAsync(ApprovalTarget target, CancellationToken cancellationToken)
+    {
+        if (target.TargetType == CalendarEndpoints.SeriesTarget)
+        {
+            return null;
+        }
+
+        var calendarEvent = await db.Events.SingleOrDefaultAsync(e => e.Id == target.TargetId, cancellationToken);
+        return calendarEvent?.Status == EventStatus.PendingApproval ? calendarEvent.StartsAt : null;
+    }
+
+    public async Task MarkMaybeAsync(ApprovalTarget target, MaybeAnswer answer, CancellationToken cancellationToken)
+    {
+        var calendarEvent = await db.Events.SingleAsync(e => e.Id == target.TargetId, cancellationToken);
+        calendarEvent.MarkMaybe(answer.Reason, answer.Deadline);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task NotifyAsync(ApprovalTarget target, MaybeNotice notice, IReadOnlyCollection<Guid> recipientMembershipIds, CancellationToken cancellationToken) =>
+        MaybeNotices.AddAsync(db, clock, target, notice, recipientMembershipIds, cancellationToken);
 
     /// <summary>
     /// Parenting time is checked again as it's confirmed, under the caregiver's lock (#210): a parent can't have the
@@ -62,22 +89,25 @@ internal abstract class EventCreateHandler(CalendarDbContext db, IFamilyRoster r
     }
 }
 
-internal sealed class CalendarCreateHandler(CalendarDbContext db, IFamilyRoster roster) : EventCreateHandler(db, roster)
+internal sealed class CalendarCreateHandler(CalendarDbContext db, IFamilyRoster roster, TimeProvider clock) : EventCreateHandler(db, roster, clock)
 {
     public override string Type => ChangeRequestTypes.CalendarCreate;
 
     public override int MinimumApprovals => 1;
 }
 
-internal sealed class JointEventCreateHandler(CalendarDbContext db, IFamilyRoster roster) : EventCreateHandler(db, roster)
+internal sealed class JointEventCreateHandler(CalendarDbContext db, IFamilyRoster roster, TimeProvider clock) : EventCreateHandler(db, roster, clock)
 {
     public override string Type => ChangeRequestTypes.JointEventCreate;
 
     public override int MinimumApprovals => 2;
 }
 
-/// <summary>Applies or discards a proposed change to a confirmed event.</summary>
-internal sealed class CalendarModifyHandler(CalendarDbContext db) : IApprovalTargetHandler
+/// <summary>
+/// Applies or discards a proposed change to a confirmed event. The change can take a Maybe answer (#757); if it
+/// expires, the change is dropped and the confirmed event, parenting time included, stays exactly as it was.
+/// </summary>
+internal sealed class CalendarModifyHandler(CalendarDbContext db, TimeProvider clock) : IApprovalTargetHandler, IMaybeTarget
 {
     public string Type => ChangeRequestTypes.CalendarModify;
 
@@ -98,6 +128,57 @@ internal sealed class CalendarModifyHandler(CalendarDbContext db) : IApprovalTar
     {
         var calendarEvent = await db.Events.SingleAsync(e => e.Id == target.TargetId, cancellationToken);
         calendarEvent.ClearPendingChange();
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Before the event or the proposed time starts, whichever is first.</summary>
+    public async Task<DateTimeOffset?> MaybeDeadlineLimitAsync(ApprovalTarget target, CancellationToken cancellationToken)
+    {
+        var calendarEvent = await db.Events.SingleOrDefaultAsync(e => e.Id == target.TargetId, cancellationToken);
+        return calendarEvent is { Status: EventStatus.Confirmed, PendingChange: PendingChange.Modify, Proposed: { } proposed }
+            ? (proposed.StartsAt < calendarEvent.StartsAt ? proposed.StartsAt : calendarEvent.StartsAt)
+            : null;
+    }
+
+    public async Task MarkMaybeAsync(ApprovalTarget target, MaybeAnswer answer, CancellationToken cancellationToken)
+    {
+        var calendarEvent = await db.Events.SingleAsync(e => e.Id == target.TargetId, cancellationToken);
+        calendarEvent.MarkMaybe(answer.Reason, answer.Deadline);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task NotifyAsync(ApprovalTarget target, MaybeNotice notice, IReadOnlyCollection<Guid> recipientMembershipIds, CancellationToken cancellationToken) =>
+        MaybeNotices.AddAsync(db, clock, target, notice, recipientMembershipIds, cancellationToken);
+}
+
+/// <summary>The in-app notices a Maybe answer brings (#757), one per recipient.</summary>
+internal static class MaybeNotices
+{
+    public static async Task AddAsync(
+        CalendarDbContext db,
+        TimeProvider clock,
+        ApprovalTarget target,
+        MaybeNotice notice,
+        IReadOnlyCollection<Guid> recipientMembershipIds,
+        CancellationToken cancellationToken)
+    {
+        var kind = notice switch
+        {
+            MaybeNotice.Maybe => CalendarNoticeKind.Maybe,
+            MaybeNotice.Reminder => CalendarNoticeKind.MaybeReminder,
+            MaybeNotice.Accepted => CalendarNoticeKind.MaybeAccepted,
+            MaybeNotice.Declined => CalendarNoticeKind.MaybeDeclined,
+            _ => CalendarNoticeKind.MaybeExpired,
+        };
+        var now = clock.GetUtcNow();
+        db.Notifications.AddRange(recipientMembershipIds.Distinct().Select(id => new CalendarNotice
+        {
+            FamilyId = target.FamilyId,
+            RecipientMembershipId = id,
+            EventId = target.TargetId,
+            Kind = kind,
+            CreatedAt = now,
+        }));
         await db.SaveChangesAsync(cancellationToken);
     }
 }
