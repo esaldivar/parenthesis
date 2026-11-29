@@ -52,13 +52,15 @@ export function deadlineIssue(local: string | null, nowLocal: string, limitLocal
           rows="3"
           required
           [maxlength]="reasonMax"
-          [attr.aria-describedby]="idPrefix() + '-explain'"
+          [attr.aria-invalid]="tried() && form.controls.reason.invalid"
+          [attr.aria-describedby]="idPrefix() + '-explain' + (tried() && form.controls.reason.invalid ? ' ' + idPrefix() + '-reason-error' : '')"
         ></textarea>
         <mat-hint align="end">{{ form.controls.reason.value.length }} / {{ reasonMax }}</mat-hint>
-        @if (tried() && form.controls.reason.invalid) {
-          <mat-error>{{ 'maybe.reason.required' | tr }}</mat-error>
-        }
       </mat-form-field>
+      <!-- Plain text, not mat-error: it appears at once (no fade), so it's always read and measured at full contrast. -->
+      @if (tried() && form.controls.reason.invalid) {
+        <p class="maybe__error" role="alert" [id]="idPrefix() + '-reason-error'">{{ 'maybe.reason.required' | tr }}</p>
+      }
       <fieldset class="maybe__when" [attr.aria-describedby]="idPrefix() + '-limit'">
         <legend>{{ 'maybe.deadline.label' | tr }}</legend>
         <div class="maybe__row">

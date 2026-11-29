@@ -48,7 +48,12 @@ describe('MaybeForm (#757)', () => {
 
     expect(sent).toEqual([]);
     expect(page.textContent).toContain('Say why you can’t answer yet.');
-    expect(page.querySelector('[role="alert"]')!.textContent).toContain('Choose the date and time you’ll decide by.');
+    expect(page.querySelector('#maybe-reason-error')!.textContent).toContain('Say why you can’t answer yet.');
+    expect(page.querySelector('textarea')!.getAttribute('aria-describedby')).toContain('maybe-reason-error');
+    expect(page.querySelector('textarea')!.getAttribute('aria-invalid')).toBe('true');
+    expect([...page.querySelectorAll('[role="alert"]')].map((a) => a.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('Choose the date and time you’ll decide by.')]),
+    );
   });
 
   it('refuses a reason of only spaces and a deadline at or after the start', () => {
@@ -58,7 +63,9 @@ describe('MaybeForm (#757)', () => {
 
     expect(sent).toEqual([]);
     expect(page.textContent).toContain('Say why you can’t answer yet.');
-    expect(page.querySelector('[role="alert"]')!.textContent).toContain('Choose a time after now and before the event starts.');
+    expect([...page.querySelectorAll('[role="alert"]')].map((a) => a.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('Choose a time after now and before the event starts.')]),
+    );
   });
 
   it('sends the trimmed reason and the deadline as an instant in the family’s time zone', () => {

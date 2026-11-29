@@ -59,7 +59,8 @@ for (const theme of ['light', 'dark'] as const) {
     await activate(row.getByRole('button', { name: 'Send Maybe' }), info);
     await expect(row.getByText('Say why you can’t answer yet.')).toBeVisible();
     await settled(page);
-    await expect(row.getByRole('alert')).toHaveText(/Choose the date and time you’ll decide by\./);
+    await expect(row.getByRole('alert').filter({ hasText: /Choose the date and time you’ll decide by\./ })).toBeVisible();
+    await expect(reason).toHaveAttribute('aria-invalid', 'true');
     await evidence(page, info, `maybe-form-invalid-${theme}`);
     await settled(page);
     await scan(page, info, `maybe-form-invalid-${theme}`);
