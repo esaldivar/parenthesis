@@ -27,10 +27,11 @@ public interface IGoogleSignInAccount
 }
 
 /// <summary>
-/// Which Google account a parent connects a Google service with (#642). If another of their Google services is already
-/// connected, that account is required: a second service can't silently use a different one, and changing it is an
-/// explicit "Change account" in Settings. Otherwise their sign-in Google account, if any, is only suggested; they can
-/// pick another on Google's page. Integration scopes are never granted by signing in.
+/// Which Google account a parent connects a Google service with (#642). If any of their Google services, this one
+/// included (reconnecting after Google access stopped), still has a connection, that account is required: a service
+/// can't silently use a different one, and changing it is an explicit "Change account" in Settings, which disconnects
+/// them first. Otherwise their sign-in Google account, if any, is only suggested; they can pick another on Google's
+/// page. Integration scopes are never granted by signing in.
 /// </summary>
 public sealed record GoogleAccountChoice(string? Hint, string? RequiredSubject, string? RequiredEmail)
 {
@@ -44,9 +45,10 @@ public sealed record GoogleAccountChoice(string? Hint, string? RequiredSubject, 
         Guid? userId,
         CancellationToken cancellationToken)
     {
-        foreach (var other in services.Where(s => s.Service != service))
+        // The service being connected comes first: reconnecting it keeps its own account.
+        foreach (var connected in services.OrderBy(s => s.Service == service ? 0 : 1))
         {
-            if (await other.ConnectedAccountAsync(cancellationToken) is { } shared)
+            if (await connected.ConnectedAccountAsync(cancellationToken) is { } shared)
             {
                 return new GoogleAccountChoice(shared.Email, shared.Subject, shared.Email);
             }
@@ -56,9 +58,12 @@ public sealed record GoogleAccountChoice(string? Hint, string? RequiredSubject, 
         return new GoogleAccountChoice(login?.Email, null, null);
     }
 
-    /// <summary>Whether <paramref name="chosen"/> is an account this connection may use.</summary>
+    /// <summary>
+    /// Whether <paramref name="chosen"/> is an account this connection may use. Fails closed: a connection whose account
+    /// Google didn't identify is never allowed, or a later service couldn't be held to it.
+    /// </summary>
     public bool Allows(GoogleAccount? chosen) =>
-        RequiredSubject is null || string.Equals(chosen?.Subject, RequiredSubject, StringComparison.Ordinal);
+        chosen is not null && (RequiredSubject is null || string.Equals(chosen.Subject, RequiredSubject, StringComparison.Ordinal));
 
     /// <summary>
     /// The account in the ID token Google's token endpoint returned with a service's tokens. That token came straight from

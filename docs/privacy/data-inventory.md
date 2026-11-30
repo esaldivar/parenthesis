@@ -7,7 +7,8 @@ page; change both together. Audited against `release/0.3.0` on October 31, 2026.
 
 ## Cookies
 
-All first-party, `Secure`, `SameSite=Strict`, `Path=/`.
+All first-party, `Secure`, `SameSite=Strict`, `Path=/`, except `__Host-parenthesis-google`, which is `SameSite=Lax` so it
+survives Google's cross-site redirect back (#642, #768); it holds only a random value checked against the encrypted state.
 
 | Cookie | Purpose | Contents | Lifetime | Set in |
 |---|---|---|---|---|

@@ -153,7 +153,9 @@ internal static class GoogleSignInEndpoints
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
+            // Lax, not Strict: Google's redirect back is a cross-site navigation. The value is only a random binding whose
+            // hash is inside the encrypted state; it grants nothing on its own, and it's checked on the same-origin POST.
+            SameSite = SameSiteMode.Lax,
             Path = "/",
             MaxAge = FlowLifetime,
             IsEssential = true,
@@ -202,6 +204,16 @@ internal static class GoogleSignInEndpoints
             return GoogleUnreachable();
         }
 
+        // An address Google hasn't verified could belong to someone else: it never signs in, links
+        // or makes an account, whatever else is true of it.
+        if (!identity.EmailVerified)
+        {
+            return TypedResults.Problem(
+                title: "Google hasn't verified this email address.",
+                detail: "Verify the address with Google, or sign in with your email and password.",
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
         var linked = await users.FindByLoginAsync(Provider, identity.Subject);
         if (state.Intent == GoogleIntent.Link)
         {
@@ -237,15 +249,6 @@ internal static class GoogleSignInEndpoints
             return TypedResults.Ok(new GoogleSignInView(GoogleOutcome.SignedIn, identity.Email));
         }
 
-        // An address Google hasn't verified could belong to someone else: it never reaches or makes an account.
-        if (!identity.EmailVerified)
-        {
-            return TypedResults.Problem(
-                title: "Google hasn't verified this email address.",
-                detail: "Verify the address with Google, or sign in with your email and password.",
-                statusCode: StatusCodes.Status403Forbidden);
-        }
-
         if (await users.FindByEmailAsync(identity.Email) is { } existing)
         {
             // Never linked automatically: the existing password or an emailed link must prove the account first.
@@ -275,7 +278,14 @@ internal static class GoogleSignInEndpoints
             return TypedResults.ValidationProblem(AuthEndpoints.ToValidationErrors(created.Errors));
         }
 
-        await users.AddLoginAsync(user, new UserLoginInfo(Provider, identity.Subject, identity.Email));
+        var login = await users.AddLoginAsync(user, new UserLoginInfo(Provider, identity.Subject, identity.Email));
+        if (!login.Succeeded)
+        {
+            // Another request linked this Google account first: don't leave an account nobody can sign in to.
+            await users.DeleteAsync(user);
+            return AlreadyUsed();
+        }
+
         if (state.Language is { } language)
         {
             await UserLanguage.SetAsync(users, user, language);
@@ -357,7 +367,7 @@ internal static class GoogleSignInEndpoints
             return refused;
         }
 
-        http.Response.Cookies.Delete(BindingCookie, new CookieOptions { Secure = true, Path = "/", SameSite = SameSiteMode.Strict });
+        http.Response.Cookies.Delete(BindingCookie, new CookieOptions { Secure = true, Path = "/", SameSite = SameSiteMode.Lax });
         await SignInAsync(http, user, signIn, devices, cancellationToken);
         return TypedResults.Ok(new GoogleSignInView(GoogleOutcome.Linked, pending.Email));
     }
