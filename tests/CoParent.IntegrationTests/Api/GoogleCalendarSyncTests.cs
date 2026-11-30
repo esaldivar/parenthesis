@@ -70,7 +70,8 @@ public sealed class GoogleCalendarSyncTests(ApiFactory api) : IAsyncLifetime
         var view = await JsonAsync(connected);
 
         Assert.Equal("https://accounts.google.com/o/oauth2/v2/auth", url.GetLeftPart(UriPartial.Path));
-        Assert.Equal(Scope, query["scope"].ToString());
+        // Only this service's own scope, plus "openid email" so Parenthesis knows which Google account was chosen (#642).
+        Assert.Equal($"{Scope} openid email", query["scope"].ToString());
         Assert.Equal(ClientId, query["client_id"].ToString());
         Assert.Equal($"{ApiFactory.PublicBaseUrl}/settings/google-calendar", query["redirect_uri"].ToString());
         Assert.Equal("S256", query["code_challenge_method"].ToString());

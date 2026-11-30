@@ -300,6 +300,16 @@ namespace CoParent.Modules.Calendar.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
+                    b.Property<string>("GoogleAccountEmail")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("google_account_email");
+
+                    b.Property<string>("GoogleAccountId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("google_account_id");
+
                     b.Property<string>("GoogleCalendarId")
                         .IsRequired()
                         .HasMaxLength(255)

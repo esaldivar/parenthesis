@@ -7,6 +7,7 @@ using CoParent.Modules.Families.Contracts;
 using CoParent.Modules.Memories.Domain;
 using CoParent.Modules.Memories.Infrastructure;
 using CoParent.Modules.Memories.Infrastructure.Persistence;
+using CoParent.SharedKernel.Accounts;
 using CoParent.SharedKernel.Auditing;
 using CoParent.SharedKernel.Persistence;
 using CoParent.SharedKernel.Security;
@@ -37,6 +38,7 @@ internal enum GooglePhotosState
 /// <param name="AlbumCount">Albums this connection made.</param>
 /// <param name="WaitingCount">Photos queued or being checked.</param>
 /// <param name="ReturnEventId">After connecting: the memory the parent started from, to go back to.</param>
+/// <param name="AccountEmail">The Google account this parent connected with (#642), shared by their Google integrations.</param>
 internal sealed record GooglePhotosView(
     bool Available,
     GooglePhotosState State,
@@ -45,7 +47,8 @@ internal sealed record GooglePhotosView(
     int ExportedCount,
     int AlbumCount,
     int WaitingCount,
-    Guid? ReturnEventId);
+    Guid? ReturnEventId,
+    string? AccountEmail = null);
 
 /// <param name="ReturnEventId">The memory the parent started from, if any. Carried inside the encrypted state.</param>
 internal sealed record GooglePhotosAuthorizeRequest(Guid? ReturnEventId);
@@ -118,13 +121,21 @@ internal static class GooglePhotosEndpoints
         return TypedResults.Ok(await ViewAsync(db, connection, options.Value, null, cancellationToken));
     }
 
-    private static Results<Ok<GooglePhotosAuthorizeView>, ForbidHttpResult, ProblemHttpResult> Authorize(
+    /// <summary>
+    /// Google's consent page for this parent. If another of their Google services is connected, the same account is
+    /// required (#642); otherwise their sign-in Google account is only suggested and they can pick another.
+    /// </summary>
+    private static async Task<Results<Ok<GooglePhotosAuthorizeView>, ForbidHttpResult, ProblemHttpResult>> Authorize(
         GooglePhotosAuthorizeRequest? request,
         ITenantContext tenant,
         IOptions<GooglePhotosOptions> options,
         GooglePhotosClient google,
         IDataProtectionProvider protection,
-        PublicUrls urls)
+        PublicUrls urls,
+        IEnumerable<IGoogleServiceConnection> services,
+        IGoogleSignInAccount signIn,
+        HttpContext http,
+        CancellationToken cancellationToken)
     {
         if (tenant.Role != FamilyRole.Parent)
         {
@@ -138,9 +149,12 @@ internal static class GooglePhotosEndpoints
 
         var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+        var choice = await GoogleAccountChoice.ForAsync(GooglePhotosServiceConnection.Name, services, signIn, http.User.GetUserId(), cancellationToken);
         var state = StateProtector(protection).Protect(
-            JsonSerializer.Serialize(new OAuthState(tenant.FamilyId, tenant.MembershipId, verifier, request?.ReturnEventId)), StateLifetime);
-        return TypedResults.Ok(new GooglePhotosAuthorizeView(google.AuthorizeUrl(RedirectUri(urls), state, challenge)));
+            JsonSerializer.Serialize(new OAuthState(tenant.FamilyId, tenant.MembershipId, verifier, request?.ReturnEventId, choice.RequiredSubject, choice.RequiredEmail)),
+            StateLifetime);
+        return TypedResults.Ok(new GooglePhotosAuthorizeView(
+            google.AuthorizeUrl(RedirectUri(urls), state, challenge, choice.Hint, selectAccount: choice.RequiredSubject is null)));
     }
 
     private static async Task<Results<Ok<GooglePhotosView>, ForbidHttpResult, ProblemHttpResult, ValidationProblem>> ConnectAsync(
@@ -207,6 +221,17 @@ internal static class GooglePhotosEndpoints
             });
         }
 
+        // All of a parent's Google integrations share one account (#642): a different one is refused, not silently used.
+        var account = GoogleAccountChoice.ReadIdToken(granted.IdToken, options.Value.ClientId);
+        if (!new GoogleAccountChoice(null, state.RequiredSubject, state.RequiredEmail).Allows(account))
+        {
+            await TryRevokeAsync(google, granted.RefreshToken ?? granted.AccessToken);
+            return TypedResults.Problem(
+                title: "Use the same Google account as your other Google services.",
+                detail: $"Your Google services use {state.RequiredEmail}. Connect with that account, or change the account for all of them in Settings.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
         var now = clock.GetUtcNow();
         var connection = await db.GooglePhotosConnections.SingleOrDefaultAsync(c => c.MembershipId == tenant.MembershipId, cancellationToken);
         var previousToken = connection?.ProtectedRefreshToken;
@@ -236,6 +261,7 @@ internal static class GooglePhotosEndpoints
         }
 
         (connection.Status, connection.Problem, connection.ConnectedAt) = (GooglePhotosStatus.Active, GooglePhotosProblem.None, now);
+        (connection.GoogleAccountId, connection.GoogleAccountEmail) = (account?.Subject, account?.Email);
         await unitOfWork.ExecuteAsync(async ct =>
         {
             await db.SaveChangesAsync(ct);
@@ -467,7 +493,8 @@ internal static class GooglePhotosEndpoints
             await exports.CountAsync(e => e.State == PhotoExportState.Exported, cancellationToken),
             await db.GooglePhotosAlbums.CountAsync(a => a.ConnectionId == connection.Id, cancellationToken),
             await exports.CountAsync(e => e.State == PhotoExportState.Queued || e.State == PhotoExportState.Checking, cancellationToken),
-            returnEventId);
+            returnEventId,
+            connection.GoogleAccountEmail);
     }
 
     private static GooglePhotosState State(GooglePhotosConnection? connection) => connection switch
@@ -537,5 +564,6 @@ internal static class GooglePhotosEndpoints
         detail: "Parenthesis couldn't finish connecting to Google Photos. Try again in a few minutes.",
         statusCode: StatusCodes.Status502BadGateway);
 
-    private sealed record OAuthState(Guid FamilyId, Guid MembershipId, string Verifier, Guid? ReturnEventId);
+    private sealed record OAuthState(
+        Guid FamilyId, Guid MembershipId, string Verifier, Guid? ReturnEventId, string? RequiredSubject = null, string? RequiredEmail = null);
 }

@@ -67,6 +67,8 @@ internal sealed class MemoriesDbContext(DbContextOptions<MemoriesDbContext> opti
         // cleanup takes its export records with it.
         modelBuilder.Entity<GooglePhotosConnection>(connection =>
         {
+            connection.Property(x => x.GoogleAccountId).HasMaxLength(255);
+            connection.Property(x => x.GoogleAccountEmail).HasMaxLength(320);
             connection.ToTable("google_photos_connections");
             connection.Property(c => c.ProtectedRefreshToken).HasMaxLength(4096);
             connection.Property(c => c.Status).HasConversion<string>().HasMaxLength(16);
