@@ -37,6 +37,7 @@ public sealed class GoogleSignInTests(ApiFactory api) : IAsyncLifetime
         var start = await browser.PostAsync("/api/auth/google/start", new { intent = "SignIn" });
 
         Assert.Equal(HttpStatusCode.Conflict, start.StatusCode);
+        Assert.False((await JsonAsync(await browser.GetAsync("/api/auth/google/available"))).GetProperty("available").GetBoolean());
         Assert.Empty(google.Requests);
     }
 
@@ -47,6 +48,7 @@ public sealed class GoogleSignInTests(ApiFactory api) : IAsyncLifetime
         using var host = Host(google);
         using var browser = await ApiSession.StartAsync(host);
 
+        Assert.True((await JsonAsync(await browser.GetAsync("/api/auth/google/available"))).GetProperty("available").GetBoolean());
         var response = await browser.PostAsync("/api/auth/google/start", new { intent = "SignIn" });
         var url = new Uri((await JsonAsync(response)).GetProperty("url").GetString()!);
         var query = QueryHelpers.ParseQuery(url.Query);
@@ -308,6 +310,39 @@ public sealed class GoogleSignInTests(ApiFactory api) : IAsyncLifetime
         Assert.Equal("NotConnected", calendar.GetProperty("state").GetString());
         // The only token request was for sign-in, and no refresh token was ever asked for.
         Assert.All(google.TokenRequests, form => Assert.Equal("authorization_code", form["grant_type"]));
+    }
+
+    [Fact]
+    public async Task Revoked_Google_access_never_locks_a_parent_out_or_leaves_anything_to_clean_up()
+    {
+        var google = new FakeGoogle();
+        using var host = Host(google);
+        using var parent = await ApiSession.SignedInAsync(host);
+        var email = (await JsonAsync(await parent.GetAsync("/api/me"))).GetProperty("email").GetString()!;
+        google.Next = new Identity("google-sub-revoked", ApiSession.NewEmail());
+        var pending = await JsonAsync(await CompleteAsync(parent, google, await StartAsync(parent, "Link")));
+        var proven = await JsonAsync(await parent.PostAsync("/api/auth/google/link/password",
+            new { linkToken = pending.GetProperty("linkToken").GetString(), password = ApiSession.Password }));
+        await parent.PostAsync("/api/auth/google/link/confirm", new { linkToken = proven.GetProperty("linkToken").GetString() });
+
+        // The parent removes Parenthesis from their Google account: Google refuses the next code.
+        using var refused = await ApiSession.StartAsync(host);
+        var started = await StartAsync(refused);
+        google.ExpectedChallenge = "revoked";
+        var response = await refused.PostAsync("/api/auth/google/complete", new { code = FakeGoogle.GoodCode, state = started.State });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await refused.GetAsync("/api/me")).StatusCode);
+
+        // Their password still works, and sign-in keeps no Google token: only sign-in requests were ever made.
+        using var password = await ApiSession.StartAsync(host);
+        Assert.Equal(HttpStatusCode.NoContent, (await password.LoginAsync(email)).StatusCode);
+        Assert.DoesNotContain(google.Requests, r => r.Contains("revoke", StringComparison.Ordinal));
+        Assert.All(google.TokenRequests, form => Assert.Equal("authorization_code", form["grant_type"]));
+
+        // Allowing Parenthesis again on Google's page reaches the same account.
+        using var again = await ApiSession.StartAsync(host);
+        Assert.Equal("SignedIn", (await SignInAsync(again, google)).GetProperty("outcome").GetString());
+        Assert.Equal(email, (await JsonAsync(await again.GetAsync("/api/me"))).GetProperty("email").GetString());
     }
 
     [Fact]

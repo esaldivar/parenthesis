@@ -43,6 +43,11 @@ export function fakeAuth(
       user.set({ id: 'user-1', email: 'alex@example.test', displayName: 'Alex Rivera' });
       fake.status.set('signed-in');
     },
+    // The server signed a parent in another way (Google, #642).
+    adoptSignIn: async () => {
+      user.set({ id: 'user-1', email: 'alex@example.test', displayName: 'Alex Rivera' });
+      fake.status.set('signed-in');
+    },
     childSignIn: async (childId: string) => {
       child.set({ childId, firstName: 'Kai', familyId: 'family-1' });
       fake.status.set('child');

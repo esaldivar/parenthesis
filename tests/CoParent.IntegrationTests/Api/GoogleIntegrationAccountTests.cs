@@ -47,6 +47,7 @@ public sealed class GoogleIntegrationAccountTests(ApiFactory api) : IAsyncLifeti
         google.Account = ("sub-dad-other", "dad.other@example.test");
         var refused = await ConnectAsync(dad, google, Photos(familyId));
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("dad.main@example.test", (await JsonAsync(refused)).GetProperty("accountEmail").GetString());
         Assert.Equal("NotConnected", (await JsonAsync(await dad.GetAsync(Photos(familyId)))).GetProperty("state").GetString());
         // The grant Google gave for the wrong account was revoked straight away.
         Assert.Contains(google.Revoked, t => t.StartsWith("refresh-", StringComparison.Ordinal));

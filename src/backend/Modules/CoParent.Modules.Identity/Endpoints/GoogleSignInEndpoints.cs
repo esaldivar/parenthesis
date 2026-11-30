@@ -73,6 +73,9 @@ internal sealed record GoogleSignInStatus(bool Available, bool Linked, string? E
 
 internal sealed record AddPasswordRequest(string? Password);
 
+/// <param name="Available">Whether the sign-in pages offer "Continue with Google" (false until a client is configured).</param>
+internal sealed record GoogleAvailability(bool Available);
+
 /// <summary>
 /// Sign in with Google (#642), beside email and password. The session is still Parenthesis's own same-origin cookie with
 /// antiforgery (ADR-0004); Google's tokens are never kept or used as a session. The flow is OAuth's code flow with
@@ -97,6 +100,7 @@ internal static class GoogleSignInEndpoints
     public static void Map(RouteGroupBuilder anonymousAuth, IEndpointRouteBuilder api)
     {
         var google = anonymousAuth.MapGroup("/google");
+        google.MapGet("/available", (IOptions<GoogleSignInOptions> options) => TypedResults.Ok(new GoogleAvailability(options.Value.IsOn)));
         google.MapPost("/start", Start);
         google.MapPost("/complete", CompleteAsync);
         google.MapPost("/link/password", LinkWithPasswordAsync);

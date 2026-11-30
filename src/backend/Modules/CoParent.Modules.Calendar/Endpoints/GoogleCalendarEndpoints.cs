@@ -225,7 +225,8 @@ internal static class GoogleCalendarEndpoints
                 await TryRevokeAsync(google, granted.RefreshToken ?? granted.AccessToken);
                 return TypedResults.Problem(
                     title: "Use the same Google account as your other Google services.",
-                    detail: $"Your Google services use {state.RequiredEmail}. Connect with that account, or change the account for all of them in Settings.",
+                    detail: "Connect with the account your other Google services use, or change the account for all of them in Settings.",
+                    extensions: new Dictionary<string, object?> { ["accountEmail"] = state.RequiredEmail },
                     statusCode: StatusCodes.Status409Conflict);
             }
 

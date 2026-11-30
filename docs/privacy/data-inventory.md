@@ -14,6 +14,7 @@ All first-party, `Secure`, `SameSite=Strict`, `Path=/`.
 | `__Host-parenthesis` (HttpOnly) | Parent or child sign-in session | Encrypted session ticket | 14 days, sliding | `IdentityModule.cs` |
 | `__Host-parenthesis-af` (HttpOnly) | Antiforgery cookie token | Random token | Browser session | `AntiforgeryExtensions.cs` |
 | `XSRF-TOKEN` (readable) | Antiforgery request token Angular echoes | Random token | Browser session | `AntiforgeryExtensions.cs` |
+| `__Host-parenthesis-google` (HttpOnly) | Binds a "Continue with Google" sign-in to the browser that started it (#642) | Random value; the encrypted OAuth state holds its hash | 10 minutes | `GoogleSignInEndpoints.cs` |
 | `__Host-parenthesis-device` (HttpOnly) | Registered shared device or child's paired tablet | Random token; server keeps its hash | Shared device 30 days, child tablet ~400 days; revocable | `DeviceCookie.cs` |
 
 ## Browser storage
@@ -41,6 +42,7 @@ cookies; review it for consent and add it here and to the notice before it ships
 | Microsoft Azure (Central US) | Hosting, PostgreSQL, Key Vault, Blob storage (`event-photos`), Log Analytics | All app data | Always |
 | Brevo | SMTP relay | Recipient email; subject and body (parent names, family name, a child's first name in PIN safety notices, a link) | Account, invitation, deletion and PIN safety emails |
 | Google Places (New) | Address suggestions, called from the server | Text typed in an event's location field; the parent's position rounded to about 1 km, only after they press "Use my location" (#414), never stored or shown to the co-parent | Only when `Places` is configured (development only today) |
+| Google sign-in (#642) | "Continue with Google" beside email and password | Parenthesis sends only the OAuth request (`openid email profile`); Google returns the account id, email, whether it's verified, and name | Only when a person chooses it; off unless `GoogleSignIn` is configured |
 | Google Calendar | One-way copy of confirmed events | Chosen event kinds, into a calendar the app created (`calendar.app.created` scope) | Only after a parent connects; disconnect revokes |
 | Google Photos (#404) | One-way export of chosen event photos | The stored photo (WebP, metadata removed), a file name with the event's date and title, and an album titled with the event's title and date (`photoslibrary.appendonly` scope) | Only after a parent connects and exports; off unless `GooglePhotos` is configured; disconnect revokes |
 | Google Maps | Map links | The event address in a link | Only when the person clicks |
@@ -64,6 +66,8 @@ No analytics, advertising, third-party scripts or third-party fonts are loaded i
 | Medication confirmation: the parent, time and notice version of their one-time confirmation | Parent | Until the parent leaves the family or it closes |
 | Child Essentials update notices: child, section, changed field or entry ids; never values | Parent | Until the parent leaves the family or it closes |
 | Devices (name, kind, token hash, expiry) | Family | Until removed or expired |
+| Google sign-in link (#642): Google's account id (`sub`) and the Google email, in `identity.user_logins` | Parent | Until the parent unlinks Google or deletes their account |
+| Connected Google account for integrations (#642): Google's account id and email on each Calendar and Photos connection | Parent | Until that service is disconnected or the account deleted |
 | Google refresh token (encrypted with data protection) | Parent | Until disconnect or account deletion |
 | Google Photos refresh token (encrypted), albums made and export records (photo id, state, Google's item id) | Parent | Until disconnect, reconnect or account deletion; an export record also goes with its photo's row |
 | Audit records (ids, action, time; no content) | Security | Indefinitely |

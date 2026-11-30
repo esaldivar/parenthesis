@@ -665,6 +665,22 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
 - [ ] Fix the Google Calendar runbook's scope tier: it says the Calendar scope is sensitive, but the console reading in
   the Photos tracker says non-sensitive; re-check in the console first (#643).
 
+## Sign in with Google (#642)
+Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and security review
+([google-sign-in-review-642.md](docs/privacy/google-sign-in-review-642.md)) are in the #642 PR into `release/0.5.0`.
+- [ ] Owner: read and accept the security review before merge (tick it there and note it on #642).
+- [ ] Owner, Google Cloud: add `{App__PublicBaseUrl}/sign-in/google` to the OAuth client's redirect URIs for the
+  development site (and local), check the consent screen lists only `openid email profile` for sign-in, and add the
+  test accounts as test users (runbook, "Owner setup").
+- [ ] Owner, Azure: set `GoogleSignIn__ClientId` and the `GoogleSignIn__ClientSecret` secret reference on the
+  development Container App (runbook step 5). Until then the button stays hidden.
+- [ ] Verify with real synthetic Google test accounts on the development site: the checklist in the runbook's
+  "Verification still to do" (new account, linking by password and by email, Google-only unlink, mismatched
+  integration account refused and revoked, revoked access).
+- [ ] Production: the same Google Cloud and Azure settings with the production base URL, after the development checks.
+- [ ] Native sign-in with Google (system browser, never an embedded web view) stays with the native-app issues (M6
+  epic B), and Apple sign-in stays deferred, per #642.
+
 ## Calendar follow-ups
 
 - [ ] #547: verify the desktop Calendar legend in Week, Month and List on Development at 125% browser zoom with Messages minimized and expanded.
