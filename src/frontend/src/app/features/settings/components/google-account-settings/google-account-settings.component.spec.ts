@@ -113,6 +113,8 @@ describe('Shared Google integration account (#642)', () => {
     await settle(fixture);
     http.expectOne(CALENDAR).flush(calendar());
     http.expectOne(PHOTOS).flush(photos());
+    await settle(fixture);
+    expect(text(element)).toContain('No Google account is connected.');
   });
 
   it('says when Google integrations aren’t set up on this site', async () => {

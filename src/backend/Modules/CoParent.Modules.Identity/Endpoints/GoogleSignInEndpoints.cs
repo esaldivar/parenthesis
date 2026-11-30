@@ -367,7 +367,7 @@ internal static class GoogleSignInEndpoints
             return refused;
         }
 
-        http.Response.Cookies.Delete(BindingCookie, new CookieOptions { Secure = true, Path = "/", SameSite = SameSiteMode.Lax });
+        http.Response.Cookies.Delete(BindingCookie, new CookieOptions { HttpOnly = true, Secure = true, Path = "/", SameSite = SameSiteMode.Lax });
         await SignInAsync(http, user, signIn, devices, cancellationToken);
         return TypedResults.Ok(new GoogleSignInView(GoogleOutcome.Linked, pending.Email));
     }

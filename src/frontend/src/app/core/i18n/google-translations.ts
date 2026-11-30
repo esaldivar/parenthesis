@@ -3,10 +3,7 @@ export const googleTranslations = {
   'google.signIn.continue': ['Continue with Google', 'Continuar con Google'],
   'google.signIn.opening': ['Opening Google…', 'Abriendo Google…'],
   'google.signIn.or': ['or', 'o'],
-  'google.signIn.scopes': [
-    'Google shares only your name and email address with Parenthesis. It doesn’t turn on Google Calendar or Google Photos.',
-    'Google solo comparte tu nombre y correo electrónico con Parenthesis. No activa Google Calendar ni Google Fotos.',
-  ],
+  'google.signIn.scopes': ['Google shares only your name and email address with Parenthesis. It doesn’t turn on Google Calendar or Google Photos.', 'Google solo comparte tu nombre y correo electrónico con Parenthesis. No activa Google Calendar ni Google Fotos.'],
   'google.signIn.startError': ['We couldn’t open Google. Try again, or use your email and password.', 'No pudimos abrir Google. Inténtalo de nuevo o usa tu correo y contraseña.'],
 
   'google.callback.title': ['Signing in with Google', 'Iniciando sesión con Google'],
@@ -17,35 +14,20 @@ export const googleTranslations = {
   'google.callback.backSettings': ['Back to Settings', 'Volver a Configuración'],
 
   'google.link.title': ['Link Google to your account', 'Vincular Google a tu cuenta'],
-  'google.link.existing': [
-    'There’s already a Parenthesis account for {email}. To sign in with Google, first show it’s yours.',
-    'Ya existe una cuenta de Parenthesis para {email}. Para iniciar sesión con Google, primero confirma que es tuya.',
-  ],
-  'google.link.signedIn': [
-    'To link the Google account {email}, first confirm it’s you.',
-    'Para vincular la cuenta de Google {email}, primero confirma que eres tú.',
-  ],
+  'google.link.existing': ['There’s already a Parenthesis account for {email}. To sign in with Google, first show it’s yours.', 'Ya existe una cuenta de Parenthesis para {email}. Para iniciar sesión con Google, primero confirma que es tuya.'],
+  'google.link.signedIn': ['To link the Google account {email}, first confirm it’s you.', 'Para vincular la cuenta de Google {email}, primero confirma que eres tú.'],
   'google.link.nothingYet': ['Nothing is linked until you confirm.', 'No se vincula nada hasta que lo confirmes.'],
   'google.link.password': ['Your Parenthesis password', 'Tu contraseña de Parenthesis'],
   'google.link.passwordRequired': ['Enter your password.', 'Ingresa tu contraseña.'],
   'google.link.usePassword': ['Continue', 'Continuar'],
   'google.link.checking': ['Checking…', 'Verificando…'],
   'google.link.orEmail': ['Or we can email a link to the account’s address instead.', 'O podemos enviar un enlace al correo de la cuenta.'],
-  'google.link.emailOnly': [
-    'This account has no password, so we’ll email a link to the account’s address.',
-    'Esta cuenta no tiene contraseña, así que enviaremos un enlace al correo de la cuenta.',
-  ],
+  'google.link.emailOnly': ['This account has no password, so we’ll email a link to the account’s address.', 'Esta cuenta no tiene contraseña, así que enviaremos un enlace al correo de la cuenta.'],
   'google.link.sendEmail': ['Email me a link', 'Enviarme un enlace'],
   'google.link.sending': ['Sending…', 'Enviando…'],
-  'google.link.emailSent': [
-    'Check your email. The link works once, for 24 hours, and asks you to confirm before Google is linked.',
-    'Revisa tu correo. El enlace funciona una vez, durante 24 horas, y te pide confirmar antes de vincular Google.',
-  ],
+  'google.link.emailSent': ['Check your email. The link works once, for 24 hours, and asks you to confirm before Google is linked.', 'Revisa tu correo. El enlace funciona una vez, durante 24 horas, y te pide confirmar antes de vincular Google.'],
   'google.link.confirmHeading': ['Link this Google account?', '¿Vincular esta cuenta de Google?'],
-  'google.link.confirmBody': [
-    'You’ll be able to sign in with {email} as well as your current sign-in. It doesn’t connect Google Calendar or Google Photos, and other devices signed in to your account are signed out.',
-    'Podrás iniciar sesión con {email} además de tu forma actual. Esto no conecta Google Calendar ni Google Fotos, y se cerrará la sesión en los demás dispositivos con tu cuenta.',
-  ],
+  'google.link.confirmBody': ['You’ll be able to sign in with {email} as well as your current sign-in. It doesn’t connect Google Calendar or Google Photos, and other devices signed in to your account are signed out.', 'Podrás iniciar sesión con {email} además de tu forma actual. Esto no conecta Google Calendar ni Google Fotos, y se cerrará la sesión en los demás dispositivos con tu cuenta.'],
   'google.link.confirm': ['Link Google', 'Vincular Google'],
   'google.link.linking': ['Linking…', 'Vinculando…'],
   'google.link.cancel': ['Don’t link', 'No vincular'],
@@ -56,10 +38,7 @@ export const googleTranslations = {
   'google.link.signInNow': ['Sign in', 'Iniciar sesión'],
 
   'google.methods.heading': ['Sign-in methods', 'Formas de iniciar sesión'],
-  'google.methods.help': [
-    'How you sign in to Parenthesis. This is separate from the Google account your integrations use.',
-    'Cómo inicias sesión en Parenthesis. Es independiente de la cuenta de Google que usan tus integraciones.',
-  ],
+  'google.methods.help': ['How you sign in to Parenthesis. This is separate from the Google account your integrations use.', 'Cómo inicias sesión en Parenthesis. Es independiente de la cuenta de Google que usan tus integraciones.'],
   'google.methods.password': ['Email and password', 'Correo y contraseña'],
   'google.methods.passwordSet': ['Set', 'Configurada'],
   'google.methods.passwordNone': ['No password yet', 'Aún no tienes contraseña'],
@@ -68,15 +47,9 @@ export const googleTranslations = {
   'google.methods.notLinked': ['Not linked', 'Sin vincular'],
   'google.methods.link': ['Link Google', 'Vincular Google'],
   'google.methods.unlink': ['Unlink Google', 'Desvincular Google'],
-  'google.methods.unlinkBlocked': [
-    'Google is your only way to sign in. Add a password before you unlink it.',
-    'Google es tu única forma de iniciar sesión. Agrega una contraseña antes de desvincularla.',
-  ],
+  'google.methods.unlinkBlocked': ['Google is your only way to sign in. Add a password before you unlink it.', 'Google es tu única forma de iniciar sesión. Agrega una contraseña antes de desvincularla.'],
   'google.methods.unlinkHeading': ['Unlink Google?', '¿Desvincular Google?'],
-  'google.methods.unlinkBody': [
-    'You’ll sign in with your email and password only. Your connected Google Calendar and Google Photos aren’t changed.',
-    'Solo podrás iniciar sesión con tu correo y contraseña. Tu Google Calendar y Google Fotos conectados no cambian.',
-  ],
+  'google.methods.unlinkBody': ['You’ll sign in with your email and password only. Your connected Google Calendar and Google Photos aren’t changed.', 'Solo podrás iniciar sesión con tu correo y contraseña. Tu Google Calendar y Google Fotos conectados no cambian.'],
   'google.methods.unlinking': ['Unlinking…', 'Desvinculando…'],
   'google.methods.unlinked': ['Google is unlinked.', 'Se desvinculó Google.'],
   'google.methods.addPassword': ['Add a password', 'Agregar una contraseña'],
@@ -85,67 +58,31 @@ export const googleTranslations = {
   'google.methods.savePassword': ['Save password', 'Guardar contraseña'],
   'google.methods.saving': ['Saving…', 'Guardando…'],
   'google.methods.passwordAdded': ['Password added. You can sign in with it or with Google.', 'Se agregó la contraseña. Puedes iniciar sesión con ella o con Google.'],
-  'google.methods.recovery': [
-    'Forgot your password? Use “Forgot your password?” on the sign-in page.',
-    '¿Olvidaste tu contraseña? Usa “¿Olvidaste tu contraseña?” en la página de inicio de sesión.',
-  ],
+  'google.methods.recovery': ['Forgot your password? Use “Forgot your password?” on the sign-in page.', '¿Olvidaste tu contraseña? Usa “¿Olvidaste tu contraseña?” en la página de inicio de sesión.'],
 
   'google.integrations.heading': ['Integrations', 'Integraciones'],
   'google.integrations.accountHeading': ['Google account', 'Cuenta de Google'],
   'google.integrations.connectedAs': ['Your Google services use {email}.', 'Tus servicios de Google usan {email}.'],
   'google.integrations.connectedUnknown': ['Your Google services use one Google account.', 'Tus servicios de Google usan una cuenta de Google.'],
-  'google.integrations.none': [
-    'No Google account is connected. When you connect a service below, Google asks which account to use.',
-    'No hay ninguna cuenta de Google conectada. Cuando conectes un servicio, Google te preguntará qué cuenta usar.',
-  ],
-  'google.integrations.rules': [
-    'All your Google services use the same account, and each one asks for its own permission. Signing in with Google never turns one on, and your co-parent’s connections are their own.',
-    'Todos tus servicios de Google usan la misma cuenta y cada uno pide su propio permiso. Iniciar sesión con Google nunca activa ninguno, y las conexiones del otro padre o madre son independientes.',
-  ],
+  'google.integrations.none': ['No Google account is connected. When you connect a service below, Google asks which account to use.', 'No hay ninguna cuenta de Google conectada. Cuando conectes un servicio, Google te preguntará qué cuenta usar.'],
+  'google.integrations.rules': ['All your Google services use the same account, and each one asks for its own permission. Signing in with Google never turns one on, and your co-parent’s connections are their own.', 'Todos tus servicios de Google usan la misma cuenta y cada uno pide su propio permiso. Iniciar sesión con Google nunca activa ninguno, y las conexiones del otro padre o madre son independientes.'],
   'google.integrations.change': ['Change account', 'Cambiar de cuenta'],
   'google.integrations.disconnect': ['Disconnect account', 'Desconectar la cuenta'],
   'google.integrations.changeHeading': ['Change your Google account?', '¿Cambiar tu cuenta de Google?'],
   'google.integrations.disconnectHeading': ['Disconnect your Google account?', '¿Desconectar tu cuenta de Google?'],
-  'google.integrations.effects': [
-    'Parenthesis stops copying to Google Calendar and adding to Google Photos with {email}. Nothing already in that account is deleted: the Parenthesis calendar and exported photos stay there.',
-    'Parenthesis deja de copiar a Google Calendar y de agregar a Google Fotos con {email}. No se elimina nada de esa cuenta: el calendario de Parenthesis y las fotos exportadas se quedan ahí.',
-  ],
-  'google.integrations.changeNext': [
-    'Then connect each service again and choose the new account. Google asks for permission again.',
-    'Luego vuelve a conectar cada servicio y elige la cuenta nueva. Google te pedirá permiso de nuevo.',
-  ],
-  'google.integrations.unaffected': [
-    'How you sign in and your co-parent’s connections don’t change.',
-    'Tu forma de iniciar sesión y las conexiones del otro padre o madre no cambian.',
-  ],
+  'google.integrations.effects': ['Parenthesis stops copying to Google Calendar and adding to Google Photos with {email}. Nothing already in that account is deleted: the Parenthesis calendar and exported photos stay there.', 'Parenthesis deja de copiar a Google Calendar y de agregar a Google Fotos con {email}. No se elimina nada de esa cuenta: el calendario de Parenthesis y las fotos exportadas se quedan ahí.'],
+  'google.integrations.changeNext': ['Then connect each service again and choose the new account. Google asks for permission again.', 'Luego vuelve a conectar cada servicio y elige la cuenta nueva. Google te pedirá permiso de nuevo.'],
+  'google.integrations.unaffected': ['How you sign in and your co-parent’s connections don’t change.', 'Tu forma de iniciar sesión y las conexiones del otro padre o madre no cambian.'],
   'google.integrations.thatAccount': ['that account', 'esa cuenta'],
   'google.integrations.working': ['Disconnecting…', 'Desconectando…'],
-  'google.integrations.changed': [
-    'Your old Google account is disconnected. Connect each service with the new one.',
-    'Se desconectó tu cuenta de Google anterior. Conecta cada servicio con la nueva.',
-  ],
+  'google.integrations.changed': ['Your old Google account is disconnected. Connect each service with the new one.', 'Se desconectó tu cuenta de Google anterior. Conecta cada servicio con la nueva.'],
   'google.integrations.disconnected': ['Your Google account is disconnected.', 'Se desconectó tu cuenta de Google.'],
-  'google.integrations.unavailable': [
-    'Google integrations aren’t available on this site yet.',
-    'Las integraciones de Google aún no están disponibles en este sitio.',
-  ],
-  'google.integrations.mismatch': [
-    'Your Google services use {email}. Connect with that account, or use Change account under Integrations to switch all of them.',
-    'Tus servicios de Google usan {email}. Conéctate con esa cuenta o usa Cambiar de cuenta en Integraciones para cambiarlos todos.',
-  ],
+  'google.integrations.unavailable': ['Google integrations aren’t available on this site yet.', 'Las integraciones de Google aún no están disponibles en este sitio.'],
+  'google.integrations.mismatch': ['Your Google services use {email}. Connect with that account, or use Change account under Integrations to switch all of them.', 'Tus servicios de Google usan {email}. Conéctate con esa cuenta o usa Cambiar de cuenta en Integraciones para cambiarlos todos.'],
   'google.integrations.serviceAccount': ['Account: {email}', 'Cuenta: {email}'],
 
-  'privacy.google.collect': [
-    'If you sign in with Google: your Google account’s ID, email address and name. We use them only to sign you in; we never receive your Google password.',
-    'Si inicias sesión con Google: el identificador, el correo electrónico y el nombre de tu cuenta de Google. Solo los usamos para iniciar tu sesión; nunca recibimos tu contraseña de Google.',
-  ],
+  'privacy.google.collect': ['If you sign in with Google: your Google account’s ID, email address and name. We use them only to sign you in; we never receive your Google password.', 'Si inicias sesión con Google: el identificador, el correo electrónico y el nombre de tu cuenta de Google. Solo los usamos para iniciar tu sesión; nunca recibimos tu contraseña de Google.'],
   'privacy.google.signInName': ['Sign in with Google', 'Iniciar sesión con Google'],
-  'privacy.google.signIn': [
-    ', only if you choose “Continue with Google”. Google tells us your account ID, email address and name, and nothing else: signing in doesn’t give us access to your Google Calendar, Google Photos or anything else in your account. An existing account is linked to Google only after you prove it’s yours and say “Link Google”. You can unlink it in Settings while you have a password.',
-    ', solo si eliges “Continuar con Google”. Google nos comparte el identificador, el correo electrónico y el nombre de tu cuenta, y nada más: iniciar sesión no nos da acceso a tu Google Calendar, Google Fotos ni a nada más de tu cuenta. Una cuenta existente se vincula a Google solo después de que demuestres que es tuya y elijas “Vincular Google”. Puedes desvincularla en Configuración mientras tengas una contraseña.',
-  ],
-  'privacy.google.integrations': [
-    'Google Calendar and Google Photos use one Google account that you choose when you connect them, which can differ from the one you sign in with. Each asks for its own permission. Changing or disconnecting that account stops our access to it; what’s already there stays.',
-    'Google Calendar y Google Fotos usan una sola cuenta de Google que eliges al conectarlos, y puede ser distinta de la que usas para iniciar sesión. Cada uno pide su propio permiso. Al cambiar o desconectar esa cuenta, dejamos de tener acceso a ella; lo que ya está ahí se queda.',
-  ],
+  'privacy.google.signIn': [', only if you choose “Continue with Google”. Google tells us your account ID, email address and name, and nothing else: signing in doesn’t give us access to your Google Calendar, Google Photos or anything else in your account. An existing account is linked to Google only after you prove it’s yours and say “Link Google”. You can unlink it in Settings while you have a password.', ', solo si eliges “Continuar con Google”. Google nos comparte el identificador, el correo electrónico y el nombre de tu cuenta, y nada más: iniciar sesión no nos da acceso a tu Google Calendar, Google Fotos ni a nada más de tu cuenta. Una cuenta existente se vincula a Google solo después de que demuestres que es tuya y elijas “Vincular Google”. Puedes desvincularla en Configuración mientras tengas una contraseña.'],
+  'privacy.google.integrations': ['Google Calendar and Google Photos use one Google account that you choose when you connect them, which can differ from the one you sign in with. Each asks for its own permission. Changing or disconnecting that account stops our access to it; what’s already there stays.', 'Google Calendar y Google Fotos usan una sola cuenta de Google que eliges al conectarlos, y puede ser distinta de la que usas para iniciar sesión. Cada uno pide su propio permiso. Al cambiar o desconectar esa cuenta, dejamos de tener acceso a ella; lo que ya está ahí se queda.'],
 } as const;

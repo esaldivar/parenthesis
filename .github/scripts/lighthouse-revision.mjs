@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
+import { ghBinary } from './tool-binary.mjs';
 
 const development = 'https://dev.parenthesisfamily.com';
 
@@ -7,7 +8,7 @@ try {
   const file = 'lighthouse-sanitized/audit.json';
   const report = JSON.parse(await readFile(file, 'utf8'));
   const repo = process.env.GITHUB_REPOSITORY;
-  const api = path => JSON.parse(execFileSync('gh', ['api', 'repos/' + repo + '/' + path], {
+  const api = path => JSON.parse(execFileSync(ghBinary(), ['api', 'repos/' + repo + '/' + path], {
     encoding: 'utf8', timeout: 15_000, stdio: ['ignore', 'pipe', 'ignore'],
   }));
   const [deployment] = api('deployments?environment=development&per_page=1');
