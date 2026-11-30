@@ -308,9 +308,13 @@
   flex-wrap: wrap;
 }
 @media (width < 1024px) {
-  // Give the grid and agenda separate scroll areas on phones so the agenda never intercepts date taps.
+  // Phones: the grid and the agenda have separate scroll areas, sized so that scrolled down they fit the screen together
+  // and a date tap never lands on the agenda.
   :host {
     --agenda-max-size: min(40dvh, 17rem);
+    // The pinned agenda: its heading, the first one or two events and its links (#736). Keep in step with PINNED_REM and
+    // PINNED_VH in the component.
+    --agenda-pinned-size: min(34dvh, 14rem);
   }
   .month--narrow {
     max-block-size: max(8rem, calc(100dvh - var(--bottom-nav-clearance, 0px) - var(--agenda-max-size) - var(--space-4)));
@@ -321,6 +325,29 @@
     overflow-y: auto;
     scroll-padding-block-start: 2.5rem;
     scroll-margin-block-end: var(--bottom-nav-clearance, 0px);
+  }
+  // Until its place under the grid scrolls into view, the agenda is pinned above the bottom navigation, compact, so the
+  // day's first events show as soon as the Month opens (#736). Past the grid it's the agenda as it always was.
+  .agenda--pinned {
+    position: sticky;
+    inset-block-end: calc(var(--bottom-nav-clearance, 0px) + var(--space-1));
+    z-index: 3;
+    max-block-size: var(--agenda-pinned-size);
+    box-shadow: var(--shadow-card);
+  }
+  // Its links (Add, +N more, hidden time) stay whole at the panel's foot while its events scroll above them, so they're
+  // never a sliver of a target.
+  .agenda--pinned .agenda__foot {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--space-3));
+    z-index: 1;
+    margin-block-end: calc(-1 * var(--space-3));
+    padding-block-end: var(--space-3);
+    background: var(--color-surface);
+  }
+  // A date that gets keyboard focus or is scrolled to stays clear of the pinned agenda.
+  .day__number {
+    scroll-margin-block-end: calc(var(--agenda-pinned-size) + var(--bottom-nav-clearance, 0px) + var(--space-2));
   }
   .agenda__head {
     position: sticky;

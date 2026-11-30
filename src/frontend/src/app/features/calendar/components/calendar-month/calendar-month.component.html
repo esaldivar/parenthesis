@@ -137,7 +137,10 @@
 @if (narrow()) {
   @let day = agenda();
   <!-- The chosen day on a phone (#729): its items with everyone's photos; "+N more" opens its week. -->
-  <section #dayAgenda class="agenda" aria-labelledby="month-agenda-title" aria-live="polite">
+  <!-- Where the agenda sits under the grid: until it scrolls into view, a compact copy of the agenda is pinned above the
+       bottom navigation, so the day's first events show as soon as the Month opens (#736). -->
+  <div #agendaMark class="agenda-mark" aria-hidden="true"></div>
+  <section #dayAgenda class="agenda" [class.agenda--pinned]="agendaPinned()" aria-labelledby="month-agenda-title" aria-live="polite">
     <header class="agenda__head">
       <h3 id="month-agenda-title">{{ day.title }}</h3>
       @if (day.proposed) {

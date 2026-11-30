@@ -1,0 +1,268 @@
+{
+  "environment": "development",
+  "revision": "bc84ca2f06dc9a2f1e21226f37a219a637bb0eda",
+  "platform": "win32-x64",
+  "collectedAt": "2026-11-30T20:52:37.102Z",
+  "authentication": "fixture unavailable",
+  "cases": [
+    {
+      "path": "/sign-in",
+      "profile": "mobile",
+      "lighthouse": "13.6.0",
+      "chrome": "157.0.0.0",
+      "scores": {
+        "performance": {
+          "min": 0.96,
+          "median": 0.96,
+          "max": 0.99
+        },
+        "accessibility": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        },
+        "best-practices": {
+          "min": 0.96,
+          "median": 0.96,
+          "max": 0.96
+        },
+        "seo": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        }
+      },
+      "measurements": {
+        "largest-contentful-paint": {
+          "min": 836.932,
+          "median": 2032.0355,
+          "max": 2080.69
+        },
+        "total-blocking-time": {
+          "min": 117,
+          "median": 132,
+          "max": 146
+        },
+        "cumulative-layout-shift": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "total-byte-weight": {
+          "min": 345040,
+          "median": 345109,
+          "max": 345133
+        },
+        "script-transfer-bytes": {
+          "min": 252353,
+          "median": 252393,
+          "max": 252404
+        },
+        "image-transfer-bytes": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        }
+      },
+      "findings": [
+        {
+          "id": "unused-javascript",
+          "estimatedMs": 150
+        }
+      ],
+      "deltas": null
+    },
+    {
+      "path": "/privacy",
+      "profile": "mobile",
+      "lighthouse": "13.6.0",
+      "chrome": "157.0.0.0",
+      "scores": {
+        "performance": {
+          "min": 0.96,
+          "median": 0.97,
+          "max": 0.97
+        },
+        "accessibility": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        },
+        "best-practices": {
+          "min": 0.96,
+          "median": 0.96,
+          "max": 0.96
+        },
+        "seo": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        }
+      },
+      "measurements": {
+        "largest-contentful-paint": {
+          "min": 1783.05,
+          "median": 1796.967,
+          "max": 1818.326
+        },
+        "total-blocking-time": {
+          "min": 128,
+          "median": 150.5,
+          "max": 187.00000000000023
+        },
+        "cumulative-layout-shift": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "total-byte-weight": {
+          "min": 305592,
+          "median": 305593,
+          "max": 305632
+        },
+        "script-transfer-bytes": {
+          "min": 212874,
+          "median": 212877,
+          "max": 212887
+        },
+        "image-transfer-bytes": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        }
+      },
+      "findings": [
+        {
+          "id": "unused-javascript",
+          "estimatedMs": 150
+        }
+      ],
+      "deltas": null
+    },
+    {
+      "path": "/sign-in",
+      "profile": "desktop",
+      "lighthouse": "13.6.0",
+      "chrome": "157.0.0.0",
+      "scores": {
+        "performance": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        },
+        "accessibility": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        },
+        "best-practices": {
+          "min": 0.96,
+          "median": 0.96,
+          "max": 0.96
+        },
+        "seo": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        }
+      },
+      "measurements": {
+        "largest-contentful-paint": {
+          "min": 206.455,
+          "median": 206.608,
+          "max": 207.139
+        },
+        "total-blocking-time": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "cumulative-layout-shift": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "total-byte-weight": {
+          "min": 355923,
+          "median": 355946,
+          "max": 356012
+        },
+        "script-transfer-bytes": {
+          "min": 252316,
+          "median": 252322,
+          "max": 252365
+        },
+        "image-transfer-bytes": {
+          "min": 10923,
+          "median": 10923,
+          "max": 10923
+        }
+      },
+      "findings": [],
+      "deltas": null
+    },
+    {
+      "path": "/privacy",
+      "profile": "desktop",
+      "lighthouse": "13.6.0",
+      "chrome": "157.0.0.0",
+      "scores": {
+        "performance": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        },
+        "accessibility": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        },
+        "best-practices": {
+          "min": 0.96,
+          "median": 0.96,
+          "max": 0.96
+        },
+        "seo": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        }
+      },
+      "measurements": {
+        "largest-contentful-paint": {
+          "min": 205.5445,
+          "median": 205.60399999999998,
+          "max": 205.7365
+        },
+        "total-blocking-time": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "cumulative-layout-shift": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "total-byte-weight": {
+          "min": 316493,
+          "median": 316496,
+          "max": 316521
+        },
+        "script-transfer-bytes": {
+          "min": 212877,
+          "median": 212885,
+          "max": 212903
+        },
+        "image-transfer-bytes": {
+          "min": 10923,
+          "median": 10932,
+          "max": 10932
+        }
+      },
+      "findings": [],
+      "deltas": null
+    }
+  ],
+  "deploymentRun": "https://github.com/esaldivar/parenthesis/actions/runs/46290438052"
+}

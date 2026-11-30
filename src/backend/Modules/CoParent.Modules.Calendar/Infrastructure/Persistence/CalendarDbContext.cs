@@ -156,6 +156,8 @@ internal sealed class CalendarDbContext(DbContextOptions<CalendarDbContext> opti
         {
             g.ToTable("google_connections");
             g.Property(x => x.GoogleCalendarId).HasMaxLength(GoogleCalendarConnection.CalendarIdMaxLength);
+            g.Property(x => x.GoogleAccountId).HasMaxLength(255);
+            g.Property(x => x.GoogleAccountEmail).HasMaxLength(320);
             g.Property(x => x.Status).HasConversion<string>().HasMaxLength(24);
             g.Property(x => x.Problem).HasConversion<string>().HasMaxLength(24);
             g.PrimitiveCollection(x => x.CopyTypes).ElementType(t => t.HasConversion<string>());

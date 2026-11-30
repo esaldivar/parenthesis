@@ -1,7 +1,7 @@
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
 import { CalendarPalette } from '../../calendar-palette';
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { AddAt, SlotPick, clearsPick, pickLabel } from '../../slot';
 import { PlainDate } from '../../../../core/dates/plain-date';
 import { addDays, dayLong, dayOfMonth, startOfWeek, weekdayShort } from '../../../../core/dates/dates';
@@ -12,6 +12,26 @@ import { Icon } from '../../../../shared/components/icon/icon';
 import { ItemCard, cardTint, displayTitle } from '../item-card/item-card.component';
 import { itemSummary } from '../item-text/item-text.component';
 import { NarrowHost } from '../../narrow';
+
+/** The pinned agenda's largest height; `--agenda-pinned-size` in the stylesheet is min(34dvh, 14rem). */
+const PINNED_REM = 14;
+const PINNED_VH = 0.34;
+
+/**
+ * Whether the phone agenda should be pinned above the bottom navigation (#736): while its place under the grid (the
+ * mark) is lower than where the pinned agenda would sit. Its height is the same either side of the switch (the
+ * pinned height, or less for a short day), so it settles under the grid without a jump.
+ */
+export function pinsAgenda(mark: HTMLElement, agenda: HTMLElement): boolean {
+  const root = document.documentElement;
+  const clearance = Number.parseFloat(root.style.getPropertyValue('--bottom-nav-clearance')) || 0;
+  const rem = Number.parseFloat(getComputedStyle(root).fontSize) || 16;
+  const pinnedMax = Math.min(window.innerHeight * PINNED_VH, PINNED_REM * rem);
+  const height = Math.min(agenda.getBoundingClientRect().height, pinnedMax);
+  const natural = mark.getBoundingClientRect().top + (Number.parseFloat(getComputedStyle(agenda).marginBlockStart) || 0);
+  // 4px: the space the pinned agenda keeps above the navigation (--space-1).
+  return natural > window.innerHeight - clearance - 4 - height;
+}
 
 /** The first day of the month containing `date`. */
 export const startOfMonth = (date: PlainDate): PlainDate => `${date.slice(0, 8)}01`;
@@ -48,6 +68,12 @@ export class CalendarMonth extends NarrowHost {
   private readonly locale = inject(LocaleService);
   private readonly injector = inject(Injector);
   private readonly dayAgenda = viewChild<ElementRef<HTMLElement>>('dayAgenda');
+  private readonly agendaMark = viewChild<ElementRef<HTMLElement>>('agendaMark');
+  /**
+   * Phones (#736): the agenda is pinned, compact, above the bottom navigation while its place under the grid is still
+   * below the screen, so the chosen day's first events show as soon as the Month opens.
+   */
+  protected readonly agendaPinned = signal(false);
   readonly date = input.required<PlainDate>();
   readonly today = input.required<PlainDate>();
   readonly items = input.required<readonly CalendarItem[]>();
@@ -77,6 +103,35 @@ export class CalendarMonth extends NarrowHost {
 
   constructor() {
     super();
+    afterRenderEffect((onCleanup) => {
+      const mark = this.agendaMark()?.nativeElement;
+      const agenda = this.dayAgenda()?.nativeElement;
+      if (!this.narrow() || !mark || !agenda) {
+        this.agendaPinned.set(false);
+        return;
+      }
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        this.agendaPinned.set(pinsAgenda(mark, agenda));
+      };
+      const schedule = () => {
+        frame ||= requestAnimationFrame(update);
+      };
+      update();
+      // Capture: scroll events don't bubble, so this hears whichever element scrolls (the page, the shell or the
+      // grid's own scroller on a phone), not only the window.
+      document.addEventListener('scroll', schedule, { capture: true, passive: true });
+      window.addEventListener('resize', schedule);
+      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+      observer?.observe(document.body);
+      onCleanup(() => {
+        cancelAnimationFrame(frame);
+        document.removeEventListener('scroll', schedule, { capture: true });
+        window.removeEventListener('resize', schedule);
+        observer?.disconnect();
+      });
+    });
     // Another month clears the highlight and the chosen day.
     effect(() => {
       this.date();

@@ -20,6 +20,27 @@ const spanishErrors = new Map([
   ["Google Calendar isn't available yet.", "Google Calendar aún no está disponible."],
   ["Google Photos isn't available yet.", "Google Fotos aún no está disponible."],
   ["Google didn't answer.", "Google no respondió."],
+  ["Google hasn't verified this email address.", "Google no ha verificado este correo electrónico."],
+  ["Verify the address with Google, or sign in with your email and password.", "Verifica el correo con Google o inicia sesión con tu correo y contraseña."],
+  ["This is a test site. Ask the Parenthesis team to add your email address.", "Este es un sitio de prueba. Pide al equipo de Parenthesis que agregue tu correo electrónico."],
+  ["That password isn't right.", "Esa contraseña no es correcta."],
+  ["Add a password first.", "Primero agrega una contraseña."],
+  ["Google is your only way to sign in. Add a password, then you can unlink Google.", "Google es tu única forma de iniciar sesión. Agrega una contraseña y luego podrás desvincular Google."],
+  ["This account already has a password.", "Esta cuenta ya tiene contraseña."],
+  ['To change it, use "Forgot your password?" on the sign-in page.', 'Para cambiarla, usa "¿Olvidaste tu contraseña?" en la página de inicio de sesión.'],
+  ["Sign in with Google isn't available.", "Iniciar sesión con Google no está disponible."],
+  ["Sign in with your email and password.", "Inicia sesión con tu correo y contraseña."],
+  ["This Google sign-in has expired or was started in another browser. Start again.", "Este inicio de sesión con Google venció o se empezó en otro navegador. Vuelve a empezar."],
+  ["This link is invalid, has expired or was already used.", "Este enlace no es válido, venció o ya se usó."],
+  ["Parenthesis couldn't finish signing in with Google. Try again in a few minutes.", "Parenthesis no pudo terminar el inicio de sesión con Google. Inténtalo de nuevo en unos minutos."],
+  ["This Google account is already linked to another Parenthesis account.", "Esta cuenta de Google ya está vinculada a otra cuenta de Parenthesis."],
+  ["Sign in with that account, or choose a different Google account.", "Inicia sesión con esa cuenta o elige otra cuenta de Google."],
+  ["Another Google account is already linked.", "Ya hay otra cuenta de Google vinculada."],
+  ["Unlink it in Settings first; an account can sign in with one Google account.", "Primero desvincúlala en Configuración; cada cuenta puede iniciar sesión con una sola cuenta de Google."],
+  ["You can't sign in to this account right now.", "No puedes iniciar sesión en esta cuenta en este momento."],
+  ["Try again later, or sign in with your email and password.", "Inténtalo más tarde o inicia sesión con tu correo y contraseña."],
+  ["Use the same Google account as your other Google services.", "Usa la misma cuenta de Google que tus otros servicios de Google."],
+  ["Connect with the account your other Google services use, or change the account for all of them in Settings.", "Conéctate con la cuenta que usan tus otros servicios de Google o cambia la cuenta de todos en Configuración."],
   ["Sign-up here is by invitation only.", "Solo puedes registrarte con una invitación."],
   ["Someone else just answered this request.", "Otra persona acaba de responder esta solicitud."],
   ["That PIN didn't work.", "Ese PIN no funcionó."],
@@ -150,6 +171,8 @@ export interface Problem {
   readonly notified?: boolean;
   /** A short code for why the server refused, when it gives one (for example event photos' "storage-full"). */
   readonly reason?: string;
+  /** The Google account a parent's Google services share (#642), when a connection used a different one. */
+  readonly accountEmail?: string;
 }
 
 export function toProblem(error: unknown): Problem {
@@ -175,7 +198,16 @@ export function toProblem(error: unknown): Problem {
     retryAt: typeof body.retryAt === 'string' ? body.retryAt : undefined,
     notified: typeof body.notified === 'boolean' ? body.notified : undefined,
     reason: typeof body.reason === 'string' ? body.reason : undefined,
+    accountEmail: typeof body.accountEmail === 'string' ? body.accountEmail : undefined,
   };
+}
+
+/** The title and detail together ("Google didn't answer. Try again in a few minutes."), or the general message. */
+export function fullMessage(problem: Problem): string {
+  const fields = Object.values(problem.errors).flat()[0];
+  if (fields) return fields;
+  if (problem.status === 0 || problem.status === 429 || problem.status >= 500 && !problem.title) return generalMessage(problem);
+  return [problem.title, problem.detail].filter(Boolean).join(' ') || generalMessage(problem);
 }
 
 /** A friendly sentence for failures that aren't about a particular field. */

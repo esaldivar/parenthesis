@@ -66,15 +66,18 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(agenda.getByRole('button', { name: /^Dinner/ }).locator('app-avatar')).toHaveCount(4);
       const grid = page.locator('app-calendar-month .month');
       const bottomNav = page.locator('[data-bottom-nav]');
+      // The chosen day's first events show as the page opens, before any scrolling: the agenda is pinned, compact,
+      // above the navigation (#736).
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(agenda).toHaveClass(/agenda--pinned/);
+      await expect(agenda.getByRole('heading', { level: 3 })).toBeInViewport();
+      await expect(agenda.locator('.agenda__item').first()).toBeInViewport({ ratio: 1 });
+      const pinned = (await agenda.boundingBox())!;
+      expect(pinned.height).toBeLessThanOrEqual(Math.min(page.viewportSize()!.height * 0.34, 224) + 1);
       const firstDay = grid.locator('.day__number').first();
       await activate(firstDay, info);
       await expect(firstDay).toHaveAttribute('aria-pressed', 'true');
       await expect(agenda.getByRole('heading', { level: 3 })).toBeInViewport();
-      await expect.poll(async () => {
-        const gridBox = await grid.boundingBox();
-        const agendaBox = await agenda.boundingBox();
-        return !!gridBox && !!agendaBox && agendaBox.y >= gridBox.y + gridBox.height - 1;
-      }).toBe(true);
       await expect.poll(async () => {
         const agendaBox = await agenda.boundingBox();
         const navBox = await bottomNav.boundingBox();
@@ -99,11 +102,17 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(finalWeekDay).toHaveAttribute('aria-pressed', 'true');
       await expect(agenda.getByRole('heading', { level: 3 })).toBeInViewport();
       await page.setViewportSize(viewport);
+      // Scrolled past the grid, it's the agenda as always, under the grid, and both fit the screen above the navigation.
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(agenda).not.toHaveClass(/agenda--pinned/);
       await expect.poll(async () => {
         const agendaBox = await agenda.boundingBox();
         const gridBox = await grid.boundingBox();
-        return !!agendaBox && !!gridBox && agendaBox.y >= gridBox.y + gridBox.height - 1;
+        const navBox = await bottomNav.boundingBox();
+        return !!agendaBox && !!gridBox && !!navBox
+          && gridBox.y >= -1
+          && agendaBox.y >= gridBox.y + gridBox.height - 1
+          && agendaBox.y + agendaBox.height <= navBox.y + 1;
       }).toBe(true);
     } else {
       await expect(momBar.first().locator('app-avatar')).not.toHaveCount(0);

@@ -10,12 +10,19 @@ that points back here.
 
 ## Big projects
 
+- [ ] **Lighthouse audits (#109).** Configure the dedicated synthetic Development parent, run Calendar and the
+  isolated release candidate on GitHub Actions, confirm Discord delivery with a synthetic report, and collect
+  a comparable Ubuntu baseline before proposing score or metric budgets. Track mobile initial JavaScript in #763.
+
 - [ ] **Maybe with a decision deadline (#757).** Owner decisions needed: the milestone; whether Maybe applies to
   proposed parenting time and swaps (implemented) or only to family events and holidays; one Maybe per request
   (implemented) or allow changing the deadline; whether reminders and expiry notices should also be emailed (in-app
   only now). On Development, check the Maybe form, tentative and expired states at 320px and 390px and on desktop in
   both themes, with keyboard and a screen reader. The 24-hour reminder and expiry run on the server every 5 minutes.
-- [ ] **Mobile Month agenda visibility (#736).** On Development, verify the separate grid and agenda scroll areas at 320px and 390px in both themes. Confirm date taps, the selected-day heading above bottom navigation, and keyboard access to the last row and agenda actions.
+- [ ] **Mobile Month agenda visibility (#736).** As the Month opens on a phone, a compact agenda pinned above the bottom
+  navigation shows the chosen day and its first events; past the grid it's the agenda as before, and the grid and
+  agenda fit the screen together (owner request, November 30, 2026). On Development, verify this at 320px and 390px in both themes: date taps once scrolled, the selected-day
+  heading above the bottom navigation, and keyboard access to the last row and agenda actions.
 - [ ] **Release 0.5.0 follow-up (#741).** Verify the combined release head clears Sonar's new-code gate after the corrective PR lands. On Development, verify both feedback entry points, email delivery and focus, and retest the desktop diary full-entry reader with keyboard and NVDA.
 
 - [ ] **Calendar item detail refinements (#730).** Review the Confirmed stamp, photo states, and required-checklist clipboard playback at phone and desktop sizes in both themes after the change reaches Development. Verify reduced motion, keyboard focus, and screen-reader announcements in the browser.
@@ -657,6 +664,22 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
   sign-in, sign-up and /pair were screenshotted locally.
 - [ ] Fix the Google Calendar runbook's scope tier: it says the Calendar scope is sensitive, but the console reading in
   the Photos tracker says non-sensitive; re-check in the console first (#643).
+
+## Sign in with Google (#642)
+Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and security review
+([google-sign-in-review-642.md](docs/privacy/google-sign-in-review-642.md)) are in the #642 PR into `release/0.5.0`.
+- [ ] Owner: read and accept the security review before merge (tick it there and note it on #642).
+- [ ] Owner, Google Cloud: add `{App__PublicBaseUrl}/sign-in/google` to the OAuth client's redirect URIs for the
+  development site (and local), check the consent screen lists only `openid email profile` for sign-in, and add the
+  test accounts as test users (runbook, "Owner setup").
+- [ ] Owner, Azure: set `GoogleSignIn__ClientId` and the `GoogleSignIn__ClientSecret` secret reference on the
+  development Container App (runbook step 5). Until then the button stays hidden.
+- [ ] Verify with real synthetic Google test accounts on the development site: the checklist in the runbook's
+  "Verification still to do" (new account, linking by password and by email, Google-only unlink, mismatched
+  integration account refused and revoked, revoked access).
+- [ ] Production: the same Google Cloud and Azure settings with the production base URL, after the development checks.
+- [ ] Native sign-in with Google (system browser, never an embedded web view) stays with the native-app issues (M6
+  epic B), and Apple sign-in stays deferred, per #642.
 
 ## Calendar follow-ups
 
