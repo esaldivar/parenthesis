@@ -223,6 +223,16 @@ internal static class GooglePhotosEndpoints
 
         // All of a parent's Google integrations share one account (#642): a different one is refused, not silently used.
         var account = GoogleAccountChoice.ReadIdToken(granted.IdToken, options.Value.ClientId);
+        if (account is null)
+        {
+            // Without the account, the one-account rule couldn't hold for the next service: refuse rather than guess.
+            await TryRevokeAsync(google, granted.RefreshToken ?? granted.AccessToken);
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["code"] = ["Google didn't say which Google account you chose. Try again."],
+            });
+        }
+
         if (!new GoogleAccountChoice(null, state.RequiredSubject, state.RequiredEmail).Allows(account))
         {
             await TryRevokeAsync(google, granted.RefreshToken ?? granted.AccessToken);

@@ -12,7 +12,8 @@ Security review: [docs/privacy/google-sign-in-review-642.md](../privacy/google-s
   never grants Google Calendar, Google Photos or any other Google access.
 - **Flow:** the OAuth authorization-code flow with PKCE (S256), a nonce and an encrypted `state` that expires after
   10 minutes. The state is bound to the browser that started it by the `__Host-parenthesis-google` cookie (HttpOnly,
-  Secure, SameSite=Strict), so a callback link can't be used in another browser. Google sends the person back to
+  Secure, SameSite=Lax because Google's redirect back is a cross-site navigation; it holds only a random value and is
+  checked on the same-origin `complete` request), so a callback link can't be used in another browser. Google sends the person back to
   `{App:PublicBaseUrl}/sign-in/google`. The page drops the code from the address bar and finishes through the API.
 - **ID token:** validated on the server with Google's published keys (cached for an hour, fetched again for a new key
   id). It checks the RS256 signature, the issuer (`https://accounts.google.com` or `accounts.google.com`), the

@@ -136,6 +136,34 @@ public sealed class GoogleIntegrationAccountTests(ApiFactory api) : IAsyncLifeti
         f.Dispose();
     }
 
+    [Fact]
+    public async Task Reconnecting_a_service_keeps_its_own_account_and_an_unidentified_account_is_refused()
+    {
+        var google = new FakeGoogle();
+        using var host = Host(google);
+        using var dad = await ApiSession.SignedInAsync(host);
+        var familyId = await dad.CreateFamilyAsync();
+
+        // Google doesn't say which account was used: refused and revoked, so no account-less connection exists (#768).
+        google.OmitIdToken = true;
+        var unidentified = await ConnectAsync(dad, google, Calendar(familyId));
+        Assert.Equal(HttpStatusCode.BadRequest, unidentified.StatusCode);
+        Assert.Equal("NotConnected", (await JsonAsync(await dad.GetAsync(Calendar(familyId)))).GetProperty("state").GetString());
+        Assert.NotEmpty(google.Revoked);
+        google.OmitIdToken = false;
+
+        google.Account = ("sub-dad-calendar", "dad.calendar@example.test");
+        Assert.Equal(HttpStatusCode.OK, (await ConnectAsync(dad, google, Calendar(familyId))).StatusCode);
+
+        // Reconnecting Calendar itself (as after Google access stopped) requires the account it already uses (#768).
+        var query = await AuthorizeAsync(dad, Calendar(familyId));
+        Assert.Equal("dad.calendar@example.test", query["login_hint"].ToString());
+        Assert.DoesNotContain("select_account", query["prompt"].ToString(), StringComparison.Ordinal);
+        google.Account = ("sub-dad-other", "dad.other@example.test");
+        Assert.Equal(HttpStatusCode.Conflict, (await ConnectAsync(dad, google, Calendar(familyId))).StatusCode);
+        Assert.Equal("dad.calendar@example.test", (await JsonAsync(await dad.GetAsync(Calendar(familyId)))).GetProperty("accountEmail").GetString());
+    }
+
     private static string Calendar(Guid familyId) => $"/api/families/{familyId}/google-calendar";
 
     private static string Photos(Guid familyId) => $"/api/families/{familyId}/memories/google-photos";
@@ -207,6 +235,9 @@ public sealed class GoogleIntegrationAccountTests(ApiFactory api) : IAsyncLifeti
 
         public string? ExpectedChallenge { get; set; }
 
+        /// <summary>Google answers without saying which account was chosen.</summary>
+        public bool OmitIdToken { get; set; }
+
         public ConcurrentDictionary<string, bool> Calendars { get; } = new();
 
         public ConcurrentBag<string> Revoked { get; } = [];
@@ -235,7 +266,7 @@ public sealed class GoogleIntegrationAccountTests(ApiFactory api) : IAsyncLifeti
                         ["refresh_token"] = $"refresh-{n}",
                         ["expires_in"] = 3599,
                         ["scope"] = "https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/photoslibrary.appendonly openid https://www.googleapis.com/auth/userinfo.email",
-                        ["id_token"] = IdToken(),
+                        ["id_token"] = OmitIdToken ? null : IdToken(),
                     });
                 case "/token":
                     return Json(new JsonObject { ["access_token"] = "access-refreshed", ["expires_in"] = 3599 });

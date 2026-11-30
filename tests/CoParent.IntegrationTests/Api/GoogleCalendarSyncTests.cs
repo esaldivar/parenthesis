@@ -583,7 +583,7 @@ public sealed class GoogleCalendarSyncTests(ApiFactory api) : IAsyncLifetime
 
                 _validAccess[access] = true;
                 _validRefresh[RefreshTokenFor(n)] = true;
-                return Json(HttpStatusCode.OK, new { access_token = access, refresh_token = RefreshTokenFor(n), expires_in = 3599, scope = GrantedScope });
+                return Json(HttpStatusCode.OK, new { access_token = access, refresh_token = RefreshTokenFor(n), expires_in = 3599, scope = GrantedScope, id_token = TestIdToken(ClientId) });
             }
 
             if (!_validRefresh.ContainsKey(form["refresh_token"].ToString()))
@@ -612,5 +612,12 @@ public sealed class GoogleCalendarSyncTests(ApiFactory api) : IAsyncLifetime
 
         private static HttpResponseMessage Json(HttpStatusCode status, object body) =>
             new(status) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
+    }
+
+    /// <summary>An unsigned ID token naming a synthetic tester, as Google's token endpoint returns with "openid email" (#642).</summary>
+    private static string TestIdToken(string clientId)
+    {
+        static string Part(object value) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value)));
+        return $"{Part(new { alg = "RS256", typ = "JWT" })}.{Part(new { iss = "https://accounts.google.com", aud = clientId, sub = "sub-tester", email = "tester@example.test", email_verified = true })}.signature";
     }
 }

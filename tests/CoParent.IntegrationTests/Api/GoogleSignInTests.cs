@@ -65,7 +65,8 @@ public sealed class GoogleSignInTests(ApiFactory api) : IAsyncLifetime
         Assert.NotNull(cookie);
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
+        // Lax: Google's redirect back is a cross-site navigation. The binding is still checked on the same-origin POST.
+        Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -114,6 +115,17 @@ public sealed class GoogleSignInTests(ApiFactory api) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await attacker.GetAsync("/api/me")).StatusCode);
+
+        // Nor does it sign in to an account that Google account was already linked to, or link from Settings (#768).
+        using var linkedOwner = await ApiSession.StartAsync(host);
+        google.Next = new Identity("google-sub-later-unverified", ApiSession.NewEmail());
+        await SignInAsync(linkedOwner, google);
+        google.Next = google.Next with { Verified = false };
+        using var later = await ApiSession.StartAsync(host);
+        Assert.Equal(HttpStatusCode.Forbidden, (await CompleteAsync(later, google, await StartAsync(later))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await later.GetAsync("/api/me")).StatusCode);
+        google.Next = new Identity("google-sub-link-unverified", ApiSession.NewEmail(), Verified: false);
+        Assert.Equal(HttpStatusCode.Forbidden, (await CompleteAsync(owner, google, await StartAsync(owner, "Link"))).StatusCode);
     }
 
     [Fact]

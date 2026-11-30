@@ -3,6 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { npxBinary } from './tool-binary.mjs';
 
 const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
 const metrics = ['largest-contentful-paint', 'total-blocking-time', 'cumulative-layout-shift', 'total-byte-weight'];
@@ -102,7 +103,7 @@ async function run() {
           delete env.LIGHTHOUSE_PASSWORD;
         }
         // The CLI can print raw URLs and crash diagnostics. Keep it out of shared logs.
-        const attempt = spawnSync('npx', ['--yes', '--ignore-scripts', '--package=@lhci/cli@0.16.1',
+        const attempt = spawnSync(npxBinary(), ['--yes', '--ignore-scripts', '--package=@lhci/cli@0.16.1',
           ...(authenticated ? ['--package=puppeteer-core@24.43.1'] : []), '--', 'lhci', 'collect', '--config=lighthouse.config.cjs'], {
           cwd: work, env, stdio: 'ignore', timeout: 240_000, shell: process.platform === 'win32',
         });

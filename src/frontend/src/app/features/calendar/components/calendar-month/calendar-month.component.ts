@@ -119,13 +119,15 @@ export class CalendarMonth extends NarrowHost {
         frame ||= requestAnimationFrame(update);
       };
       update();
-      window.addEventListener('scroll', schedule, { passive: true });
+      // Capture: scroll events don't bubble, so this hears whichever element scrolls (the page, the shell or the
+      // grid's own scroller on a phone), not only the window.
+      document.addEventListener('scroll', schedule, { capture: true, passive: true });
       window.addEventListener('resize', schedule);
       const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
       observer?.observe(document.body);
       onCleanup(() => {
         cancelAnimationFrame(frame);
-        window.removeEventListener('scroll', schedule);
+        document.removeEventListener('scroll', schedule, { capture: true });
         window.removeEventListener('resize', schedule);
         observer?.disconnect();
       });
