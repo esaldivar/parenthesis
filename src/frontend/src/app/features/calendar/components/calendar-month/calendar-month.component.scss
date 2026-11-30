@@ -308,7 +308,9 @@
   flex-wrap: wrap;
 }
 @media (width < 1024px) {
-  // Give the grid and agenda separate scroll areas on phones so the agenda never intercepts date taps.
+  // Phones: the chosen day's events show at once, pinned above the bottom navigation, even before the page scrolls.
+  // Scrolled down, the agenda settles in its own place under the grid, and the grid (its own scroll area) and the
+  // agenda fit the screen together, so a date tap never lands on the agenda there.
   :host {
     --agenda-max-size: min(40dvh, 17rem);
   }
@@ -316,11 +318,19 @@
     max-block-size: max(8rem, calc(100dvh - var(--bottom-nav-clearance, 0px) - var(--agenda-max-size) - var(--space-4)));
     overflow-y: auto;
   }
+  // A date that gets keyboard focus or is scrolled to stays clear of the pinned agenda.
+  .day__number {
+    scroll-margin-block-end: calc(var(--agenda-max-size) + var(--bottom-nav-clearance, 0px) + var(--space-2));
+  }
   .agenda {
+    position: sticky;
+    inset-block-end: calc(var(--bottom-nav-clearance, 0px) + var(--space-1));
+    z-index: 3;
     max-block-size: var(--agenda-max-size);
     overflow-y: auto;
     scroll-padding-block-start: 2.5rem;
     scroll-margin-block-end: var(--bottom-nav-clearance, 0px);
+    box-shadow: var(--shadow-card);
   }
   .agenda__head {
     position: sticky;
