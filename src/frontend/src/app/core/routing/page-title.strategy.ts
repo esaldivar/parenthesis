@@ -31,6 +31,8 @@ const parentRouteTitles = new Map<string, TranslationKey>([
   ['Confirm your email', 'confirm.title'],
   ['Reset your password', 'forgot.title'],
   ['Choose a new password', 'reset.title'],
+  ['Signing in with Google', 'google.callback.title'],
+  ['Link Google to your account', 'google.link.title'],
   ['Join your co-parent’s family', 'route.joinFamily'],
   ['Is this a shared family device?', 'feature.is.this.a.shared.family.device'],
   ['Who’s using Parenthesis?', 'feature.who.s.using.parenthesis'],

@@ -23,6 +23,15 @@ function authPage(
 export const routes: Routes = [
   // The Privacy Notice (#416): public, for anyone signed in or out, a child included.
   authPage('privacy', 'Privacy notice', () => import('./features/privacy/pages/privacy-page/privacy-page.component').then((m) => m.PrivacyPage), [], { wide: true }),
+  // Where Google sends a person back after "Continue with Google" or "Link Google" (#642). Works signed in or out, so it comes before
+  // the signed-out-only sign-in page.
+  authPage('sign-in/google', 'Signing in with Google', () =>
+    import('./features/auth/pages/google-callback-page/google-callback-page.component').then((m) => m.GoogleCallbackPage),
+  ),
+  // From the "Link Google" email (#642): links only after an explicit "Link Google"; signs nobody in.
+  authPage('link-google', 'Link Google to your account', () =>
+    import('./features/auth/pages/link-google-page/link-google-page.component').then((m) => m.LinkGooglePage),
+  ),
   authPage('sign-in', 'Sign in', () => import('./features/auth/pages/sign-in-page/sign-in-page.component').then((m) => m.SignInPage), [signedOut]),
   authPage('register', 'Create your account', () => import('./features/auth/pages/register-page/register-page.component').then((m) => m.RegisterPage), [registerPage]),
   authPage('check-email', 'Check your email', () => import('./features/auth/pages/check-email-page/check-email-page.component').then((m) => m.CheckEmailPage)),

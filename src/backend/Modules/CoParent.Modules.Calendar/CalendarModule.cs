@@ -59,6 +59,7 @@ public static class CalendarModule
         services.AddSingleton<GoogleCalendarClient>();
         services.AddSingleton<GoogleCalendarTokens>();
         services.AddSingleton<GoogleCalendarSyncSignal>();
+        services.AddScoped<IGoogleServiceConnection, GoogleCalendarServiceConnection>();
         services.AddSingleton<GoogleCalendarSync>();
         services.AddSingleton<IGoogleCalendarSync>(sp => sp.GetRequiredService<GoogleCalendarSync>());
         services.AddHostedService<GoogleCalendarSyncWorker>();

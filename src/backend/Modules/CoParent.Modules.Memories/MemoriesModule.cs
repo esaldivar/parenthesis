@@ -33,6 +33,7 @@ public static class MemoriesModule
         services.AddSingleton<GooglePhotosTokens>();
         services.AddSingleton<GooglePhotosQuota>();
         services.AddSingleton<GooglePhotosExportSignal>();
+        services.AddScoped<IGoogleServiceConnection, GooglePhotosServiceConnection>();
         services.AddSingleton<GooglePhotosExport>();
         services.AddSingleton<IGooglePhotosExport>(sp => sp.GetRequiredService<GooglePhotosExport>());
         services.AddHostedService<GooglePhotosExportWorker>();

@@ -6,6 +6,7 @@ using CoParent.Modules.Calendar.Domain;
 using CoParent.Modules.Calendar.Infrastructure;
 using CoParent.Modules.Calendar.Infrastructure.Persistence;
 using CoParent.Modules.Families.Contracts;
+using CoParent.SharedKernel.Accounts;
 using CoParent.SharedKernel.Auditing;
 using CoParent.SharedKernel.Persistence;
 using CoParent.SharedKernel.Security;
@@ -35,6 +36,7 @@ internal enum GoogleCalendarState
 /// <param name="ConnectedAt">When this parent last connected.</param>
 /// <param name="LastSyncedAt">When the last copy pass finished; null until the first one.</param>
 /// <param name="CopyTypes">The kinds of event this parent copies; the defaults until they connect.</param>
+/// <param name="AccountEmail">The Google account this parent connected with (#642), shared by their Google integrations.</param>
 internal sealed record GoogleCalendarView(
     bool Available,
     GoogleCalendarState State,
@@ -42,7 +44,8 @@ internal sealed record GoogleCalendarView(
     string CalendarName,
     DateTimeOffset? ConnectedAt,
     DateTimeOffset? LastSyncedAt,
-    IReadOnlyList<GoogleCopyType> CopyTypes);
+    IReadOnlyList<GoogleCopyType> CopyTypes,
+    string? AccountEmail = null);
 
 /// <param name="CopyTypes">Every kind of event to copy from now on. Empty copies nothing but stays connected.</param>
 internal sealed record GoogleCopyTypesRequest(IReadOnlyList<GoogleCopyType>? CopyTypes);
@@ -127,12 +130,20 @@ internal static class GoogleCalendarEndpoints
         return TypedResults.Ok(View(connection, options.Value));
     }
 
-    private static Results<Ok<GoogleAuthorizeView>, ForbidHttpResult, ProblemHttpResult> Authorize(
+    /// <summary>
+    /// Google's consent page for this parent. If another of their Google services is connected, the same account is
+    /// required (#642); otherwise their sign-in Google account is only suggested and they can pick another.
+    /// </summary>
+    private static async Task<Results<Ok<GoogleAuthorizeView>, ForbidHttpResult, ProblemHttpResult>> Authorize(
         ITenantContext tenant,
         IOptions<GoogleCalendarOptions> options,
         GoogleCalendarClient google,
         IDataProtectionProvider protection,
-        PublicUrls urls)
+        PublicUrls urls,
+        IEnumerable<IGoogleServiceConnection> services,
+        IGoogleSignInAccount signIn,
+        HttpContext http,
+        CancellationToken cancellationToken)
     {
         if (tenant.Role != FamilyRole.Parent)
         {
@@ -146,9 +157,11 @@ internal static class GoogleCalendarEndpoints
 
         var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+        var choice = await GoogleAccountChoice.ForAsync(GoogleCalendarServiceConnection.Name, services, signIn, http.User.GetUserId(), cancellationToken);
         var state = StateProtector(protection).Protect(
-            JsonSerializer.Serialize(new OAuthState(tenant.FamilyId, tenant.MembershipId, verifier)), StateLifetime);
-        return TypedResults.Ok(new GoogleAuthorizeView(google.AuthorizeUrl(RedirectUri(urls), state, challenge)));
+            JsonSerializer.Serialize(new OAuthState(tenant.FamilyId, tenant.MembershipId, verifier, choice.RequiredSubject, choice.RequiredEmail)), StateLifetime);
+        return TypedResults.Ok(new GoogleAuthorizeView(
+            google.AuthorizeUrl(RedirectUri(urls), state, challenge, choice.Hint, selectAccount: choice.RequiredSubject is null)));
     }
 
     private static async Task<Results<Ok<GoogleCalendarView>, ForbidHttpResult, ProblemHttpResult, ValidationProblem>> ConnectAsync(
@@ -190,6 +203,7 @@ internal static class GoogleCalendarEndpoints
         }
 
         GoogleTokens granted;
+        GoogleAccount? account;
         string calendarId;
         try
         {
@@ -202,6 +216,18 @@ internal static class GoogleCalendarEndpoints
                 {
                     ["code"] = ["Google didn't give Parenthesis access to make its calendar. Try again and allow calendar access."],
                 });
+            }
+
+            // All of a parent's Google integrations share one account (#642): a different one is refused, not silently used.
+            account = GoogleAccountChoice.ReadIdToken(granted.IdToken, options.Value.ClientId);
+            if (!new GoogleAccountChoice(null, state.RequiredSubject, state.RequiredEmail).Allows(account))
+            {
+                await TryRevokeAsync(google, granted.RefreshToken ?? granted.AccessToken);
+                return TypedResults.Problem(
+                    title: "Use the same Google account as your other Google services.",
+                    detail: "Connect with the account your other Google services use, or change the account for all of them in Settings.",
+                    extensions: new Dictionary<string, object?> { ["accountEmail"] = state.RequiredEmail },
+                    statusCode: StatusCodes.Status409Conflict);
             }
 
             var timeZone = await roster.TimeZoneAsync(cancellationToken);
@@ -242,6 +268,7 @@ internal static class GoogleCalendarEndpoints
 
         (connection.Status, connection.Problem) = (GoogleConnectionStatus.Active, GoogleConnectionProblem.None);
         (connection.ConnectedAt, connection.LastSyncedAt) = (clock.GetUtcNow(), null);
+        (connection.GoogleAccountId, connection.GoogleAccountEmail) = (account?.Subject, account?.Email);
         await unitOfWork.ExecuteAsync(async ct =>
         {
             await db.SaveChangesAsync(ct);
@@ -266,7 +293,13 @@ internal static class GoogleCalendarEndpoints
     /// account so no stale copies stay behind; their other calendars are never touched. If Google can't be reached,
     /// Parenthesis still forgets the token, and the parent can remove the calendar and access in Google themselves.
     /// </summary>
+    /// <remarks>
+    /// <paramref name="keepData"/>: when the parent changes the Google account their integrations share (#642), copying
+    /// to the old account stops and its grant is revoked, but the "Parenthesis Family" calendar already there is left as
+    /// it is; nothing is silently moved or deleted.
+    /// </remarks>
     private static async Task<Results<NoContent, ForbidHttpResult>> DisconnectAsync(
+        bool? keepData,
         ITenantContext tenant,
         CalendarDbContext db,
         GoogleCalendarClient google,
@@ -291,8 +324,11 @@ internal static class GoogleCalendarEndpoints
         {
             try
             {
-                var access = await google.RefreshAsync(refreshToken, cancellationToken);
-                await TryDeleteCalendarAsync(google, access.AccessToken, connection.GoogleCalendarId);
+                if (keepData != true)
+                {
+                    var access = await google.RefreshAsync(refreshToken, cancellationToken);
+                    await TryDeleteCalendarAsync(google, access.AccessToken, connection.GoogleCalendarId);
+                }
             }
             catch (Exception exception) when (exception is GoogleCalendarException or HttpRequestException or TaskCanceledException)
             {
@@ -325,7 +361,8 @@ internal static class GoogleCalendarEndpoints
         options.CalendarName,
         connection?.ConnectedAt,
         connection?.LastSyncedAt,
-        connection?.CopyTypes ?? GoogleCalendarConnection.DefaultCopyTypes);
+        connection?.CopyTypes ?? GoogleCalendarConnection.DefaultCopyTypes,
+        connection?.GoogleAccountEmail);
 
     private static bool Granted(string? scope) =>
         scope is null || scope.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(GoogleCalendarOptions.Scope, StringComparer.Ordinal);
@@ -398,5 +435,5 @@ internal static class GoogleCalendarEndpoints
         detail: "Parenthesis couldn't finish connecting to Google Calendar. Try again in a few minutes.",
         statusCode: StatusCodes.Status502BadGateway);
 
-    private sealed record OAuthState(Guid FamilyId, Guid MembershipId, string Verifier);
+    private sealed record OAuthState(Guid FamilyId, Guid MembershipId, string Verifier, string? RequiredSubject = null, string? RequiredEmail = null);
 }
