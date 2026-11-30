@@ -312,8 +312,9 @@
   // and a date tap never lands on the agenda.
   :host {
     --agenda-max-size: min(40dvh, 17rem);
-    // The pinned agenda: its heading and the first one or two events (#736). Keep in step with PINNED_REM in the component.
-    --agenda-pinned-size: min(30dvh, 11rem);
+    // The pinned agenda: its heading, the first one or two events and its links (#736). Keep in step with PINNED_REM and
+    // PINNED_VH in the component.
+    --agenda-pinned-size: min(34dvh, 14rem);
   }
   .month--narrow {
     max-block-size: max(8rem, calc(100dvh - var(--bottom-nav-clearance, 0px) - var(--agenda-max-size) - var(--space-4)));
@@ -333,6 +334,16 @@
     z-index: 3;
     max-block-size: var(--agenda-pinned-size);
     box-shadow: var(--shadow-card);
+  }
+  // Its links (Add, +N more, hidden time) stay whole at the panel's foot while its events scroll above them, so they're
+  // never a sliver of a target.
+  .agenda--pinned .agenda__foot {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--space-3));
+    z-index: 1;
+    margin-block-end: calc(-1 * var(--space-3));
+    padding-block-end: var(--space-3);
+    background: var(--color-surface);
   }
   // A date that gets keyboard focus or is scrolled to stays clear of the pinned agenda.
   .day__number {

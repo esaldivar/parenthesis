@@ -13,8 +13,9 @@ import { ItemCard, cardTint, displayTitle } from '../item-card/item-card.compone
 import { itemSummary } from '../item-text/item-text.component';
 import { NarrowHost } from '../../narrow';
 
-/** The pinned agenda's largest height, in rem; `--agenda-pinned-size` in the stylesheet is min(30dvh, 11rem). */
-const PINNED_REM = 11;
+/** The pinned agenda's largest height; `--agenda-pinned-size` in the stylesheet is min(34dvh, 14rem). */
+const PINNED_REM = 14;
+const PINNED_VH = 0.34;
 
 /**
  * Whether the phone agenda should be pinned above the bottom navigation (#736): while its place under the grid (the
@@ -25,7 +26,7 @@ export function pinsAgenda(mark: HTMLElement, agenda: HTMLElement): boolean {
   const root = document.documentElement;
   const clearance = Number.parseFloat(root.style.getPropertyValue('--bottom-nav-clearance')) || 0;
   const rem = Number.parseFloat(getComputedStyle(root).fontSize) || 16;
-  const pinnedMax = Math.min(window.innerHeight * 0.3, PINNED_REM * rem);
+  const pinnedMax = Math.min(window.innerHeight * PINNED_VH, PINNED_REM * rem);
   const height = Math.min(agenda.getBoundingClientRect().height, pinnedMax);
   const natural = mark.getBoundingClientRect().top + (Number.parseFloat(getComputedStyle(agenda).marginBlockStart) || 0);
   // 4px: the space the pinned agenda keeps above the navigation (--space-1).

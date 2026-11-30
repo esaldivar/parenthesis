@@ -73,7 +73,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(agenda.getByRole('heading', { level: 3 })).toBeInViewport();
       await expect(agenda.locator('.agenda__item').first()).toBeInViewport({ ratio: 1 });
       const pinned = (await agenda.boundingBox())!;
-      expect(pinned.height).toBeLessThanOrEqual(Math.min(page.viewportSize()!.height * 0.3, 176) + 1);
+      expect(pinned.height).toBeLessThanOrEqual(Math.min(page.viewportSize()!.height * 0.34, 224) + 1);
       const firstDay = grid.locator('.day__number').first();
       await activate(firstDay, info);
       await expect(firstDay).toHaveAttribute('aria-pressed', 'true');
