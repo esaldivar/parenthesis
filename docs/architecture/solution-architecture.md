@@ -37,6 +37,7 @@ flowchart LR
   AI[Application Insights]
   GCal[Google Calendar API]
   Places[Google Places Autocomplete<br/>address suggestions, off without a key]
+  GSI[Google sign-in<br/>OpenID Connect, off without a client]
   Mail[Email provider<br/>ACS Email / Mailpit locally]
 
   SPA -- "HTTPS, cookie auth,<br/>same origin" --> API
@@ -45,6 +46,7 @@ flowchart LR
   API --> PG
   API --> BLOB
   API -- "typed location text only,<br/>capped daily (#354)" --> Places
+  API -- "code exchange and ID token<br/>validation (#642)" --> GSI
   BG --> PG
   BG --> BLOB
   BG --> GCal
@@ -73,6 +75,15 @@ back). It lives in the **Memories** module, which owns the photos and the downlo
 background worker send each photo, checking access before the upload and again before adding it to the album; only
 Google's per-item answer marks a photo exported. Off without `GooglePhotos:ClientId` and `ClientSecret`. Setup:
 [the runbook](../runbooks/google-photos-export.md).
+
+**Sign in with Google (#642):** the **Identity** module offers "Continue with Google" beside email and password
+(scopes `openid email profile` only). The API exchanges the code (PKCE, nonce, a browser-bound encrypted state) and
+validates Google's ID token itself, then issues the usual Parenthesis cookie (ADR-0004); Google's tokens are never
+kept. A Google login is an ASP.NET Identity external login keyed on Google's `sub`; an existing account is linked only
+after its password or an emailed link proves it and the person confirms. Separately, each parent's Google
+integrations share one Google account: Calendar and Photos add `openid email` to their own consent, record the
+account, and refuse a second service on a different one (SharedKernel `GoogleAccountChoice`). Off without
+`GoogleSignIn:ClientId` and `ClientSecret`. Setup and review: [the runbook](../runbooks/google-sign-in.md).
 
 **Why one container serving both API and SPA:** same origin means HttpOnly, `SameSite=Strict` cookies work without CORS, and hosting stays cheap. The SPA can be split out to Static Web Apps + Front Door later without code changes.
 
