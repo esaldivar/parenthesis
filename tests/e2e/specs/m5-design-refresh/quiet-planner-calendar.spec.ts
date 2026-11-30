@@ -66,10 +66,14 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(agenda.getByRole('button', { name: /^Dinner/ }).locator('app-avatar')).toHaveCount(4);
       const grid = page.locator('app-calendar-month .month');
       const bottomNav = page.locator('[data-bottom-nav]');
-      // The chosen day's events show as the page opens, before any scrolling, pinned above the navigation.
+      // The chosen day's first events show as the page opens, before any scrolling: the agenda is pinned, compact,
+      // above the navigation (#736).
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(agenda).toHaveClass(/agenda--pinned/);
       await expect(agenda.getByRole('heading', { level: 3 })).toBeInViewport();
-      await expect(agenda.getByRole('button', { name: /^Dinner/ })).toBeInViewport();
+      await expect(agenda.locator('.agenda__item').first()).toBeInViewport({ ratio: 1 });
+      const pinned = (await agenda.boundingBox())!;
+      expect(pinned.height).toBeLessThanOrEqual(Math.min(page.viewportSize()!.height * 0.3, 176) + 1);
       const firstDay = grid.locator('.day__number').first();
       await activate(firstDay, info);
       await expect(firstDay).toHaveAttribute('aria-pressed', 'true');
@@ -98,8 +102,9 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(finalWeekDay).toHaveAttribute('aria-pressed', 'true');
       await expect(agenda.getByRole('heading', { level: 3 })).toBeInViewport();
       await page.setViewportSize(viewport);
-      // Scrolled down, the grid and the agenda fit the screen together: the agenda under the grid, both above the navigation.
+      // Scrolled past the grid, it's the agenda as always, under the grid, and both fit the screen above the navigation.
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(agenda).not.toHaveClass(/agenda--pinned/);
       await expect.poll(async () => {
         const agendaBox = await agenda.boundingBox();
         const gridBox = await grid.boundingBox();

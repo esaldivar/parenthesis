@@ -15,9 +15,9 @@ that points back here.
   (implemented) or allow changing the deadline; whether reminders and expiry notices should also be emailed (in-app
   only now). On Development, check the Maybe form, tentative and expired states at 320px and 390px and on desktop in
   both themes, with keyboard and a screen reader. The 24-hour reminder and expiry run on the server every 5 minutes.
-- [ ] **Mobile Month agenda visibility (#736).** The chosen day's events now show as the Month opens on a phone, pinned
-  above the bottom navigation, and scrolled down the grid and agenda fit the screen together (owner request, November
-  30, 2026). On Development, verify this at 320px and 390px in both themes: date taps once scrolled, the selected-day
+- [ ] **Mobile Month agenda visibility (#736).** As the Month opens on a phone, a compact agenda pinned above the bottom
+  navigation shows the chosen day and its first events; past the grid it's the agenda as before, and the grid and
+  agenda fit the screen together (owner request, November 30, 2026). On Development, verify this at 320px and 390px in both themes: date taps once scrolled, the selected-day
   heading above the bottom navigation, and keyboard access to the last row and agenda actions.
 - [ ] **Release 0.5.0 follow-up (#741).** Verify the combined release head clears Sonar's new-code gate after the corrective PR lands. On Development, verify both feedback entry points, email delivery and focus, and retest the desktop diary full-entry reader with keyboard and NVDA.
 
