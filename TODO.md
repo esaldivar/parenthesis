@@ -10,6 +10,10 @@ that points back here.
 
 ## Big projects
 
+- [ ] **Lighthouse audits (#109).** Configure the dedicated synthetic Development parent, run Calendar and the
+  isolated release candidate on GitHub Actions, confirm Discord delivery with a synthetic report, and collect
+  a comparable Ubuntu baseline before proposing score or metric budgets. Track mobile initial JavaScript in #763.
+
 - [ ] **Maybe with a decision deadline (#757).** Owner decisions needed: the milestone; whether Maybe applies to
   proposed parenting time and swaps (implemented) or only to family events and holidays; one Maybe per request
   (implemented) or allow changing the deadline; whether reminders and expiry notices should also be emailed (in-app
