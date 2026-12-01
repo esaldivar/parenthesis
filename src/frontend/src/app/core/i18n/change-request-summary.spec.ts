@@ -28,6 +28,13 @@ describe('localizeSummary (#534)', () => {
       .toMatch(/^Agregar: Rent check, cada mes el día 3, 2 fechas: 3 dic\.?, 3 ene\.?$/);
   });
 
+  it('rebuilds a repeating request whose long title the server shortened to fit', () => {
+    const title = `Weekend with Dad ${'x'.repeat(101)}…`;
+    const shortened = es('CalendarCreate', `Add: ${title}, every 2 weeks on Fri, Sat and Sun, 6 dates: Oct 30, Oct 31, Nov 1 … Nov 15`, 'calendar_series');
+    expect(shortened.startsWith(`Agregar: ${title}, cada 2 semanas: vie`)).toBe(true);
+    expect(shortened).toMatch(/6 fechas: 30 oct\.?, 31 oct\.?, 1 nov\.? … 15 nov\.?$/);
+  });
+
   it('shows anything it doesn’t recognise as stored, such as a summary cut short', () => {
     const cut = 'Add: Time with Dad, every 2 weeks on Fri, Sat and Sun, 10 dates: Dec 14, Dec 2…';
     expect(es('CalendarCreate', cut, 'calendar_series')).toBe(cut);

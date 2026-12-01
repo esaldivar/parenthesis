@@ -1011,9 +1011,10 @@ internal static class CalendarEndpoints
     private const int SeriesFirstShown = 3;
 
     /// <summary>
-    /// What the approvals inbox and its email say about a repeating request (#239): how it repeats, on which days, how
-    /// many dates, and the first ones. "Add: Time with Dad, every 2 weeks on Tue and Thu, 6 dates: Oct 27, Oct 29,
-    /// Nov 10 … Dec 10". Kept within the request summary's 200 characters.
+    /// What the approvals inbox says about a repeating request (#239): how it repeats, on which days, how many dates,
+    /// and the first ones. "Add: Time with Dad, every 2 weeks on Tue and Thu, 6 dates: Oct 27, Oct 29, Nov 10 … Dec 10".
+    /// Kept within the request summary's 200 characters by shortening the title, never the repeat or the dates, so
+    /// the app can always rebuild it in the viewer's language (#534).
     /// </summary>
     internal static string SeriesSummary(List<CalendarEvent> events, CalendarSeries series, string zone)
     {
@@ -1028,7 +1029,16 @@ internal static class CalendarEndpoints
         };
         var first = string.Join(", ", dates.Take(shown).Select(d => d.ToString("MMM d", CultureInfo.InvariantCulture)));
         var rest = dates.Count > shown ? $" … {dates[^1].ToString("MMM d", CultureInfo.InvariantCulture)}" : "";
-        var summary = $"Add: {events[0].Title}, {every}, {dates.Count} dates: {first}{rest}";
+        var tail = $", {every}, {dates.Count} dates: {first}{rest}";
+        const string lead = "Add: ";
+        var room = SummaryMaxLength - lead.Length - tail.Length;
+        var title = events[0].Title;
+        if (title.Length > room)
+        {
+            title = $"{title[..Math.Max(room - 1, 0)].TrimEnd()}…";
+        }
+
+        var summary = lead + title + tail;
         return summary.Length <= SummaryMaxLength ? summary : $"{summary[..(SummaryMaxLength - 1)]}…";
     }
 
