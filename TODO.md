@@ -444,6 +444,8 @@ that points back here.
 - [ ] **Child Essentials What Helps redesign (#667, M5, owner-approved Figma page 878:194).** What Helps only; the
   cleaned bunny is `art/child-essentials/what-helps-cutout.webp` (the tile keeps `what-helps.webp`).
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
+  - [ ] Owner retest of the December 1 fix (branch `feat/essentials-state-panels`): initial loading shows two 44px
+    placeholder bars under "Loading What Helps…" (frame 882:3725).
 - [ ] **Child Essentials Shared Caregivers redesign (#664, M5, owner-approved Figma page 626:194).** Role, Notes and
   the Children choice added (owner decision, November 18, 2026).
   - [x] Address promotion #674 review findings: require a child selection before adding a caregiver and use
@@ -453,10 +455,19 @@ that points back here.
   - [ ] Owner decision: the frames show "Archive caregiver … can be restored later", but caregivers are removed
     permanently today. Decide whether to build a recoverable archive (with restore) or keep permanent removal.
   - [ ] School pickup isn't in the approved sheet; it stays as a checkbox so saved values aren't lost. Confirm with the owner.
+  - [ ] Owner retest of the December 1 state fixes (branch `feat/essentials-state-panels`): loading and the empty list on
+    the light state surface (frames 635:3500, 635:3423), and "Could not save. Your edits are preserved." (635:3246).
+  - [ ] The phone artwork `caregivers-portrait.webp` has a faint checkerboard baked in, and so does the approved Figma
+    frame's copy (617:475). Needs a clean version of the artwork in both places.
 - [ ] **Child Essentials Emergency Contacts redesign (#665, M5, owner-approved Figma page 715:194).**
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
   - [ ] "Add to all children" isn't in the approved form; it stays as a checkbox so the existing workflow isn't lost.
     Confirm with the owner.
+  - [ ] Owner retest of the December 1 state fixes (branch `feat/essentials-state-panels`): field errors once a field is
+    left (729:9856), Keep editing / Discard on Cancel with a changed draft (729:10420), placeholder bars while loading
+    (729:15007), one tinted load-failed message (729:15482), and the empty list's help and Add inside its panel (729:14534).
+  - [ ] "Change Call first contact" panel (729:13542): the approved frames show the panel but no control that opens it.
+    Ask the owner where it opens from, then build it.
 - [ ] **Child Essentials Routines redesign (#666, M5, owner-approved Figma page 811:194).**
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
   - [ ] Dark-mode tab and subcard fills were matched from the dark frames' look, not read value by value; confirm.

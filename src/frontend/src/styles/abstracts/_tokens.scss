@@ -57,6 +57,9 @@
   --color-state-muted: #52695c;
   --color-state-invalid: rgb(166 64 51 / 70%);
   --color-state-invalid-text: #8c2e21;
+  // Tinted error notice in a state panel (Emergency Contacts "Load failed", frame 729:15482, #665).
+  --color-state-error-notice: rgb(247 222 214 / 85%);
+  --color-state-error-notice-text: #7a261f;
   --color-state-art-opacity: 0.17;
   // Shared Caregivers (#664): its title teal, the desktop card's soft sage and the sheet surfaces.
   --color-caregivers-title: #24534c;
@@ -183,6 +186,8 @@
   --color-state-muted: #b0ccbd;
   --color-state-invalid: rgb(255 153 128 / 70%);
   --color-state-invalid-text: #ffb299;
+  --color-state-error-notice: rgb(84 48 46 / 85%);
+  --color-state-error-notice-text: #ffc9b8;
   --color-state-art-opacity: 0.2;
   --color-caregivers-title: #def7f1;
   --color-caregiver-card: rgb(25 55 45 / 82%);

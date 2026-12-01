@@ -4,30 +4,39 @@ import { essentialsOption } from '../../essentials-options';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, effect, inject, Injector, input, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { OnScreen, sectionUpdates } from '../../essentials-updates';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { dashedPhone } from '../../phone-display';
 import { Api, Child, EmergencyContact, EmergencyContactsView } from '../../../../core/api/api';
+import { LoadingPlaceholders } from '../../../../shared/components/loading-placeholders/loading-placeholders';
 
 /** The relationships offered for an emergency contact, closest family first. */
 export const RELATIONSHIPS = [
   'Grandparent', 'Aunt', 'Uncle', 'Sibling', 'Other relative', 'Family friend', 'Neighbor',
 ] as const;
 
+/** The server's rule: 7 to 15 digits, written with digits, spaces and + - ( ) . only. */
+export function validPhone(control: AbstractControl<string>): ValidationErrors | null {
+  const value = control.value.trim();
+  if (!value) return null;
+  const digits = value.replace(/\D/g, '').length;
+  return digits >= 7 && digits <= 15 && /^[\d\s+\-().]+$/.test(value) ? null : { phone: true };
+}
+
 type Panel = { kind: 'remove' | 'copy'; index: number } | { kind: 'duplicate'; index: number };
 
 @Component({
   selector: 'app-emergency-contacts-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ReactiveFormsModule, OnScreen, Icon],
+  imports: [TranslatePipe, ReactiveFormsModule, OnScreen, Icon, LoadingPlaceholders],
   styleUrl: './emergency-contacts-section.component.css',
   template: `
     <!-- The exact emergency telephone artwork, centered and faint behind the cards (#665). Decorative. -->
     <img class="art" src="art/child-essentials/emergency-telephone.webp" alt="" />
     <section aria-labelledby="emergency-contacts-heading">
       <h3 id="emergency-contacts-heading" class="visually-hidden">{{ 'feature.emergency.contacts' | tr }}</h3>
-      @if (error() && editing() === null && !panel()) { <p role="alert" class="message">{{ error() }}</p> }
+      @if (error() && editing() === null && !panel() && view()) { <p role="alert" class="message">{{ error() }}</p> }
       <p role="status" class="message">{{ notice() }}</p>
       @if (view(); as saved) {
         @if (editing() !== null) {
@@ -36,11 +45,18 @@ type Panel = { kind: 'remove' | 'copy'; index: number } | { kind: 'duplicate'; i
             @if (duplicateOf() !== null) {
               <p role="alert" class="inset">{{ 'essentials.emergency.duplicate' | tr: { child: childName() } }}</p>
             }
+            @if (confirmingDiscard()) {
+              <!-- Unsaved changes (frame 729:10420): Cancel with a changed draft asks before it's thrown away. -->
+              <p role="status" class="inset">{{ 'essentials.emergency.unsaved' | tr }}</p>
+            }
             @if (error()) { <p role="alert" class="message">{{ error() }}</p> }
             <fieldset [disabled]="busy()">
               <legend class="visually-hidden">{{ editing() === -1 ? ('feature.add.emergency.contact' | tr) : ('feature.edit.emergency.contact' | tr) }}</legend>
+              <!-- Validation errors (frame 729:9856): a red outline and message once the field has been left. -->
               <label class="field"><span class="field-label">{{ 'feature.name' | tr }}</span>
-                <input formControlName="name" maxlength="100" required autocomplete="off" /></label>
+                <input formControlName="name" maxlength="100" required autocomplete="off"
+                  [attr.aria-invalid]="showError('name')" [attr.aria-describedby]="showError('name') ? 'contact-name-error' : null" />
+                @if (showError('name')) { <span id="contact-name-error" class="field-error">{{ 'essentials.emergency.enterName' | tr }}</span> }</label>
               <label class="field"><span class="field-label">{{ 'feature.relationship' | tr }}</span>
                 <select formControlName="relationshipKind" required>
                   <option value="" disabled>{{ 'feature.choose.a.relationship' | tr }}</option>
@@ -53,7 +69,9 @@ type Panel = { kind: 'remove' | 'copy'; index: number } | { kind: 'duplicate'; i
                   <input formControlName="relationship" maxlength="100" required autocomplete="off" /></label>
               }
               <label class="field"><span class="field-label">{{ 'feature.phone' | tr }}</span>
-                <input type="tel" formControlName="phone" maxlength="32" required autocomplete="off" /></label>
+                <input type="tel" formControlName="phone" maxlength="32" required autocomplete="off"
+                  [attr.aria-invalid]="showError('phone')" [attr.aria-describedby]="showError('phone') ? 'contact-phone-error' : null" />
+                @if (showError('phone')) { <span id="contact-phone-error" class="field-error">{{ 'essentials.emergency.enterPhone' | tr }}</span> }</label>
               <label class="field"><span class="field-label">{{ 'feature.address.optional' | tr }}</span>
                 <input formControlName="address" maxlength="300" autocomplete="off" /></label>
               <label class="check"><input type="checkbox" formControlName="callFirst" aria-describedby="call-first-help" />
@@ -63,12 +81,17 @@ type Panel = { kind: 'remove' | 'copy'; index: number } | { kind: 'duplicate'; i
                 <label class="check"><input type="checkbox" formControlName="addToAll" /><span>{{ 'feature.add.to.all.children' | tr }}</span></label>
               }
               <div class="actions">
-                @if (duplicateOf() !== null) {
+                @if (confirmingDiscard()) {
+                  <button type="button" class="action primary" (click)="keepEditing()">{{ 'essentials.emergency.keepEditing' | tr }}</button>
+                  <button type="button" class="action secondary" (click)="closeForm()">{{ 'feature.discard' | tr }}</button>
+                } @else if (duplicateOf() !== null) {
                   <button type="button" class="action primary" (click)="review(duplicateOf()!)">{{ 'essentials.emergency.reviewContact' | tr }}</button>
                 } @else {
                   <button type="submit" class="action primary" [disabled]="form.invalid">{{ failed() ? ('feature.retry' | tr) : ('feature.save' | tr) }}</button>
                 }
-                <button type="button" class="action secondary" (click)="closeForm()">{{ 'feature.cancel' | tr }}</button>
+                @if (!confirmingDiscard()) {
+                  <button type="button" class="action secondary" (click)="cancelForm()">{{ 'feature.cancel' | tr }}</button>
+                }
               </div>
             </fieldset>
           </form>
@@ -101,7 +124,14 @@ type Panel = { kind: 'remove' | 'copy'; index: number } | { kind: 'duplicate'; i
           </div>
         } @else {
           @if (!saved.contacts.length) {
-            <div class="state"><p class="muted">{{ 'feature.no.emergency.contacts.yet' | tr }}</p></div>
+            <!-- Empty list (frame 729:14534): who to add, and Add inside the panel. -->
+            <div class="state empty">
+              <p>{{ 'feature.no.emergency.contacts.yet' | tr }}</p>
+              <p class="muted">{{ 'essentials.emergency.emptyHelp' | tr: { child: childName() } }}</p>
+              <div class="actions">
+                <button type="button" class="action primary add wide" [disabled]="busy()" (click)="edit(-1)">{{ 'feature.add.emergency.contact' | tr }}</button>
+              </div>
+            </div>
           }
           @for (contact of saved.contacts; track contact.id ?? contact.phone; let index = $index) {
             <article class="card" [id]="'contact-' + index" tabindex="-1" [class.row--updated]="marks.updated(contact.id ?? 'contact-' + index)"
@@ -140,15 +170,20 @@ type Panel = { kind: 'remove' | 'copy'; index: number } | { kind: 'duplicate'; i
               </div>
             </article>
           }
-          <div class="add-row">
-            <button #addButton type="button" class="action primary add" [disabled]="busy() || saved.contacts.length >= 30" (click)="edit(-1)">{{ 'feature.add.emergency.contact' | tr }}</button>
-          </div>
+          @if (saved.contacts.length) {
+            <div class="add-row">
+              <button #addButton type="button" class="action primary add" [disabled]="busy() || saved.contacts.length >= 30" (click)="edit(-1)">{{ 'feature.add.emergency.contact' | tr }}</button>
+            </div>
+          }
         }
       } @else if (error()) {
-        <div class="state"><p role="alert" class="muted">{{ error() }}</p>
+        <!-- Load failed (frame 729:15482): one tinted message, then Retry. -->
+        <div class="state"><p role="alert" class="error-notice">{{ error() }}</p>
           <div class="actions"><button type="button" class="action primary" (click)="load()">{{ 'feature.retry' | tr }}</button></div></div>
       } @else {
-        <div class="state"><p role="status" class="muted">{{ 'feature.loading.emergency.contacts' | tr }}</p></div>
+        <!-- Loading (frame 729:15007): the status text over 24, 44 and 44px placeholder bars. -->
+        <div class="state"><p role="status" class="muted">{{ 'feature.loading.emergency.contacts' | tr }}</p>
+          <app-loading-placeholders [heights]="[24, 44, 44]" /></div>
       }
     </section>
   `,
@@ -173,6 +208,8 @@ export class EmergencyContactsSection {
   protected readonly failed = signal(false);
   /** Another contact on this child's list already has the phone number being saved (frame 729:12738). */
   protected readonly duplicateOf = signal<number | null>(null);
+  /** Cancel was chosen with a changed draft: Keep editing or Discard (frame 729:10420). */
+  protected readonly confirmingDiscard = signal(false);
   private readonly injector = inject(Injector);
   protected readonly childName = computed(() =>
     this.children().find(child => child.id === this.childId())?.firstName ?? translate('essentials.copy.thisChild', this.locale.locale()));
@@ -186,7 +223,7 @@ export class EmergencyContactsSection {
     name: new FormControl('', { nonNullable: true, validators: Validators.required }),
     relationshipKind: new FormControl('', { nonNullable: true, validators: Validators.required }),
     relationship: new FormControl('', { nonNullable: true }),
-    phone: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, validPhone] }),
     address: new FormControl('', { nonNullable: true }),
     callFirst: new FormControl(false, { nonNullable: true }),
     addToAll: new FormControl(false, { nonNullable: true }),
@@ -227,7 +264,29 @@ export class EmergencyContactsSection {
     this.panel.set(null);
     this.failed.set(false);
     this.duplicateOf.set(null);
+    this.confirmingDiscard.set(false);
     this.editing.set(index);
+  }
+
+  /** A field's message shows once the parent has left it and it's still wrong. */
+  protected showError(name: 'name' | 'phone'): boolean {
+    const control = this.form.controls[name];
+    return control.invalid && control.touched;
+  }
+
+  /** Cancel closes an untouched form at once; a changed draft asks first. */
+  protected cancelForm(): void {
+    if (this.form.dirty) {
+      this.confirmingDiscard.set(true);
+      return;
+    }
+    this.closeForm();
+  }
+
+  protected keepEditing(): void {
+    this.confirmingDiscard.set(false);
+    afterNextRender(() => document.querySelector<HTMLElement>('app-emergency-contacts-section form input')?.focus(),
+      { injector: this.injector });
   }
 
   protected async save(): Promise<void> {
@@ -275,6 +334,7 @@ export class EmergencyContactsSection {
     const index = this.editing();
     this.editing.set(null);
     this.duplicateOf.set(null);
+    this.confirmingDiscard.set(false);
     this.failed.set(false);
     this.error.set('');
     this.focusCard(index !== null && index >= 0 ? index : undefined);

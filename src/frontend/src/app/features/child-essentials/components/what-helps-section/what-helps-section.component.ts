@@ -7,6 +7,7 @@ import { OnScreen, sectionUpdates } from '../../essentials-updates';
 import { RevisionedSection } from '../../revisioned-section';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { WhatHelpsHistoryPage, WhatHelpsView } from '../../../../core/api/api';
+import { LoadingPlaceholders } from '../../../../shared/components/loading-placeholders/loading-placeholders';
 
 type WhatHelpsField = 'comfortItems' | 'calmingStrategies';
 
@@ -20,7 +21,7 @@ const LIMIT = 1000;
 @Component({
   selector: 'app-what-helps-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, AppDatePipe, NgTemplateOutlet, ReactiveFormsModule, OnScreen],
+  imports: [TranslatePipe, AppDatePipe, NgTemplateOutlet, ReactiveFormsModule, OnScreen, LoadingPlaceholders],
   template: `
     <!-- The approved cleaned bunny, centered and faint behind the translucent panels (#667). Decorative. -->
     <img class="art" src="art/child-essentials/what-helps-cutout.webp" alt="" />
@@ -100,7 +101,11 @@ const LIMIT = 1000;
           <div class="actions"><button type="button" class="action primary" (click)="load()">{{ 'feature.retry' | tr }}</button></div>
         </div>
       } @else {
-        <div class="state"><p role="status" class="muted body">{{ 'feature.loading.what.helps' | tr }}</p></div>
+        <!-- Loading (frame 882:3725): the status text over two 44px placeholder bars. -->
+        <div class="state">
+          <p role="status" class="muted body">{{ 'feature.loading.what.helps' | tr }}</p>
+          <app-loading-placeholders [heights]="[44, 44]" />
+        </div>
       }
     </section>
     <!-- A field: label, translucent textarea, and the over-limit message with its count (frame 882:2457). -->
