@@ -26,7 +26,7 @@ import { toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { CalendarItem, swapTargetFor, toItems } from '../../../calendar/calendar-items';
 import { monthGrid, startOfMonth } from '../../../calendar/components/calendar-month/calendar-month.component';
-import { fromFamilyLocal } from '../../../calendar/time';
+import { fromFamilyLocal } from '../../../../core/dates/family-time';
 import { EventDetails } from '../../../calendar/components/event-details/event-details.component';
 import { AddAt, addQuery } from '../../../calendar/slot';
 import { Avatar } from '../../../../shared/components/avatar/avatar';

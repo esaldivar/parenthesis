@@ -78,7 +78,7 @@ export const routes: Routes = [
   {
     path: '',
     canMatch: [signedIn, hasFamily],
-    loadComponent: () => import('./parent-app').then((m) => m.ParentApp),
+    loadComponent: () => import('./parent-app.component').then((m) => m.ParentApp),
     loadChildren: () => import('./features/parent.routes').then((m) => m.PARENT_ROUTES),
   },
   { path: '**', redirectTo: '' },

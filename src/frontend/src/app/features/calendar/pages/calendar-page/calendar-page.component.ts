@@ -53,7 +53,7 @@ import { EventDetails } from '../../components/event-details/event-details.compo
 import { AddAt, addQuery } from '../../slot';
 import { ReminderDetails } from '../../components/reminder-details/reminder-details.component';
 import { TaskDetails } from '../../components/task-details/task-details.component';
-import { fromFamilyLocal } from '../../time';
+import { fromFamilyLocal } from '../../../../core/dates/family-time';
 import { Toasts } from '../../../../shared/components/toast/toasts';
 
 export type CalendarView = 'week' | 'month' | 'list';

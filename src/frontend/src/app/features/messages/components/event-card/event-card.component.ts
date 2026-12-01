@@ -3,7 +3,7 @@ import { TranslatePipe, translate } from '../../../../core/i18n/translations';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CalendarEvent, ChatEventCard } from '../../../../core/api/api';
-import { toFamilyLocal } from '../../../calendar/time';
+import { toFamilyLocal } from '../../../../core/dates/family-time';
 import { dateTimeLabel, datePart } from '../../../../core/dates/dates';
 import { Icon } from '../../../../shared/components/icon/icon';
 

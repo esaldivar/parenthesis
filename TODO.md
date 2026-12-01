@@ -54,7 +54,7 @@ that points back here.
   and shared code, and separate the global Sass layers. Verify lazy routes, assets and release Playwright coverage
   before closing the migration.
   - [x] Dashboard pilot (#569).
-  - [x] Shells and navigation moved to `app/core/layout`; the Messages dock is wired in by `app/parent-app.ts`, so
+  - [x] Shells and navigation moved to `app/core/layout`; the Messages dock is wired in by `app/parent-app.component.ts`, so
     core imports no feature (`chore/567-core-layout`, November 12, 2026).
   - [x] Separate the global Sass into `styles/abstracts`, `base` and `themes`; compiled CSS byte-identical in
     production and development builds (`chore/567-sass-layers`, November 12, 2026).
@@ -67,6 +67,9 @@ that points back here.
     November 13, 2026).
   - [x] `core` by responsibility: routing services in `core/routing/`, and the storage inventory spec moved to Privacy
     (`chore/567-core-routing`, November 13, 2026).
+  - [x] Code-check follow-up: root component renamed to `app.component.ts`; the calendar↔memories,
+    memories↔settings and auth↔profiles two-way imports removed by moving their helpers to `core` and `shared`;
+    ADR-0009 marked Accepted (`feat/567-structure-follow-up`, December 1, 2026).
   - [ ] Release Playwright run and a Development smoke test (sign-in, parent and kid shells, Home, Calendar,
     Settings, Messages dock) after each slice deploys.
 - [ ] **English and Spanish localization (#534).** Review remaining runtime copy, including API validation and

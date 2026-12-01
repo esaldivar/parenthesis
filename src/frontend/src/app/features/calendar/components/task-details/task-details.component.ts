@@ -26,7 +26,7 @@ import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { dayLong, monthDay, timeLabel } from '../../../../core/dates/dates';
 import { CalendarItem } from '../../calendar-items';
-import { toFamilyLocal } from '../../time';
+import { toFamilyLocal } from '../../../../core/dates/family-time';
 
 /** How long the confetti plays before only the calm "done" state is left. */
 export const CELEBRATION_MS = 3000;

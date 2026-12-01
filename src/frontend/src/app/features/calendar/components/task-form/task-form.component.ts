@@ -18,7 +18,7 @@ import { Api, Child, SharedTask, TaskInput } from '../../../../core/api/api';
 import { generalMessage, toProblem, localizeMessage } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { Icon } from '../../../../shared/components/icon/icon';
-import { FORM_STYLES } from '../../../auth/form-styles';
+import { FORM_STYLES } from '../../../../shared/styles/form-styles';
 import { PlainDate } from '../../../../core/dates/plain-date';
 import { todayIn } from '../../../../core/dates/dates';
 import { revealFirstProblem } from '../../reveal-problem';

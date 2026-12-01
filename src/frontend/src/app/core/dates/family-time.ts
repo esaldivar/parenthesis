@@ -1,5 +1,5 @@
-import { LocalDateTime, PlainDate } from '../../core/dates/plain-date';
-import { addDays, nowIn } from '../../core/dates/dates';
+import { LocalDateTime, PlainDate } from './plain-date';
+import { addDays, nowIn } from './dates';
 
 // The calendar API stores instants (UTC). Parents see and enter wall-clock times in the family's time zone, so a
 // 3 PM pickup reads 3 PM for both parents wherever they are.
