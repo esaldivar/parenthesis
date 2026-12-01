@@ -389,7 +389,8 @@ const MEDICAL_TINT = {
         position: fixed;
         inset-block-start: 50%;
         inset-inline: 0.625rem;
-        inline-size: auto;
+        /* An image's auto width follows its own ratio and ignores the right inset, so it ran off the screen (559px at 390). */
+        inline-size: calc(100% - 1.25rem);
         block-size: 26.875rem;
         transform: translateY(-50%);
       }

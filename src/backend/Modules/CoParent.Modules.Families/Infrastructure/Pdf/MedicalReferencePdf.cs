@@ -250,14 +250,15 @@ internal static partial class MedicalReferencePdf
             _y = top + height + 12;
         }
 
-        /// <summary>A medication heading over a ruled table; rows that run over a page repeat the column labels.</summary>
+        /// <summary>A medication heading over a ruled table; rows that run over a page repeat the heading and column labels.</summary>
         private void Medication(string heading, IReadOnlyList<MedicationEntry> entries, string? empty)
         {
-            Heading(heading, 0, entries.Count == 0 ? 132 : 84);
-            var rule = _y + 31;
-            Rule(rule);
+            var rows = entries.Select(Cells).ToList();
+            // Keep the heading with its column labels and the first row, so a heading never ends a page on its own.
+            Heading(heading, 0, rows.Count == 0 ? 132 : TableTop + Kept(rows[0]) + 13);
+            Rule(_y + 31);
             _y += 46;
-            if (entries.Count == 0)
+            if (rows.Count == 0)
             {
                 Text(empty!, PdfLayout.InterSemiBold, 11, 14.3f, Ink, Left, _y, Width);
                 Text(labels.EmptyHint, PdfLayout.Inter, 9, 12, Muted, Left, _y + 23, Width);
@@ -270,18 +271,11 @@ internal static partial class MedicalReferencePdf
             ColumnLabels(_y);
             Rule(_y + 19);
             _y += 26;
-            foreach (var entry in entries)
+            foreach (var cells in rows)
             {
-                string[] values = [entry.Name, entry.Dose ?? "—", entry.Schedule ?? "—", entry.Instructions ?? "—"];
-                var cells = values.Select((value, i) =>
-                    Lines(value, i == 0 ? PdfLayout.InterSemiBold : PdfLayout.Inter, 9, _columns[i].Width - 6)).ToList();
-                var height = cells.Max(cell => cell.Count) * 12;
-                if (_y + height + 13 > Bottom)
+                if (_y + Kept(cells) + 13 > Bottom)
                 {
-                    NewPage();
-                    ColumnLabels(_y);
-                    Rule(_y + 19);
-                    _y += 26;
+                    ContinueTable(heading);
                 }
 
                 // A single entry taller than a page is split across pages, a line at a time.
@@ -302,15 +296,47 @@ internal static partial class MedicalReferencePdf
                     _y += 13;
                     if (line < cells.Max(cell => cell.Count))
                     {
-                        NewPage();
-                        ColumnLabels(_y);
-                        Rule(_y + 19);
-                        _y += 26;
+                        ContinueTable(heading);
                     }
                 }
             }
 
             _y += 6;
+        }
+
+        /// <summary>From the section heading to the first row: heading, rule, column labels and their rule.</summary>
+        private const float TableTop = 72;
+
+        private List<List<string>> Cells(MedicationEntry entry)
+        {
+            string[] values = [entry.Name, entry.Dose ?? "—", entry.Schedule ?? "—", entry.Instructions ?? "—"];
+            return values.Select((value, i) =>
+                Lines(value, i == 0 ? PdfLayout.InterSemiBold : PdfLayout.Inter, 9, _columns[i].Width - 6).ToList()).ToList();
+        }
+
+        /// <summary>
+        /// The height a row needs below the labels before it may start: all of it, unless it's taller than a continued
+        /// page could hold, in which case it starts here and is split a line at a time.
+        /// </summary>
+        private static float Kept(List<List<string>> cells)
+        {
+            var height = cells.Max(cell => cell.Count) * 12;
+            return height + 13 <= Bottom - (ContinuedTop + 52 + TableTop) ? height : 12;
+        }
+
+        /// <summary>
+        /// A table that runs onto a new page repeats its heading ("Discontinued medications (continued)") and column
+        /// labels, so every row is labelled with the list it belongs to.
+        /// </summary>
+        private void ContinueTable(string heading)
+        {
+            NewPage();
+            Text($"{heading} {labels.Continued}", PdfLayout.HeadingBold, 17, 22.1f, Ink, Left, _y, Width);
+            Rule(_y + 31);
+            _y += 46;
+            ColumnLabels(_y);
+            Rule(_y + 19);
+            _y += 26;
         }
 
         private void ColumnLabels(float top)

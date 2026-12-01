@@ -390,6 +390,10 @@ that points back here.
     date, discontinued medications shown in the PDF only when there are any, and Noto Sans Bold for the PDF wordmark
     (the frame's Segoe UI isn't embeddable).
   - [ ] Medication records have no "Updated" cue: the frames show none. Ask the owner whether they should.
+  - [ ] Owner retest of the December 1 acceptance fixes (branch `feat/659-medical-acceptance-fixes`): on 390px and
+    320px phones the artwork is centered in a box 10px from each edge; in the all-children PDF a medication table that
+    runs onto a new page repeats its heading ("Discontinued medications (continued)") and column labels, and a heading
+    never ends a page without its first row.
 - [ ] **VoiceOver: calendar save toast announced after focus settles (#650).** On the owner's Mac
   (`docs/runbooks/voiceover-macos.md`), run `calendar-voiceover` and `dates-voiceover` several times. The transcripts
   must never fall back to reading the toast with the VoiceOver cursor. Then make `toastHeardOrRead` a hard assertion.
