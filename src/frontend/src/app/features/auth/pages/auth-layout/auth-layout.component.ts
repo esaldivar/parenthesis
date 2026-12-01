@@ -127,6 +127,16 @@ import { Logo } from '../../../../shared/components/brand/logo';
       align-items: center;
       padding-inline: var(--space-2);
     }
+    /* Desktop: the larger inline lockup of the Figma desktop frames (about 314 x 68 px, icon 68 px tall), with the
+       language picker beside it at its usual size (#697). */
+    @media (min-width: 768px) {
+      .auth-header {
+        gap: var(--space-2) var(--space-6);
+      }
+      .auth-header app-logo {
+        font-size: 2.2rem;
+      }
+    }
     @media (min-width: 480px) {
       .auth-header {
         flex-direction: row;
