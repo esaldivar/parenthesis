@@ -85,6 +85,11 @@ that points back here.
   - [ ] Save hearts and the single parent comment through the From Your Kids API (`KidsContentReader.heart` and
     `.comment`) once it exists. Until then they only change the development sample, and the page says nothing was
     sent. Real photos, `heartPending`, `commentState` and failure states are already wired in `KidsPhotos`.
+  - [ ] Replace the Artwork and Photos category icons (`artwork-icon.webp`, `photos-icon.webp`) with Figma's clean
+    originals (1672:295, 1232×1277; 1672:299, 1407×1118), as was done for the Diary icon. The current files have a light
+    matte and cropped edges in dark mode (December 1 acceptance). The originals could not be downloaded from the cloud
+    session; export them from Figma into `public/art/from-your-kids/`.
+  - [ ] Retest the clean "From Your Kids" banner on Photos and Artwork in dark mode (December 1 fix).
   - [x] Diary (#712) and Artwork (#714) design handoffs.
 - [ ] **From Your Kids Artwork redesign (#714, M5).** The new sage fridge (also when empty) with up to three newest
   drawings on magnets and a "View all artwork" Post-it, then the newest-first gallery on cream mats and the artwork
