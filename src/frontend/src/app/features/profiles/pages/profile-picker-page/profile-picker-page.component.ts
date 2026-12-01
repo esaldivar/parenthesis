@@ -7,7 +7,7 @@ import { ProfileTile } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
-import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../auth/form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 /**
  * "Who's using Parenthesis?" on a registered device (ADR-0006, #153). Names, and each person's own photo or initial

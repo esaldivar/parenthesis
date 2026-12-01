@@ -10,7 +10,8 @@ import { GoogleCalendarStatus } from '../../../../core/api/api';
 import { Toasts } from '../../../../shared/components/toast/toasts';
 import { axeViolations } from '../../../../../testing/axe';
 import { fakeAuth } from '../../../../../testing/fake-auth';
-import { GoogleCalendarSettings, OPEN_EXTERNAL } from './google-calendar-settings.component';
+import { OPEN_EXTERNAL } from '../../../../core/navigation/open-external';
+import { GoogleCalendarSettings } from './google-calendar-settings.component';
 
 // Synthetic family only.
 const PATH = '/api/families/family-1/google-calendar';

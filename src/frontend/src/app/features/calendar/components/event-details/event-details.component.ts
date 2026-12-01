@@ -32,7 +32,7 @@ import { canManageEvent } from '../../event-permissions';
 import { statusText, whenText } from '../item-text/item-text.component';
 import { mapsDirectionsUrl } from '../../maps-link';
 import { datesText, repeatText } from '../../series';
-import { lastDate, toFamilyLocal } from '../../time';
+import { lastDate, toFamilyLocal } from '../../../../core/dates/family-time';
 
 /**
  * One event's details, over the calendar (a dialog with its focus kept inside; Escape or Close returns focus to the

@@ -4,7 +4,7 @@ import { translate } from '../../core/i18n/translations';
 import { Memory, PhotoUploadBlock } from '../../core/api/api';
 import { Problem, generalMessage } from '../../core/api/problem';
 import { addDays, daysBetween, monthDay, todayIn } from '../../core/dates/dates';
-import { toFamilyLocal } from '../calendar/time';
+import { toFamilyLocal } from '../../core/dates/family-time';
 
 /** The current time, for expiry warnings. Tests replace it. */
 export const PHOTOS_NOW = new InjectionToken<() => Date>('PHOTOS_NOW', {

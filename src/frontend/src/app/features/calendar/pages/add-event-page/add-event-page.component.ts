@@ -16,7 +16,7 @@ import { Api, CalendarCategory, CalendarWarning, Child, FamilyMember, NewCalenda
 import { generalMessage, toProblem, localizeMessage } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { Icon, IconName } from '../../../../shared/components/icon/icon';
-import { FORM_STYLES } from '../../../auth/form-styles';
+import { FORM_STYLES } from '../../../../shared/styles/form-styles';
 import { PlainDate } from '../../../../core/dates/plain-date';
 import { addDays, monthDay, todayIn, weekdayShort } from '../../../../core/dates/dates';
 import { ReminderForm } from '../../components/reminder-form/reminder-form.component';
@@ -30,7 +30,7 @@ import { LocationField } from '../../components/location-field/location-field.co
 import { DateField } from '../../components/date-field/date-field.component';
 import { CalendarHeader } from '../../components/calendar-header/calendar-header.component';
 import { isPlainDate, providePlainDates, typedValues } from '../../plain-dates';
-import { fromFamilyLocal } from '../../time';
+import { fromFamilyLocal } from '../../../../core/dates/family-time';
 
 /** The Repeat menu (#238, owner decision October 23, 2026): no yearly for now. */
 type RepeatChoice = 'none' | 'daily' | 'weekly' | 'monthly' | 'custom';

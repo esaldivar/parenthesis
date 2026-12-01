@@ -10,7 +10,7 @@ import { PendingInvitation } from '../../../../core/invitations/pending-invitati
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { GoogleSignInButton } from '../../components/google-sign-in-button/google-sign-in-button.component';
 import { TranslatePipe } from '../../../../core/i18n/translations';
-import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 const MIN_PASSWORD = 12; // Matches the API's policy (NIST 800-63B: length, not composition rules).
 

@@ -8,7 +8,7 @@ import { LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
 import { dateTimeLabel, nowIn } from '../../../../core/dates/dates';
 import { DateField } from '../date-field/date-field.component';
-import { fromFamilyLocal, toFamilyLocal } from '../../time';
+import { fromFamilyLocal, toFamilyLocal } from '../../../../core/dates/family-time';
 import { providePlainDates } from '../../plain-dates';
 
 /** Matches the API's limit (ChangeRequest.MaybeReasonMaxLength). */

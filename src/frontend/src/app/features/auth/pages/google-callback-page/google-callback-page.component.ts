@@ -11,7 +11,7 @@ import { LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
 import { PendingInvitation } from '../../../../core/invitations/pending-invitation';
 import { Toasts } from '../../../../shared/components/toast/toasts';
-import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 /**
  * Where Google sends a person back after signing in (#642). The code and state leave the address bar first. The server

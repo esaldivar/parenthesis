@@ -5,7 +5,7 @@ import { CalendarPaletteKey, parentPalette } from './calendar-palette';
 import { IconName } from '../../shared/components/icon/icon';
 import { LocalDateTime, PlainDate } from '../../core/dates/plain-date';
 import { addDays, daysBetween } from '../../core/dates/dates';
-import { lastDate, toFamilyLocal } from './time';
+import { lastDate, toFamilyLocal } from '../../core/dates/family-time';
 
 /**
  * How an item reads on the calendar. Activities cover school, medical, dental, birthdays and the rest. Reminders

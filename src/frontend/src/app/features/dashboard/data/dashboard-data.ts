@@ -5,7 +5,7 @@ import { Api, CalendarCategory, CalendarEvent, Child, FamilyMember, Memory } fro
 import { AuthStore } from '../../../core/auth/auth.store';
 import { parentPalette } from '../../calendar/calendar-palette';
 import { associatedChildIds } from '../../calendar/calendar-items';
-import { fromFamilyLocal, lastDate, toFamilyLocal } from '../../calendar/time';
+import { fromFamilyLocal, lastDate, toFamilyLocal } from '../../../core/dates/family-time';
 import { Caregiver, ChildRef, DashboardWeek, EventCategory, FamilyEvent, ParentingTime } from '../model';
 import { PlainDate } from '../../../core/dates/plain-date';
 import { addDays } from '../../../core/dates/dates';
