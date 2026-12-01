@@ -506,7 +506,7 @@ export const featureTranslations = {
   "feature.my.co.parent": ["My co-parent", "El otro padre o madre"],
   "feature.my.co.parent.pays": ["My co-parent pays", "Paga el otro padre o madre"],
   "feature.my.routines": ["My routines", "Mis rutinas"],
-  "feature.my.shared.routine": ["My shared routine", "Mi rutina compartida"],
+  "feature.my.shared.routine": ["My shared routines", "Mis rutinas compartidas"],
   "feature.name": ["Name", "Nombre"],
   "feature.name.this.device": ["Name this device", "Ponle un nombre a este dispositivo"],
   "feature.name.this.tablet": ["Name this tablet", "Ponle un nombre a esta tableta"],

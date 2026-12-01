@@ -45,9 +45,9 @@ for (const theme of ['light', 'dark'] as const) {
 
     // Add: blank, no child chosen, Save off until both a title and a child are given.
     await activate(section.getByRole('button', { name: 'Add routine' }), info);
-    const save = section.getByRole('button', { name: 'Save routine' });
+    const save = section.getByRole('button', { name: 'Save', exact: true });
     await expect(save).toBeDisabled();
-    await section.getByRole('textbox', { name: 'Routine', exact: true }).fill('Getting ready for school');
+    await section.getByRole('textbox', { name: 'Routine name', exact: true }).fill('Getting ready for school');
     await expect(save).toBeDisabled();
     await section.locator('.child-picker input[type=checkbox]').first().check();
     await fitsPage(page);
