@@ -79,24 +79,39 @@
   background: var(--color-status-rejected-bg);
 }
 .status[data-status='confirmed'] {
+  // Worn-ink stamp, Figma 2232:2189: activity-blue ink, uneven outline, and
+  // speckled gaps through both the letters and the outline (the wear mask).
   position: relative;
-  margin-block: 3px;
-  padding: 1px 9px;
+  margin-block: 4px;
+  padding: 4px 10px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  font-weight: 800;
-  letter-spacing: .07em;
+  color: var(--color-calendar-activity-fg);
+  font-weight: 700;
+  font-size: .875rem;
+  letter-spacing: .08em;
   text-transform: uppercase;
   transform: rotate(-5deg);
+  mask: url('/art/calendar/confirmed-stamp-wear.svg') center / 100% 100% no-repeat;
 
   &::before {
     position: absolute;
     inset: 0;
     background-color: currentColor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 28' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='black' stroke-width='2.2' d='M4 18 3 7Q3 2 8 2L20 1.7 24 2.2 29 1.8M31 2 56 1.5 68 2 84 1.6 88 2.2 110 1.5Q117 1.5 117 7L117.5 12M117 14 117.5 21Q117 26 111 26L98 26.1 92 25.4 75 26.3M71 25.7 62 26.3 43 25.8 28 26.4 9 26Q3 26 3 21L3.5 19'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    mask: url('/art/calendar/confirmed-stamp-border.svg') center / 100% 100% no-repeat;
     pointer-events: none;
     content: '';
+  }
+
+  @media (forced-colors: active) {
+    color: CanvasText;
+    mask: none;
+
+    &::before {
+      background-color: CanvasText;
+      forced-color-adjust: none;
+    }
   }
 }
 .explain {
