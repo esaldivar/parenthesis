@@ -9,13 +9,14 @@ import { AuthStore } from '../../../../core/auth/auth.store';
 import { PendingInvitation } from '../../../../core/invitations/pending-invitation';
 import { safeReturnUrl } from '../../../profiles/safe-return-url';
 import { LocaleService } from '../../../../core/i18n/locale.service';
+import { GoogleSignInButton } from '../../components/google-sign-in-button/google-sign-in-button.component';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
-import { FORM_STYLES } from '../../form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../form-styles';
 
 @Component({
   selector: 'app-sign-in-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe, GoogleSignInButton],
   template: `
     <h1>{{ 'signIn.title' | tr }}</h1>
     <p class="lead">{{ 'signIn.welcome' | tr }}</p>
@@ -53,12 +54,14 @@ import { FORM_STYLES } from '../../form-styles';
       </div>
     </form>
 
+    <app-google-sign-in-button />
+
     <div class="links">
       <a routerLink="/forgot-password">{{ 'signIn.forgot' | tr }}</a>
       <a routerLink="/register">{{ 'signIn.register' | tr }}</a>
     </div>
   `,
-  styles: FORM_STYLES,
+  styles: [FORM_STYLES, AUTH_PAGE_STYLES],
 })
 export class SignInPage {
   private readonly auth = inject(AuthStore);

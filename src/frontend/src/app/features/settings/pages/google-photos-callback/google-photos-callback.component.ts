@@ -97,7 +97,9 @@ export class GooglePhotosCallback implements OnInit {
     } catch (error) {
       const problem = toProblem(error);
       this.message.set(
-        Object.values(problem.errors).flat()[0] ?? problem.detail ?? generalMessage(problem),
+        problem.accountEmail
+          ? translate('google.integrations.mismatch', this.copyLocale.locale(), { email: problem.accountEmail })
+          : (Object.values(problem.errors).flat()[0] ?? problem.detail ?? generalMessage(problem)),
       );
     }
   }

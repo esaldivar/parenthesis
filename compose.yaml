@@ -5,7 +5,7 @@ name: parenthesis
 
 services:
   postgres:
-    image: postgres:17.11-alpine
+    image: postgres:17.12-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -23,7 +23,7 @@ services:
 
   # Azure Blob Storage emulator. Uses the well-known public Azurite dev account (not a secret).
   azurite:
-    image: mcr.microsoft.com/azure-storage/azurite:3.37.0
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
     command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data --loose --skipApiVersionCheck
     ports:
       - "127.0.0.1:${AZURITE_BLOB_PORT:-10000}:10000"
@@ -38,7 +38,7 @@ services:
 
   # Catches all outgoing email (confirmations, password resets). Web UI on the MAILPIT_UI_PORT.
   mailpit:
-    image: axllent/mailpit:v1.33.1
+    image: axllent/mailpit:v1.34.0
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"

@@ -270,6 +270,63 @@ describe('approve or decline from an event’s details (#218)', () => {
     expect(http.match((r) => r.method !== 'GET')).toHaveLength(0);
   });
 
+  it('offers Maybe only when the request can take one, and its form is labelled and returns focus (#757)', async () => {
+    await open([PROPOSED]);
+    await openDetails([request({ canMaybe: true, maybeDeadlineLimit: PROPOSED.startsAt })]);
+    expect(buttons()).toEqual(expect.arrayContaining(['Approve', 'Decline…', 'Maybe']));
+
+    button('Maybe').focus();
+    button('Maybe').click();
+    await settle();
+    await vi.waitFor(() => expect(document.activeElement).toBe(dialog().querySelector('#event-maybe-reason')));
+    expect(text(dialog())).toContain('If you don’t accept or decline by your deadline, it expires and isn’t confirmed.');
+    expect(text(dialog().querySelector('legend'))).toBe('I’ll decide by');
+    expect(await axeViolations(document.body)).toEqual([]);
+
+    button('Not now').click();
+    await settle();
+    await vi.waitFor(() => expect(document.activeElement).toBe(button('Maybe')));
+    expect(http.match((r) => r.method !== 'GET')).toHaveLength(0);
+  });
+
+  it('never offers Maybe where it doesn’t apply (#757)', async () => {
+    await open([PROPOSED]);
+    await openDetails([request({ canMaybe: false })]);
+    expect(buttons()).not.toContain('Maybe');
+  });
+
+  it('shows a Maybe as still waiting, with who answered, why and the decision deadline (#757)', async () => {
+    const maybe = { reason: 'I may be working that weekend.', deadline: '2026-10-19T22:00:00Z' };
+    await open([{ ...PROPOSED, maybe }]);
+    await openDetails([
+      request({
+        canMaybe: false,
+        maybe: { membershipId: 'm-alex', ...maybe, answeredAt: '2026-10-18T16:00:00Z', reminderDue: true },
+      }),
+    ]);
+
+    expect(text(dialog().querySelector('.status'))).toBe('Maybe — decision due Mon, Oct 19, 5:00 PM');
+    expect(text(dialog())).toContain('You answered Maybe. Accept or decline by Mon, Oct 19, 5:00 PM, or it expires and isn’t confirmed.');
+    const facts = [...dialog().querySelectorAll('.maybe-facts dt, .maybe-facts dd')].map((el) => text(el));
+    expect(facts).toEqual(['Why Maybe', 'I may be working that weekend.', 'Decision deadline', 'Mon, Oct 19, 5:00 PM']);
+    // Accept and Decline stay until the deadline.
+    expect(buttons()).toEqual(expect.arrayContaining(['Approve', 'Decline…']));
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it('shows an expired Maybe as not confirmed, never as declined (#757)', async () => {
+    await open([{ ...PROPOSED, status: 'Rejected', expiredUnconfirmed: true }]);
+    (main().querySelector('app-calendar-list button.item') as HTMLElement).click();
+    (await vi.waitFor(() => http.expectOne(`${F}/calendar/events/weekend`))).flush({ ...PROPOSED, status: 'Rejected', expiredUnconfirmed: true });
+    await settle();
+
+    expect(text(dialog().querySelector('.status'))).toBe('Expired — not confirmed');
+    expect(text(dialog())).toContain('The decision deadline passed without an answer, so it wasn’t confirmed and isn’t on the schedule.');
+    expect(text(dialog())).not.toContain('declined');
+    // A declined request's details look up who declined; an expired one has no decision to look up.
+    expect(http.match((r) => r.url === `${F}/approvals`)).toHaveLength(0);
+  });
+
   it('has no axe violations with the answer buttons and the decline comment open', async () => {
     await open([PROPOSED]);
     await openDetails([request()]);

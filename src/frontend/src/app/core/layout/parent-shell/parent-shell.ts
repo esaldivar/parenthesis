@@ -1,3 +1,4 @@
+import { PageArt } from '../page-art';
 import { ChangeDetectionStrategy, Component, ElementRef, Type, computed, effect, inject, input, isDevMode, untracked, viewChild } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -21,6 +22,8 @@ import { SAMPLE_UNREAD } from '../sample-counts';
 import { ToastHost } from '../../../shared/components/toast/toast-host';
 import { BottomNav } from '../../../shared/directives/overlay/bottom-nav-clearance';
 import { SharedRecordsAttentionStore } from '../../shared-records/shared-records-attention.store';
+
+import { Feedback } from '../../feedback/feedback';
 
 const IGNORE_QUERY = { queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' } as const;
 const HOME_ACTIVE: IsActiveMatchOptions = { paths: 'exact', ...IGNORE_QUERY };
@@ -46,6 +49,7 @@ export class ParentShell {
   protected activeOptions(path: string): IsActiveMatchOptions {
     return path === '/' ? HOME_ACTIVE : SECTION_ACTIVE;
   }
+  protected readonly feedback = inject(Feedback);
   protected readonly auth = inject(AuthStore);
   /** The account corner shows the parent's own photo on every screen size (#388). */
   protected readonly photos = inject(ProfilePhotos);
@@ -74,6 +78,7 @@ export class ParentShell {
   protected readonly sample = computed(
     () => isDevMode() && new URLSearchParams(this.url().split('?')[1] ?? '').get('sample') === '1',
   );
+  protected readonly pageArt = inject(PageArt);
   protected readonly notifications = inject(NotificationsStore);
 
   /** The parents' conversation: its connection lives as long as the shell, for the unread dot (#125). */
@@ -97,6 +102,12 @@ export class ParentShell {
 
   constructor() {
     focusMainOnNavigation(() => this.main());
+    // Desktop scroll belongs to the main pane (#676), so a new section must start at its top.
+    effect(() => {
+      this.section();
+      const main = this.main()?.nativeElement;
+      if (main) main.scrollTop = 0;
+    });
     // The compact chat (#125): Minimize on Messages returns to the last other page; opening Messages folds the
     // compact chat back to its bar, since it's the same conversation.
     effect(() => {

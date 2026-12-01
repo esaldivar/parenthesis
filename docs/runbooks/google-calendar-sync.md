@@ -10,8 +10,10 @@ scope; refresh tokens encrypted at rest and never logged; Google's free quota.
 
 ## How it works
 - **Scope:** only `https://www.googleapis.com/auth/calendar.app.created`. Parenthesis can make secondary calendars
-  and manage the ones it made. It can't see the parent's other calendars or their events. No sign-in scopes
-  (`openid`, `email`) are requested, so Parenthesis doesn't learn which Google account was used.
+  and manage the ones it made. It can't see the parent's other calendars or their events. Since #642 it also
+  asks for `openid email`, only so Parenthesis knows which Google account was connected: every Google integration a
+  parent turns on must use the same account (see [google-sign-in.md](google-sign-in.md)). This is separate from
+  signing in with Google and grants no other access.
 - **Connecting:** the OAuth authorization-code flow with PKCE. The `state` is encrypted, expires after 10 minutes and
   only works for the parent who started it, in that family. Google sends the parent back to
   `{App:PublicBaseUrl}/settings/google-calendar`, and the page finishes connecting through the API (same-origin
