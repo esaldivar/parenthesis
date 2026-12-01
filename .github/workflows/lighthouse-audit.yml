@@ -31,7 +31,7 @@ jobs:
       CHROME_PATH: /usr/bin/google-chrome
     services:
       postgres:
-        image: postgres:17.11-alpine
+        image: postgres:17.12-alpine
         env:
           POSTGRES_USER: e2e
           POSTGRES_PASSWORD: e2e
@@ -41,7 +41,7 @@ jobs:
           --health-cmd "pg_isready -U e2e -d coparent"
           --health-interval 5s --health-timeout 3s --health-retries 10
       mailpit:
-        image: axllent/mailpit:v1.33.0
+        image: axllent/mailpit:v1.34.0
         ports: ['1025:1025', '8025:8025']
     steps:
       - uses: actions/checkout@v7
