@@ -224,4 +224,26 @@ describe('Emergency Contacts', () => {
     expect(alerts.map((alert) => alert.textContent.trim())).toEqual(['Emergency contacts couldn’t be loaded. Try again.']);
     expect(alerts[0].classList).toContain('error-notice');
   });
+  it('changes the Call first contact from the Call first card (frame 729:13542)', async () => {
+    const { http, host, click } = await render([
+      { id: 'c1', name: 'Alex Rivera', relationship: 'Grandparent', phone: '214-555-0101', address: null, callFirst: true },
+      { id: 'c2', name: 'Morgan Lee', relationship: 'Family friend', phone: '214-555-0102', address: null, callFirst: false },
+    ], [{ id: 'child-1', firstName: 'Kai' }]);
+
+    const change = [...host.querySelectorAll('button')].filter((item) => item.textContent.includes('Change'));
+    expect(change).toHaveLength(1);
+    expect(change[0].textContent).toContain('Change Call first contact');
+    click(change[0].textContent.trim());
+    expect(host.querySelector('#contact-panel-title')?.textContent).toBe('Change Call first contact');
+    expect(host.querySelector('legend')?.textContent).toBe('Choose the contact to call first for Kai.');
+    const radios = host.querySelectorAll<HTMLInputElement>('input[type=radio]');
+    expect([...radios].map((radio) => radio.checked)).toEqual([true, false]);
+    radios[1].click();
+    click('Save');
+
+    const save = http.expectOne({ method: 'PUT', url });
+    expect(save.request.body.version).toBe(3);
+    expect(save.request.body.contacts.map((contact: { callFirst: boolean }) => contact.callFirst)).toEqual([false, true]);
+    http.verify();
+  });
 });

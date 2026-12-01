@@ -17,9 +17,15 @@ namespace CoParent.Modules.Families.Endpoints;
 /// </summary>
 internal sealed record CaregiverDetails(
     string? Name, string? Phone, string? City, decimal? HourlyRate, bool SchoolPickup, string? Role = null, string? Notes = null);
-internal sealed record StoredCaregiver(Guid Id, CaregiverDetails Details, Guid AddedBy, Dictionary<Guid, int> Ratings);
+/// <summary>
+/// A stored caregiver. Remove archives it (#664, owner decision 2026-12-01): ArchivedAt is set and the record can be
+/// restored later. Caregivers saved before archiving existed read back as not archived.
+/// </summary>
+internal sealed record StoredCaregiver(
+    Guid Id, CaregiverDetails Details, Guid AddedBy, Dictionary<Guid, int> Ratings, DateTimeOffset? ArchivedAt = null);
 internal sealed record CaregiverView(Guid Id, CaregiverDetails Details, decimal? AverageRating, int? MyRating, string AddedBy);
-internal sealed record CaregiverListView(int Version, IReadOnlyList<CaregiverView> Caregivers);
+internal sealed record ArchivedCaregiverView(Guid Id, string? Name, DateTimeOffset ArchivedAt);
+internal sealed record CaregiverListView(int Version, IReadOnlyList<CaregiverView> Caregivers, IReadOnlyList<ArchivedCaregiverView> Archived);
 internal sealed record SaveCaregiverRequest(int? Version, CaregiverDetails? Details, bool AllowDuplicate = false);
 internal sealed record CaregiverRatingRequest(int? Rating);
 
@@ -40,6 +46,7 @@ internal static class SharedCaregiversEndpoints
         routes.MapPost("", AddAsync);
         routes.MapPut("/{caregiverId:guid}", EditAsync);
         routes.MapDelete("/{caregiverId:guid}", RemoveAsync);
+        routes.MapPost("/{caregiverId:guid}/restore", RestoreAsync);
         routes.MapPut("/{caregiverId:guid}/rating", RateAsync);
     }
 
@@ -59,7 +66,8 @@ internal static class SharedCaregiversEndpoints
         }
 
         var row = await db.SharedCaregivers.AsNoTracking().SingleOrDefaultAsync(list => list.ChildProfileId == childId, ct);
-        var entries = Read(row);
+        var all = Read(row);
+        var entries = all.Where(item => item.ArchivedAt is null).ToList();
         var names = await directory.GetDisplayNamesAsync(entries.Select(item => item.AddedBy).Distinct().ToList(), ct);
         var viewer = tenant.MembershipId;
         var parents = await db.Memberships.Where(parent => parent.Role == FamilyRole.Parent && parent.Status == MembershipStatus.Active)
@@ -71,7 +79,9 @@ internal static class SharedCaregiversEndpoints
                 entry.Ratings.TryGetValue(viewer, out var own) ? own : null,
                 names.GetValueOrDefault(entry.AddedBy, "A parent"));
         }).OrderByDescending(item => item.AverageRating).ThenBy(item => item.Details.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        return TypedResults.Ok(new CaregiverListView(row?.Version ?? 0, views));
+        var archived = all.Where(item => item.ArchivedAt is not null).OrderByDescending(item => item.ArchivedAt)
+            .Select(item => new ArchivedCaregiverView(item.Id, item.Details.Name, item.ArchivedAt.GetValueOrDefault())).ToList();
+        return TypedResults.Ok(new CaregiverListView(row?.Version ?? 0, views, archived));
     }
 
     private static Task<IResult> AddAsync(Guid childId, SaveCaregiverRequest request, HttpContext http,
@@ -124,7 +134,7 @@ internal static class SharedCaregiversEndpoints
                 return TypedResults.ValidationProblem(errors);
             }
 
-            var duplicate = entries.Find(item => item.Id != caregiverId && Digits(item.Details.Phone!) == Digits(phone!));
+            var duplicate = entries.Find(item => item.ArchivedAt is null && item.Id != caregiverId && Digits(item.Details.Phone!) == Digits(phone!));
             if (duplicate is not null && !request.AllowDuplicate)
             {
                 return TypedResults.Conflict(new { duplicateName = duplicate.Details.Name, duplicatePhone = duplicate.Details.Phone });
@@ -133,7 +143,7 @@ internal static class SharedCaregiversEndpoints
             var details = new CaregiverDetails(name, phone, city, input.HourlyRate, input.SchoolPickup, role, notes);
             if (caregiverId is Guid id)
             {
-                var index = entries.FindIndex(item => item.Id == id);
+                var index = entries.FindIndex(item => item.Id == id && item.ArchivedAt is null);
                 if (index < 0)
                 {
                     return TypedResults.NotFound();
@@ -148,9 +158,9 @@ internal static class SharedCaregiversEndpoints
             }
             else
             {
-                if (entries.Count >= 30)
+                if (ActiveCount(entries) >= MaxActive)
                 {
-                    return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["caregivers"] = ["This list can hold up to 30 caregivers."] });
+                    return TypedResults.ValidationProblem(ListFull());
                 }
 
                 var added = Guid.NewGuid();
@@ -171,13 +181,45 @@ internal static class SharedCaregiversEndpoints
                 return TypedResults.Conflict(new { code = "staleVersion" });
             }
 
-            if (entries.RemoveAll(item => item.Id == caregiverId) == 0)
+            var index = entries.FindIndex(item => item.Id == caregiverId && item.ArchivedAt is null);
+            if (index < 0)
             {
                 return TypedResults.NotFound();
             }
 
+            // Archive rather than delete; only the newest archived caregivers are kept, so the list stays bounded.
+            entries[index] = entries[index] with { ArchivedAt = clock.GetUtcNow() };
+            var overflow = entries.Where(item => item.ArchivedAt is not null).OrderByDescending(item => item.ArchivedAt)
+                .Skip(MaxArchived).Select(item => item.Id).ToHashSet();
+            entries.RemoveAll(item => overflow.Contains(item.Id));
             notice.Removed = caregiverId;
 
+            row.Version++;
+            return null;
+        }, ct);
+
+    private static Task<IResult> RestoreAsync(Guid childId, Guid caregiverId, int version, HttpContext http,
+        ITenantContext tenant, FamiliesDbContext db, IUnitOfWork work, TimeProvider clock, CancellationToken ct) =>
+        MutateAsync(childId, http, tenant, db, work, clock, (row, entries, notice) =>
+        {
+            if (version != row.Version)
+            {
+                return TypedResults.Conflict(new { code = "staleVersion" });
+            }
+
+            var index = entries.FindIndex(item => item.Id == caregiverId && item.ArchivedAt is not null);
+            if (index < 0)
+            {
+                return TypedResults.NotFound();
+            }
+
+            if (ActiveCount(entries) >= MaxActive)
+            {
+                return TypedResults.ValidationProblem(ListFull());
+            }
+
+            entries[index] = entries[index] with { ArchivedAt = null };
+            notice.Rows.Add(caregiverId.ToString());
             row.Version++;
             return null;
         }, ct);
@@ -191,7 +233,7 @@ internal static class SharedCaregiversEndpoints
                 return TypedResults.BadRequest();
             }
 
-            var entry = entries.Find(item => item.Id == caregiverId);
+            var entry = entries.Find(item => item.Id == caregiverId && item.ArchivedAt is null);
             if (entry is null)
             {
                 return TypedResults.NotFound();
@@ -259,6 +301,14 @@ internal static class SharedCaregiversEndpoints
 
     private static List<StoredCaregiver> Read(SharedCaregivers? row) =>
         row is null ? [] : JsonSerializer.Deserialize<List<StoredCaregiver>>(row.CaregiversJson) ?? [];
+
+    private const int MaxActive = 30;
+    private const int MaxArchived = 30;
+
+    private static Dictionary<string, string[]> ListFull() =>
+        new() { ["caregivers"] = ["This list can hold up to 30 caregivers."] };
+
+    private static int ActiveCount(List<StoredCaregiver> entries) => entries.Count(item => item.ArchivedAt is null);
 
     private static string Digits(string phone) => new(phone.Where(char.IsAsciiDigit).ToArray());
 }

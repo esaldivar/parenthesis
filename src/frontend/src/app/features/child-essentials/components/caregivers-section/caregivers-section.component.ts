@@ -84,6 +84,22 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
             }
           </article>
         }
+        <!-- Archived caregivers (#664, owner decision 2026-12-01). Figma shows only the archive confirmation, so this
+             restore list uses the section's existing button styles until it has a design. -->
+        @if (current.archived?.length) {
+          <details class="archived">
+            <summary>{{ 'essentials.caregiver.archivedList' | tr: { count: current.archived!.length } }}</summary>
+            <ul>
+              @for (item of current.archived; track item.id) {
+                <li>
+                  <span>{{ item.name }}</span>
+                  <button type="button" [disabled]="busy() || current.caregivers.length >= 30" (click)="restore(item.id)"
+                    [attr.aria-label]="'essentials.caregiver.restoreName' | tr: { name: item.name }">{{ 'essentials.caregiver.restore' | tr }}</button>
+                </li>
+              }
+            </ul>
+          </details>
+        }
         @if (current.caregivers.length) {
           <button #addButton type="button" class="action primary add" [disabled]="busy() || current.caregivers.length >= 30" (click)="edit(null)">{{ 'feature.add.caregiver' | tr }}</button>
         }
@@ -103,10 +119,12 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
       @if (removingCaregiver(); as caregiver) {
         <div class="sheet-body">
           <h4 id="caregiver-sheet-title" class="sheet-title">{{ 'essentials.caregiver.removeTitle' | tr }}</h4>
-          <p class="sheet-text">{{ 'feature.remove' | tr }} {{ caregiver.details.name }} {{ 'feature.from.this.child.s.caregiver.list' | tr }}</p>
+          <!-- Frame 635:1763: archive, not delete; the record can be restored later. -->
+          <p class="sheet-text"><strong>{{ caregiver.details.name }}</strong></p>
+          <p class="sheet-text">{{ 'essentials.caregiver.archiveQuestion' | tr }}</p>
           @if (error()) { <p role="alert" class="sheet-text">{{ error() }}</p> }
-          <button type="button" class="action primary block" [disabled]="busy()" (click)="remove(caregiver.id)">{{ 'feature.confirm.removal' | tr }}</button>
-          <button type="button" class="text-button" [disabled]="busy()" (click)="closeSheet()">{{ 'feature.cancel.removal' | tr }}</button>
+          <button type="button" class="action primary block" [disabled]="busy()" (click)="remove(caregiver.id)">{{ 'essentials.caregiver.archive' | tr }}</button>
+          <button type="button" class="text-button" [disabled]="busy()" (click)="closeSheet()">{{ 'feature.cancel' | tr }}</button>
         </div>
       } @else if (editing()) {
         <form class="sheet-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -315,7 +333,17 @@ export class CaregiversSection {
 
   protected async remove(id: string): Promise<void> {
     const version = this.list()?.version ?? 0;
-    if (await this.change(() => this.api.removeCaregiver(this.familyId(), this.childId(), id, version))) this.removing.set(null);
+    if (await this.change(() => this.api.removeCaregiver(this.familyId(), this.childId(), id, version))) {
+      this.removing.set(null);
+      this.notice.set('essentials.caregiver.archived');
+    }
+  }
+
+  protected async restore(id: string): Promise<void> {
+    const version = this.list()?.version ?? 0;
+    if (await this.change(() => this.api.restoreCaregiver(this.familyId(), this.childId(), id, version))) {
+      this.notice.set('essentials.caregiver.restored');
+    }
   }
 
   protected toggleChild(id: string): void {
