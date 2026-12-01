@@ -38,6 +38,15 @@ export const STORED_ITEMS: readonly StoredItem[] = [
     lasts: ['Until you close the browser.', 'Hasta que cierres el navegador.'],
   },
   {
+    name: '__Host-parenthesis-google',
+    kind: 'Cookie',
+    purpose: [
+      'Ties a “Continue with Google” sign-in to this browser, so the link back from Google can’t be used anywhere else.',
+      'Vincula un inicio de sesión con “Continuar con Google” a este navegador, para que el enlace de regreso de Google no se pueda usar en otro lugar.',
+    ],
+    lasts: ['Up to 10 minutes.', 'Hasta 10 minutos.'],
+  },
+  {
     name: '__Host-parenthesis-device',
     kind: 'Cookie',
     purpose: ['Recognizes a shared family device or a child’s tablet that a parent registered.', 'Reconoce un dispositivo familiar compartido o la tableta de un niño que registró un padre o madre.'],
@@ -142,6 +151,7 @@ export const STORED_ITEMS: readonly StoredItem[] = [
           <li>
             {{ 'feature.your.name.email.address.and.password.we' | tr }}
           </li>
+          <li>{{ 'privacy.google.collect' | tr }}</li>
           <li>{{ 'feature.a.profile.photo.if.you.add.one' | tr }}</li>
           <li>
             {{ 'feature.your.family.its.name.and.time.zone' | tr }}
@@ -239,6 +249,9 @@ export const STORED_ITEMS: readonly StoredItem[] = [
             <strong>Google Places</strong>{{ 'feature.when.address.suggestions.are.switched.on.the' | tr }}
           </li>
           <li>
+            <strong>{{ 'privacy.google.signInName' | tr }}</strong>{{ 'privacy.google.signIn' | tr }}
+          </li>
+          <li>
             <strong>Google Calendar</strong>{{ 'feature.only.if.you.connect.it.in.settings' | tr }}
           </li>
           <li>
@@ -248,6 +261,7 @@ export const STORED_ITEMS: readonly StoredItem[] = [
             <strong>Google Maps</strong>{{ 'feature.only.when.you.open.a.map.link' | tr }}
           </li>
         </ul>
+        <p>{{ 'privacy.google.integrations' | tr }}</p>
         <p>
           {{ 'feature.parenthesis.s.use.of.information.received.from' | tr }}
           <a

@@ -147,6 +147,9 @@ export interface CaregiverDetails {
   readonly city: string | null;
   readonly hourlyRate: number | null;
   readonly schoolPickup: boolean;
+  /** Optional role and notes (#664); caregivers saved before them have neither. */
+  readonly role?: string | null;
+  readonly notes?: string | null;
 }
 
 export interface Caregiver {
@@ -257,7 +260,7 @@ export interface ChangeRequest {
   readonly summary: string;
   /** The proposer's optional note to the other parent (e.g. why they ask for a swap). Shown in the app only. */
   readonly reason: string | null;
-  readonly status: 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn';
+  readonly status: 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn' | 'Expired';
   readonly proposerMembershipId: string;
   readonly createdAt: string;
   readonly approvals: number;
@@ -268,6 +271,21 @@ export interface ChangeRequest {
   readonly proposedByYou: boolean;
   readonly resolvedAt: string | null;
   readonly decisions: readonly { deciderMembershipId: string; decision: 'Approve' | 'Reject'; comment: string | null; decidedAt: string }[];
+  /** A Maybe answer (#757): who, why and the decision deadline; the request still waits for Accept or Decline. */
+  readonly maybe?: MaybeAnswer | null;
+  /** True when this parent can still answer Maybe: an eligible invitation, not yet answered Maybe. */
+  readonly canMaybe?: boolean;
+  /** The latest the deadline may be (when the event starts), while `canMaybe`. */
+  readonly maybeDeadlineLimit?: string | null;
+}
+
+export interface MaybeAnswer {
+  readonly membershipId: string;
+  readonly reason: string;
+  readonly deadline: string;
+  readonly answeredAt: string;
+  /** False when the deadline was too close for the 24-hour reminder. */
+  readonly reminderDue: boolean;
 }
 
 export type DeviceKind = 'Household' | 'ChildPaired';
@@ -385,6 +403,29 @@ export interface ProposedTimes {
   readonly caregiverMembershipId: string | null;
 }
 
+/** How a Google sign-in ended (#642), for the callback page to act on. */
+export type GoogleOutcome = 'SignedIn' | 'Created' | 'LinkRequired' | 'ConfirmLink' | 'Linked';
+
+export interface GoogleSignInResult {
+  readonly outcome: GoogleOutcome;
+  /** The Google account's email, so the person knows which account they're linking. */
+  readonly email?: string | null;
+  /** Carries a pending link to the next step; encrypted and short-lived. */
+  readonly linkToken?: string | null;
+  /** Whether the existing account has a password to prove it with (otherwise only the emailed link). */
+  readonly hasPassword?: boolean | null;
+}
+
+/** The signed-in parent's sign-in methods (#642). */
+export interface GoogleSignInStatus {
+  readonly available: boolean;
+  readonly linked: boolean;
+  readonly email: string | null;
+  readonly hasPassword: boolean;
+  /** Unlinking needs another way to sign in. */
+  readonly canUnlink: boolean;
+}
+
 /** A parent's own one-way copy of the family calendar to Google Calendar (#386). */
 export interface GoogleCalendarStatus {
   /** False when the server isn't set up for it: Settings says so and offers nothing. */
@@ -398,6 +439,8 @@ export interface GoogleCalendarStatus {
   readonly lastSyncedAt: string | null;
   /** The kinds of event this parent copies; the defaults until they connect. */
   readonly copyTypes: readonly GoogleCopyType[];
+  /** The Google account connected (#642); null when not connected or connected before accounts were recorded. */
+  readonly accountEmail?: string | null;
 }
 
 /** What a parent can choose to copy: the calendar's categories, with unavailable time split by whose it is. */
@@ -429,6 +472,8 @@ export interface GooglePhotosStatus {
   readonly waitingCount: number;
   /** After connecting: the memory the parent started from. */
   readonly returnEventId: string | null;
+  /** The Google account connected (#642); null when not connected or connected before accounts were recorded. */
+  readonly accountEmail?: string | null;
 }
 
 export type GooglePhotosState = 'NotConnected' | 'Connected' | 'NeedsReconnect';
@@ -589,6 +634,10 @@ export interface CalendarEvent {
   /** A repeating event's series (#193): each date is its own event; `repeat` says how it repeats. */
   readonly seriesId?: string | null;
   readonly repeat?: EventRepeat | null;
+  /** The request waits on a Maybe answer (#757): why, and the decision deadline. Children never get it. */
+  readonly maybe?: { readonly reason: string; readonly deadline: string } | null;
+  /** A Maybe left unanswered past its deadline (#757): "Expired — not confirmed", never on the schedule. */
+  readonly expiredUnconfirmed?: boolean;
 }
 
 export interface NewCalendarEvent {
@@ -1007,9 +1056,12 @@ export interface SchoolHistoryPage {
   readonly beforeRevision: number | null;
 }
 
+/** Calendar notices, and the Maybe answer's (#757): answered, reminder, accepted, declined, expired. */
+export type NotificationKind = 'Added' | 'Updated' | 'Cancelled' | 'Maybe' | 'MaybeReminder' | 'MaybeAccepted' | 'MaybeDeclined' | 'MaybeExpired';
+
 export interface NotificationItem {
   id: string;
-  kind: 'Added' | 'Updated' | 'Cancelled';
+  kind: NotificationKind;
   createdAt: string;
   seen: boolean;
   eventId: string | null;
@@ -1039,6 +1091,26 @@ export class Api {
   forgotPassword = (email: string) => this.call(this.http.post<void>('/api/auth/forgot-password', { email }));
   resetPassword = (body: { email: string; token: string; password: string }) =>
     this.call(this.http.post<void>('/api/auth/reset-password', body));
+
+  // Sign in with Google (#642). The session is still Parenthesis's own cookie; Google's tokens never reach the browser.
+  googleAvailable = () => this.call(this.http.get<{ available: boolean }>('/api/auth/google/available'));
+  /** Google's consent page for this browser. `Link` adds Google to the signed-in account. */
+  googleStart = (intent: 'SignIn' | 'Link', language?: string) =>
+    this.call(this.http.post<{ url: string }>('/api/auth/google/start', { intent, language: language ?? null }));
+  googleComplete = (code: string, state: string) =>
+    this.call(this.http.post<GoogleSignInResult>('/api/auth/google/complete', { code, state }));
+  googleLinkWithPassword = (linkToken: string, password: string) =>
+    this.call(this.http.post<GoogleSignInResult>('/api/auth/google/link/password', { linkToken, password }));
+  googleLinkByEmail = (linkToken: string) => this.call(this.http.post<void>('/api/auth/google/link/email', { linkToken }));
+  googleConfirmLink = (linkToken: string) =>
+    this.call(this.http.post<GoogleSignInResult>('/api/auth/google/link/confirm', { linkToken }));
+  googleEmailLinkDetails = (token: string) =>
+    this.call(this.http.post<GoogleSignInResult>('/api/auth/google/link/email-details', { token }));
+  googleConfirmEmailLink = (token: string) =>
+    this.call(this.http.post<GoogleSignInResult>('/api/auth/google/link/email-confirm', { token }));
+  googleSignInStatus = () => this.call(this.http.get<GoogleSignInStatus>('/api/auth/google'));
+  googleUnlink = () => this.call(this.http.delete<void>('/api/auth/google'));
+  addPassword = (password: string) => this.call(this.http.post<void>('/api/auth/password', { password }));
 
   myFamilies = () => this.call(this.http.get<FamilySummary[]>('/api/me/families'));
   createFamily = (body: { name: string; timeZone: string }) =>
@@ -1264,6 +1336,9 @@ export class Api {
     this.call(this.http.post<ChangeRequest>(`/api/families/${familyId}/approvals/${requestId}/approve`, { comment }));
   reject = (familyId: string, requestId: string, comment?: string) =>
     this.call(this.http.post<ChangeRequest>(`/api/families/${familyId}/approvals/${requestId}/reject`, { comment }));
+  /** Maybe (#757): a reason and a decision deadline (an ISO instant before the event starts). */
+  maybe = (familyId: string, requestId: string, reason: string, deadline: string) =>
+    this.call(this.http.post<ChangeRequest>(`/api/families/${familyId}/approvals/${requestId}/maybe`, { reason, deadline }));
   withdraw = (familyId: string, requestId: string) =>
     this.call(this.http.post<void>(`/api/families/${familyId}/approvals/${requestId}/withdraw`, {}));
 
@@ -1437,7 +1512,9 @@ export class Api {
   /** Chooses what this parent copies; events no longer chosen leave their Google calendar within a minute or two. */
   googleCalendarCopyTypes = (familyId: string, copyTypes: readonly GoogleCopyType[]) =>
     this.call(this.http.put<GoogleCalendarStatus>(`/api/families/${familyId}/google-calendar/copy-types`, { copyTypes }));
-  googleCalendarDisconnect = (familyId: string) => this.call(this.http.delete<void>(`/api/families/${familyId}/google-calendar`));
+  /** `keepData` (#642, changing the shared Google account): stop copying but leave the Google calendar in place. */
+  googleCalendarDisconnect = (familyId: string, keepData = false) =>
+    this.call(this.http.delete<void>(`/api/families/${familyId}/google-calendar`, keepData ? { params: { keepData: true } } : {}));
   /** Parenting time, holidays and joint events come back PendingApproval with a changeRequestId. */
   createEvent = (familyId: string, event: NewCalendarEvent) =>
     this.call(this.http.post<CalendarEvent>(`/api/families/${familyId}/calendar/events`, event));

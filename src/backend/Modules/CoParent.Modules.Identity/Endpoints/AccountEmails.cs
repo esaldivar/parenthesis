@@ -73,6 +73,32 @@ internal sealed partial class AccountEmails(
             spanish ? "Si no solicitaste esto, puedes ignorar el mensaje. Tu contraseña no cambiará." : "If you didn't ask for this, you can ignore this email. Your password won't change."), cancellationToken);
     }
 
+    /// <summary>
+    /// Sent when someone who signed in with a Google account asks to link it to this existing account (#642). Only the
+    /// inbox owner can open the link, and it still asks them to confirm "Link Google" before anything changes.
+    /// </summary>
+    public async Task SendLinkGoogleAsync(AppUser user, string googleEmail, string linkToken, CancellationToken cancellationToken)
+    {
+        var link = urls.Build("/link-google", new Dictionary<string, string?> { ["token"] = linkToken });
+
+        var spanish = await IsSpanishAsync(user);
+        await TrySendAsync(Compose(
+            user,
+            spanish,
+            spanish ? "Confirma que quieres vincular Google a Parenthesis" : "Confirm linking Google to Parenthesis",
+            spanish ? "Alguien quiere iniciar sesión en tu cuenta con Google" : "Someone wants to sign in to your account with Google",
+            [
+                spanish
+                    ? $"Alguien inició sesión con la cuenta de Google {googleEmail} y pidió vincularla a tu cuenta de Parenthesis."
+                    : $"Someone signed in with the Google account {googleEmail} and asked to link it to your Parenthesis account.",
+                spanish
+                    ? "Si fuiste tú, abre el enlace y elige «Vincular Google». Después podrás iniciar sesión con Google o con tu contraseña. El enlace vence en 24 horas."
+                    : "If it was you, open the link and choose \"Link Google\". You can then sign in with Google or your password. The link expires in 24 hours.",
+            ],
+            new EmailAction(spanish ? "Revisar y vincular Google" : "Review and link Google", link),
+            spanish ? "Si no fuiste tú, no abras el enlace. Tu cuenta no cambiará." : "If it wasn't you, don't open the link. Your account won't change."), cancellationToken);
+    }
+
     private async Task<bool> IsSpanishAsync(AppUser user) =>
         await UserLanguage.GetAsync(users, user) == UserLanguage.Spanish;
 
