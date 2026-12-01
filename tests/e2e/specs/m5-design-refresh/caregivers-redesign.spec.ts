@@ -50,7 +50,7 @@ for (const theme of ['light', 'dark'] as const) {
     // A failed save keeps the draft and offers Retry, which saves it.
     await page.route(caregivers, (route) => route.request().method() === 'POST' ? route.fulfill({ status: 500 }) : route.fallback());
     await activate(sheet.getByRole('button', { name: 'Save' }), info);
-    await expect(sheet.getByRole('alert')).toHaveText('The caregiver update couldn’t be saved.');
+    await expect(sheet.getByRole('alert')).toHaveText('Could not save. Your edits are preserved.');
     await expect(sheet.getByRole('textbox', { name: 'Role' })).toHaveValue('Family friend');
     await evidence(page, info, `caregivers-save-failure-${theme}`);
     await page.unroute(caregivers);

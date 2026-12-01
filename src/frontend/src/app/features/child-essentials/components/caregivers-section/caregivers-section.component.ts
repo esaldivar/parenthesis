@@ -7,13 +7,14 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { OnScreen, sectionUpdates } from '../../essentials-updates';
 import { Icon } from '../../../../shared/components/icon/icon';
+import { LoadingPlaceholders } from '../../../../shared/components/loading-placeholders/loading-placeholders';
 import { dashedPhone } from '../../phone-display';
 import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../../../core/api/api';
 
 @Component({
   selector: 'app-caregivers-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, AppCurrencyPipe, ReactiveFormsModule, OnScreen, Icon],
+  imports: [TranslatePipe, AppCurrencyPipe, ReactiveFormsModule, OnScreen, Icon, LoadingPlaceholders],
   styleUrl: './caregivers-section.component.css',
   template: `
     <!-- The approved artworks behind the content (#664): the full landscape on desktop, the mirrored portrait on phones. -->
@@ -24,7 +25,14 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
       @if (error() && !sheetOpen()) { <p role="alert" class="message">{{ error() }}</p> }
       <p role="status" class="message">{{ notice() }}</p>
       @if (list(); as current) {
-        @if (!current.caregivers.length) { <p class="empty">{{ 'feature.no.shared.caregivers.yet' | tr }}</p> }
+        @if (!current.caregivers.length) {
+          <!-- Empty list (frame 635:3423): on the light state surface, with what to do and Add caregiver. -->
+          <div class="state-surface">
+            <p>{{ 'essentials.caregiver.emptyTitle' | tr }}</p>
+            <p>{{ 'essentials.caregiver.emptyHelp' | tr }}</p>
+            <button type="button" class="action primary add" [disabled]="busy()" (click)="edit(null)">{{ 'feature.add.caregiver' | tr }}</button>
+          </div>
+        }
         @for (caregiver of current.caregivers; track caregiver.id) {
           <article class="card" [class.row--updated]="marks.updated(caregiver.id)" (appOnScreen)="marks.rowOnScreen(caregiver.id)">
             <h4 class="heading">
@@ -76,11 +84,17 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
             }
           </article>
         }
-        <button #addButton type="button" class="action primary add" [disabled]="busy() || current.caregivers.length >= 30" (click)="edit(null)">{{ 'feature.add.caregiver' | tr }}</button>
+        @if (current.caregivers.length) {
+          <button #addButton type="button" class="action primary add" [disabled]="busy() || current.caregivers.length >= 30" (click)="edit(null)">{{ 'feature.add.caregiver' | tr }}</button>
+        }
       } @else if (error()) {
         <button type="button" class="action primary add" (click)="load()">{{ 'feature.retry' | tr }}</button>
       } @else {
-        <p role="status" class="empty">{{ 'feature.loading.caregivers' | tr }}</p>
+        <!-- Loading (frame 635:3500): on the light state surface, over four placeholder bars. -->
+        <div class="state-surface">
+          <p role="status">{{ 'essentials.caregiver.loading' | tr }}</p>
+          <app-loading-placeholders class="sheet-bars" [heights]="[44, 44, 44, 44]" />
+        </div>
       }
     </section>
 
@@ -359,7 +373,8 @@ export class CaregiversSection {
       } else {
         const errors = error instanceof HttpErrorResponse && error.status === 400
           ? error.error?.errors as Record<string, string[]> | undefined : undefined;
-        this.error.set(errors ? 'essentials.copy.validation' : 'essentials.caregiver.error');
+        // A failed add or edit keeps the sheet's values (frame 635:3246); other changes have nothing to keep.
+        this.error.set(errors ? 'essentials.copy.validation' : this.editing() ? 'essentials.caregiver.saveFailed' : 'essentials.caregiver.error');
         this.failed.set(!errors);
       }
       return false;

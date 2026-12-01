@@ -1083,7 +1083,7 @@ export const featureTranslations = {
   "feature.your.share": ["Your share (", "Tu aporte ("],
   "feedback.allergies.food.couldn.t.be.loaded": ["Allergies & Food couldn’t be loaded.", "No se pudo cargar la información de alergias y alimentación."],
   "feedback.clothing.and.shoes.couldn.t.be.loaded": ["Clothing and shoes couldn’t be loaded.", "No se pudo cargar la información de ropa y calzado."],
-  "feedback.emergency.contacts.couldn.t.be.loaded": ["Emergency contacts couldn’t be loaded.", "No se pudieron cargar los contactos de emergencia."],
+  "feedback.emergency.contacts.couldn.t.be.loaded": ["Emergency contacts couldn’t be loaded. Try again.", "No se pudieron cargar los contactos de emergencia. Inténtalo de nuevo."],
   "feedback.former.parent": ["Former parent", "Padre o madre anterior"],
   "feedback.great.teamwork.this.task.is.done": ["Great teamwork! This task is done.", "¡Buen trabajo en equipo! Esta tarea está completada."],
   "feedback.medical.providers.couldn.t.be.loaded": ["Medical providers couldn’t be loaded.", "No se pudieron cargar los profesionales de salud."],

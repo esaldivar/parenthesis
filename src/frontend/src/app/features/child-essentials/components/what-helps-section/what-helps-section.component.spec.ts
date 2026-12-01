@@ -8,6 +8,19 @@ describe('What Helps', () => {
   const url = '/api/families/family-1/children/child-1/essentials/what-helps';
   const empty: WhatHelpsValues = { comfortItems: null, calmingStrategies: null };
 
+  it('shows the loading text over two 44px placeholder bars while What Helps loads (#667, frame 882:3725)', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(WhatHelpsSection);
+    fixture.componentRef.setInput('familyId', 'family-1');
+    fixture.componentRef.setInput('childId', 'child-1');
+    fixture.detectChanges();
+    const state = (fixture.nativeElement as HTMLElement).querySelector('.state')!;
+    expect(state.querySelector('[role=status]')!.textContent).toContain('Loading What Helps');
+    const bars = [...state.querySelectorAll<HTMLElement>('app-loading-placeholders .bar')];
+    expect(bars.map((bar) => bar.style.blockSize)).toEqual(['44px', '44px']);
+    TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url }).flush({ revision: 0, values: empty });
+  });
+
   it('keeps the draft after a conflicting save and retries against the reviewed revision', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const fixture = TestBed.createComponent(WhatHelpsSection);
