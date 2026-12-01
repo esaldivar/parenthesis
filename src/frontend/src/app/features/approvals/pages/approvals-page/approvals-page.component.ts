@@ -24,6 +24,9 @@ import { Api, ChangeRequest, ChangeRequestType, Child, FamilyMember } from '../.
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { Toasts } from '../../../../shared/components/toast/toasts';
+import { MaybeForm, MaybeSubmission } from '../../../calendar/components/maybe-form/maybe-form.component';
+import { dateTimeLabel } from '../../../../core/dates/dates';
+import { toFamilyLocal } from '../../../calendar/time';
 
 /** The request types the inbox shows: children, PINs and the calendar (the handoff keeps approvals in this inbox). */
 const SHOWN: readonly string[] = [
@@ -46,7 +49,7 @@ const COMMENT_MAX = 500;
 @Component({
   selector: 'app-approvals-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, AppDatePipe, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [TranslatePipe, AppDatePipe, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MaybeForm],
   template: `
     <h1>{{ 'feature.approvals' | tr }}</h1>
     <p class="intro">{{ 'feature.some.changes.need.both.parents.to.agree' | tr }}</p>
@@ -67,6 +70,9 @@ const COMMENT_MAX = 500;
                 <div class="request__head">
                   <p class="request__summary">{{ summaryOf(request) }}</p>
                   <span class="chip chip--pending">{{ request.canDecide ? ('feature.waiting.for.you' | tr) : ('feature.waiting.for.your.co.parent' | tr) }}</span>
+                  @if (request.maybe; as maybe) {
+                    <span class="chip chip--maybe">{{ 'maybe.chip' | tr: { date: deadlineLabel(maybe.deadline) } }}</span>
+                  }
                 </div>
                 <p class="muted">
                   {{ 'feature.proposed.by' | tr }} {{ proposer(request) }} {{ 'feature.on' | tr }} {{ request.createdAt | appDate: 'mediumDate' }} ·
@@ -77,8 +83,21 @@ const COMMENT_MAX = 500;
                   <p class="comment"><span class="visually-hidden">{{ 'feature.reason.from' | tr }}</span> {{ request.proposedByYou ? ('feature.you.08b041' | tr) : nameOf(request.proposerMembershipId) }}: “{{ request.reason }}”</p>
                 }
 
+                @if (request.maybe; as maybe) {
+                  <p class="comment"><span class="visually-hidden">{{ 'maybe.reasonTerm' | tr }}:</span> {{ nameOf(maybe.membershipId) }}: “{{ maybe.reason }}”</p>
+                }
+
                 @if (request.canDecide) {
-                  @if (declining() === request.id) {
+                  @if (answeringMaybe() === request.id && request.maybeDeadlineLimit) {
+                    <app-maybe-form
+                      [idPrefix]="'maybe-' + request.id"
+                      [limit]="request.maybeDeadlineLimit"
+                      [timeZone]="timeZone()"
+                      [busy]="busy()"
+                      (submitted)="maybe(request, $event)"
+                      (cancelled)="cancelMaybe(request)"
+                    />
+                  } @else if (declining() === request.id) {
                     <div class="panel">
                       <mat-form-field appearance="outline" subscriptSizing="dynamic">
                         <mat-label>{{ 'feature.tell.your.co.parent.why.optional' | tr }}</mat-label>
@@ -100,6 +119,11 @@ const COMMENT_MAX = 500;
                       <button mat-stroked-button type="button" [attr.data-decline]="request.id" (click)="startDecline(request)">
                         {{ 'feature.decline.a2d285' | tr }}
                       </button>
+                      @if (request.canMaybe) {
+                        <button mat-stroked-button type="button" [attr.data-maybe]="request.id" (click)="startMaybe(request)">
+                          {{ 'maybe.answer' | tr }}
+                        </button>
+                      }
                     </div>
                   }
                 } @else if (request.proposedByYou) {
@@ -136,6 +160,9 @@ const COMMENT_MAX = 500;
                 </p>
                 @if (request.reason) {
                   <p class="comment"><span class="visually-hidden">{{ 'feature.reason.from' | tr }}</span> {{ request.proposedByYou ? ('feature.you.08b041' | tr) : nameOf(request.proposerMembershipId) }}: “{{ request.reason }}”</p>
+                }
+                @if (request.maybe; as maybe) {
+                  <p class="comment"><span class="visually-hidden">{{ 'maybe.reasonTerm' | tr }}:</span> {{ nameOf(maybe.membershipId) }}: “{{ maybe.reason }}”</p>
                 }
                 @for (decision of request.decisions; track decision.decidedAt) {
                   @if (decision.comment) {
@@ -206,8 +233,18 @@ const COMMENT_MAX = 500;
     .chip[data-status='Approved'] {
       background: var(--color-status-confirmed-bg);
     }
-    .chip[data-status='Rejected'] {
+    .chip[data-status='Rejected'],
+    .chip[data-status='Expired'] {
       background: var(--color-status-rejected-bg);
+    }
+    /* Expired reads differently from Declined in words and border style, not colour alone (#757). */
+    .chip[data-status='Expired'] {
+      border-style: dotted;
+    }
+    /* A Maybe (#757): still waiting, never a confirmation. */
+    .chip--maybe {
+      border-style: dotted;
+      background: var(--color-status-pending-bg);
     }
     .actions {
       display: flex;
@@ -217,9 +254,14 @@ const COMMENT_MAX = 500;
     button {
       min-height: var(--target-min);
     }
+    /* The decline reason sits in a soft inline panel (Figma Request #1, #697). */
     .panel {
       display: grid;
-      gap: var(--space-2);
+      gap: var(--space-3);
+      padding: var(--space-4);
+      background: var(--color-surface-soft);
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
     }
     mat-form-field {
       width: 100%;
@@ -260,6 +302,9 @@ export class ApprovalsPage implements OnInit {
   private readonly members = signal<readonly FamilyMember[]>([]);
   private readonly children = signal<readonly Child[]>([]);
   protected readonly declining = signal<string | null>(null);
+  /** The request whose Maybe form is open (#757). */
+  protected readonly answeringMaybe = signal<string | null>(null);
+  protected readonly timeZone = signal('UTC');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   private readonly toasts = inject(Toasts);
@@ -324,6 +369,8 @@ export class ApprovalsPage implements OnInit {
         return translate('approvals.status.declined', this.copyLocale.locale());
       case 'Withdrawn':
         return translate('approvals.status.withdrawn', this.copyLocale.locale());
+      case 'Expired':
+        return translate('maybe.requestExpired', this.copyLocale.locale());
       default:
         return translate('approvals.status.waiting', this.copyLocale.locale());
     }
@@ -331,7 +378,33 @@ export class ApprovalsPage implements OnInit {
 
   protected startDecline(request: ChangeRequest): void {
     this.comment.reset();
+    this.answeringMaybe.set(null);
     this.declining.set(request.id);
+  }
+
+  /** "Sat, Nov 21, 5:00 PM", in the family's time zone. */
+  protected deadlineLabel(deadline: string): string {
+    const locale = this.copyLocale.locale();
+    return dateTimeLabel(toFamilyLocal(deadline, this.timeZone()), locale === 'en' ? 'en-US' : locale);
+  }
+
+  protected startMaybe(request: ChangeRequest): void {
+    this.declining.set(null);
+    this.answeringMaybe.set(request.id);
+    this.focusAfterRender(`#maybe-${request.id}-reason`);
+  }
+
+  protected cancelMaybe(request: ChangeRequest): void {
+    this.answeringMaybe.set(null);
+    this.focusAfterRender(`[data-maybe="${request.id}"]`);
+  }
+
+  protected maybe(request: ChangeRequest, answer: MaybeSubmission): Promise<void> {
+    return this.run(
+      (familyId) => this.api.maybe(familyId, request.id, answer.reason, answer.deadline),
+      translate('maybe.sentRequest', this.copyLocale.locale(), { summary: this.summaryOf(request), date: this.deadlineLabel(answer.deadline) }),
+      `[data-maybe="${request.id}"]`,
+    );
   }
 
   /** Closing the form removes the focused Cancel button: return focus to the Decline button that opened it. */
@@ -369,6 +442,7 @@ export class ApprovalsPage implements OnInit {
     try {
       await action(familyId);
       this.declining.set(null);
+      this.answeringMaybe.set(null);
       this.toasts.show(done);
       await this.reload();
     } catch (error) {
@@ -408,6 +482,7 @@ export class ApprovalsPage implements OnInit {
         this.api.children(familyId),
       ]);
       this.members.set(family.members);
+      this.timeZone.set(family.timeZone);
       this.children.set(children);
       this.pending.set(pending.filter((r) => SHOWN.includes(r.type)));
       this.history.set(history.filter((r) => SHOWN.includes(r.type)));

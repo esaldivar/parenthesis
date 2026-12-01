@@ -98,6 +98,16 @@ export class AuthStore {
     await this.refreshDeviceAfterSignIn();
   }
 
+  /**
+   * The server has just signed a parent in some other way (Google, #642): pick up the new session cookie's antiforgery
+   * token, the parent and this device, as a password sign-in does.
+   */
+  async adoptSignIn(): Promise<void> {
+    await this.api.antiforgery();
+    await this.loadSession();
+    await this.refreshDeviceAfterSignIn();
+  }
+
   /** A child signs in with their PIN on this registered device. Throws the HTTP error (401 tries left, 423 paused/locked). */
   async childSignIn(childId: string, pin: string): Promise<void> {
     await this.api.childSignIn(childId, pin);

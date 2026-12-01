@@ -1,6 +1,5 @@
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
-import { EventDecoration } from '../event-decoration/event-decoration.component';
 import { CalendarPalette, PanelTint } from '../../calendar-palette';
 import { A11yModule } from '@angular/cdk/a11y';
 import {
@@ -26,6 +25,7 @@ import { Api, CalendarEvent, ChangeRequest, EditScope, FamilyMember } from '../.
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { EventPhotosSection } from '../../../memories/components/event-photos/event-photos.component';
+import { MaybeForm, MaybeSubmission } from '../maybe-form/maybe-form.component';
 import { dateTimeLabel, dayLong, timeLabel } from '../../../../core/dates/dates';
 import { CalendarItem } from '../../calendar-items';
 import { canManageEvent } from '../../event-permissions';
@@ -49,7 +49,7 @@ export const COMMENT_MAX = 500;
 @Component({
   selector: 'app-event-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, EventDecoration, CalendarPalette, PanelTint, A11yModule, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, RouterLink, Icon, EventPhotosSection],
+  imports: [TranslatePipe, CalendarPalette, PanelTint, A11yModule, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, RouterLink, Icon, EventPhotosSection, MaybeForm],
   host: { '(keydown.escape)': 'closed.emit()' },
   templateUrl: './event-details.component.html',
   styleUrl: './event-details.component.scss',
@@ -88,6 +88,8 @@ export class EventDetails {
    */
   protected readonly requestState = signal<'loading' | 'found' | 'gone' | 'unknown'>('loading');
   protected readonly declining = signal(false);
+  /** The Maybe form is open (#757). */
+  protected readonly answeringMaybe = signal(false);
   protected readonly commentMax = COMMENT_MAX;
   protected readonly comment = new FormControl('', { nonNullable: true, validators: Validators.maxLength(COMMENT_MAX) });
   protected readonly busy = signal(false);
@@ -125,6 +127,30 @@ export class EventDetails {
     this.request()?.canDecide ? translate('calendar.event.yourAnswer', this.locale.locale()) : translate('calendar.event.parentAnswer', this.locale.locale(), { name: this.coParent() ?? translate('common.coParent', this.locale.locale()) }),
   );
 
+  /**
+   * The Maybe answer on this request (#757), in words: who answered, and when the answer is due. From the request when
+   * it's loaded, otherwise from the calendar item, which both parents' calendars carry.
+   */
+  protected readonly maybeInfo = computed(() => {
+    const request = this.request();
+    const zone = this.timeZone();
+    const deadline = request?.maybe ? toFamilyLocal(request.maybe.deadline, zone) : this.item().maybe?.deadline;
+    const reason = request?.maybe?.reason ?? this.item().maybe?.reason;
+    if (!deadline || !reason) {
+      return null;
+    }
+    const date = dateTimeLabel(deadline, this.intl());
+    const byYou = request?.maybe ? request.maybe.membershipId === this.members().find((m) => m.isYou)?.membershipId : !this.item().isMine;
+    const name = this.coParent() ?? translate('common.coParent', this.locale.locale());
+    return {
+      reason,
+      date,
+      explain: byYou
+        ? translate('maybe.byYou', this.locale.locale(), { date })
+        : translate('maybe.byOther', this.locale.locale(), { name, date }),
+    };
+  });
+
   constructor() {
     effect(() => {
       const item = this.item();
@@ -135,10 +161,12 @@ export class EventDetails {
         this.declineInfo.set(null);
         this.withdrawing.set(false);
         this.declining.set(false);
+        this.answeringMaybe.set(false);
         this.comment.reset();
-        if (item.status === 'declined') {
+        // Expired after a Maybe (#757): no one decided it, and nothing waits, so there's nothing to look up.
+        if (item.status === 'declined' && !item.expired) {
           void this.loadDecline(familyId, item.id);
-        } else if (item.status !== 'confirmed') {
+        } else if (item.status !== 'confirmed' && item.status !== 'declined') {
           void this.loadRequest(familyId, item.id);
         }
       });
@@ -310,6 +338,30 @@ export class EventDetails {
     this.focus('#event-decline');
   }
 
+  protected startMaybe(): void {
+    this.error.set(null);
+    this.answeringMaybe.set(true);
+    this.focus('#event-maybe-reason');
+  }
+
+  protected keepWaitingMaybe(): void {
+    this.answeringMaybe.set(false);
+    this.focus('#event-maybe');
+  }
+
+  /** Answers Maybe with its reason and deadline (#757); the calendar refreshes and says what happened. */
+  protected maybe(answer: MaybeSubmission): Promise<void> {
+    const title = this.item().title;
+    return this.decide(
+      (familyId, id) => this.api.maybe(familyId, id, answer.reason, answer.deadline),
+      () =>
+        translate('maybe.sent', this.locale.locale(), {
+          title,
+          date: dateTimeLabel(toFamilyLocal(answer.deadline, this.timeZone()), this.intl()),
+        }),
+    );
+  }
+
   private focus(selector: string): void {
     afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
   }
@@ -367,6 +419,7 @@ export class EventDetails {
       // Answered elsewhere meanwhile, for example: say so, and check where it stands now.
       this.error.set(generalMessage(toProblem(error)));
       this.declining.set(false);
+      this.answeringMaybe.set(false);
       await this.loadRequest(this.familyId(), this.item().id);
     } finally {
       this.busy.set(false);
