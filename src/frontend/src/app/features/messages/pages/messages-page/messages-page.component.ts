@@ -2,7 +2,7 @@ import { TranslatePipe } from '../../../../core/i18n/translations';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ChatStore } from '../../../../core/chat/chat.store';
-import { Icon } from '../../../../shared/icon/icon';
+import { Icon } from '../../../../shared/components/icon/icon';
 import { ChatConversation } from '../../components/chat-conversation/chat-conversation.component';
 import { ChatTranscripts } from '../../components/chat-transcripts/chat-transcripts.component';
 
@@ -23,7 +23,7 @@ export { MESSAGE_MAX_LENGTH } from '../../components/chat-conversation/chat-conv
     <aside class="transcripts" aria-label="{{ 'feature.transcripts' | tr }}">
       <app-chat-transcripts [level]="2" />
     </aside>
-    <app-chat-conversation class="conversation" [level]="1">
+    <app-chat-conversation class="conversation leaves" [level]="1">
       <a chatLead class="round" routerLink="/" aria-label="{{ 'feature.back.to.home' | tr }}"><app-icon name="chevron-left" [size]="26" /></a>
       <a chatActions class="round transcripts-link" routerLink="/messages/transcripts" aria-label="{{ 'feature.transcripts' | tr }}">
         <app-icon name="note" [size]="24" />

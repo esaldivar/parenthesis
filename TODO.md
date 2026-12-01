@@ -9,6 +9,27 @@ something is a to-do, or work is left incomplete or deferred, it's added here, i
 that points back here.
 
 ## Big projects
+
+- [ ] **Lighthouse audits (#109).** Configure the dedicated synthetic Development parent, run Calendar and the
+  isolated release candidate on GitHub Actions, confirm Discord delivery with a synthetic report, and collect
+  a comparable Ubuntu baseline before proposing score or metric budgets. Track mobile initial JavaScript in #763.
+
+- [ ] **Maybe with a decision deadline (#757).** Owner decisions needed: the milestone; whether Maybe applies to
+  proposed parenting time and swaps (implemented) or only to family events and holidays; one Maybe per request
+  (implemented) or allow changing the deadline; whether reminders and expiry notices should also be emailed (in-app
+  only now). On Development, check the Maybe form, tentative and expired states at 320px and 390px and on desktop in
+  both themes, with keyboard and a screen reader. The 24-hour reminder and expiry run on the server every 5 minutes.
+- [ ] **Mobile Month agenda visibility (#736).** As the Month opens on a phone, a compact agenda pinned above the bottom
+  navigation shows the chosen day and its first events; past the grid it's the agenda as before, and the grid and
+  agenda fit the screen together (owner request, November 30, 2026). On Development, verify this at 320px and 390px in both themes: date taps once scrolled, the selected-day
+  heading above the bottom navigation, and keyboard access to the last row and agenda actions.
+- [ ] **Release 0.5.0 follow-up (#741).** Verify the combined release head clears Sonar's new-code gate after the corrective PR lands. On Development, verify both feedback entry points, email delivery and focus, and retest the desktop diary full-entry reader with keyboard and NVDA.
+
+- [ ] **Calendar item detail refinements (#730).** Review the Confirmed stamp, photo states, and required-checklist clipboard playback at phone and desktop sizes in both themes after the change reaches Development. Verify reduced motion, keyboard focus, and screen-reader announcements in the browser.
+
+- [ ] **Approved parent Diary redesign (#712).** Implementation includes newest-first desktop spreads, brass page controls, reduced-motion-aware page turns, alternating mobile sheets and a return-to-newest arrow. After deployment, review the approved Figma layouts in both themes with keyboard and a real screen reader. Live shared-entry API integration remains outside this presentation change; sample entries stay opt-in and development-only. Photos is tracked by #710 and Artwork by #714.
+- [ ] **Stationary desktop sidebar and leaf footer (#676).** Restore the full-height sidebar and visible leaf/tagline,
+  with only the main desktop pane scrolling. Verify owner acceptance after the fix reaches the development site.
 - [ ] **Backend module layout (#570).** Move map and conventions in
   [ADR-0010](docs/adr/0010-backend-module-layout.md).
   - [x] Approvals DbContext pilot (#572).
@@ -20,8 +41,13 @@ that points back here.
     (`chore/570-shared-records`, November 12, 2026). Its migrations stay in `Migrations/` until the migrations step.
   - [x] Messaging `Realtime/` and `Transcripts/`; Families PDF renderers; Calendar's `CalendarToday`
     (`chore/570-module-folders`, November 12, 2026).
-  - [ ] Migrations into `Infrastructure/Persistence/` only after an existing-database upgrade check on
-    disposable PostgreSQL; full integration suite and Compose start after each slice (CI).
+  - [x] Migrations into `Infrastructure/Persistence/Migrations/` for all seven modules, after an existing-database
+    upgrade check on disposable PostgreSQL 17.11: 0 pending migrations in all nine schemas, identical history and
+    schema, and a fresh database with the same schema (`chore/570-migrations`, November 13, 2026).
+  - [ ] Close #570 after the migrations slice merges and the release Compose start and integration suite pass in CI.
+  - [ ] Test portability: `SharedRecordReportTests.Transaction_export_requires_a_valid_range_and_an_authorized_parent`
+    fails on Windows (`TimeZoneNotFoundException` for `America/Chicago`); it passes on Linux CI. Use the app's own
+    time-zone lookup in the test (found running the suite locally on November 13, 2026).
 - [ ] **Angular source layout (#567).** Review the Dashboard pilot and [source move map](docs/adr/0009-frontend-source-layout.md).
   Continue in feature slices, starting with the shared date and Calendar boundaries. Move app-wide layout, core
   and shared code, and separate the global Sass layers. Verify lazy routes, assets and release Playwright coverage
@@ -35,9 +61,11 @@ that points back here.
     November 12, 2026).
   - [x] Calendar: pages and components moved (`chore/567-calendar`, November 12, 2026).
   - [x] Fourteen more features moved, one commit each (`chore/567-features`, November 12, 2026).
-  - [ ] Child Essentials and Privacy, after #587 merges.
-  - [ ] Then `shared/` into `components`, `directives` and `pipes`, and `core` services
-    by responsibility. Each in its own PR.
+  - [x] Child Essentials and Privacy (`chore/567-child-essentials-privacy`, November 13, 2026).
+  - [x] `shared/` into `components/` and `directives/`; no pipes live in `shared/` (`chore/567-shared-groups`,
+    November 13, 2026).
+  - [x] `core` by responsibility: routing services in `core/routing/`, and the storage inventory spec moved to Privacy
+    (`chore/567-core-routing`, November 13, 2026).
   - [ ] Release Playwright run and a Development smoke test (sign-in, parent and kid shells, Home, Calendar,
     Settings, Messages dock) after each slice deploys.
 - [ ] **English and Spanish localization (#534).** Review remaining runtime copy, including API validation and
@@ -48,7 +76,48 @@ that points back here.
 - [ ] **From Your Kids (#531).** Verify the integrated release candidate in both themes and with a real screen reader.
   The owner approved the rendered artwork and photos preview on November 8, 2026. Connect parent-authorized
   content and actions once the M5 service is available.
+- [ ] **From Your Kids Photos redesign (#710, M5).** Corkboard, newest-first gallery and photo detail from the
+  approved Figma Photos frames (desktop/mobile, light/dark).
+  - [ ] Owner check on Development: the empty board in a production build; the populated board, hover and keyboard
+    glow, gallery and detail with **Development preview with sample content** in a local development build, both
+    themes, phone and desktop, English and Spanish.
+  - [ ] Save hearts and the single parent comment through the From Your Kids API (`KidsContentReader.heart` and
+    `.comment`) once it exists. Until then they only change the development sample, and the page says nothing was
+    sent. Real photos, `heartPending`, `commentState` and failure states are already wired in `KidsPhotos`.
+  - [x] Diary (#712) and Artwork (#714) design handoffs.
+- [ ] **From Your Kids Artwork redesign (#714, M5).** The new sage fridge (also when empty) with up to three newest
+  drawings on magnets and a "View all artwork" Post-it, then the newest-first gallery on cream mats and the artwork
+  detail, from the approved Figma Artwork frames (desktop/mobile, light/dark). It shares `KidsPhotos` with Photos.
+  - [ ] Owner check on Development: the empty fridge in a production build; the fridge with drawings, hover and
+    keyboard glow, gallery and detail with **Development preview with sample content** in a local development
+    build, both themes, phone and desktop, English and Spanish.
+  - [ ] Save Artwork hearts and the single parent comment through the From Your Kids API once it exists (same as
+    Photos above). Until then they only change the development sample, and the page says nothing was sent.
+  - [ ] Bookmark (keep past 60 days), download and Google Photos export from the M4 handoff aren't in the approved
+    design; decide whether Artwork needs them before the API lands.
+- [ ] **Shared Records redesign (#721, M5).** Overview cards (a "needs your response" summary, dashed amber proposals
+  that say nothing is owed, progress against the target) and a ledger-style record page, with the paper-and-ribbon
+  art as a faint background. Every action, the PDF report and the attention dot are unchanged.
+  - [ ] Owner check on Development: overview, an agreed fund, a proposal from the co-parent, a Child Support record
+    and the empty state, on phone and desktop, in both themes and in English and Spanish.
+- [ ] **Desktop shell fills the laptop window (#727, M5).** Owner check on Development: on a laptop window in both
+  themes, Home, Records and Calendar keep the sidebar and content to the window's bottom with no empty strip.
+- [x] **Short desktop window with Messages open (#727 follow-up).** At 1024×600 the open Messages panel covers all but
+  about 28px of the content height, so a far-right late event in the Calendar week is reachable only through a 24px
+  strip above the panel. Done in #729: while Messages is open the calendar gives up the panel's width, so nothing sits
+  under it (Week shows the day agenda when that leaves too little room for seven columns).
+- [ ] **Quiet Planner calendar (#729, M5).** Month, Week and List redesign with the desktop children-playing artwork,
+  the pinned Week and List key, same-time groups, the phone day strip and agenda, and date-grouped tinted List cards.
+  Owner check on Development: desktop and phone, light and dark, with Messages open and closed, at a short desktop
+  window, and with reduced motion. Review the Figma deviations listed in the PR.
+- [ ] **Messages background leaves (#724, M5).** Faint theme leaves behind the Messages conversation and the phone
+  Transcripts screen (the compact chat stays plain). Owner check on Development in both themes on phone and desktop.
 - [ ] Verify the Family Memories artwork and cards on Development at phone and desktop widths in both themes (#520).
+- [ ] **Family Memories timeline redesign (#717, M5).** Month headings on a thin rail, album-style covers, and a coral
+  time-left bar with "Open to save photos" in each memory's final week; an album-sheet empty state; the memory
+  detail header with the cover and time-left panel. The event photos section is unchanged.
+  - [ ] Owner check on Development: the empty state in both themes, then a memory with photos (phone and desktop,
+    English and Spanish). The final-week state needs photos added more than 21 days earlier, or the PR's screenshots.
 - [ ] Verify the Home greeting icons on the development site on phone and desktop in both themes (#523). Morning
   sunrise verified November 11, 2026; afternoon sun and evening moon still need a live check.
 - [x] Verify the desktop sidebar fits without an inner scrollbar on Development at laptop sizes, and all links remain reachable in short windows (#514). Verified November 11, 2026.
@@ -243,10 +312,14 @@ that points back here.
   one issue and passes the required tracking check. Rerun the writer to verify that it reuses the issue and link.
 - [ ] **MailKit 5 (held from Dependabot PR #602, November 12, 2026).** MailKit stays at 4.18.x: 5.0.0 changes
   `SmtpClient.SendAsync`, so `CoParent.Infrastructure/Email/EmailSender.cs` must be updated in its own change, then
-  confirmation and password-reset email checked against Mailpit.
+  confirmation and password-reset email checked against Mailpit. Dependabot ignores MailKit major updates until then
+  (`.github/dependabot.yml`; Dependabot reads it from `main`). Remove that rule with the upgrade.
 - [ ] **.NET 11 SDK image (Dependabot PR #599, closed November 12, 2026).** The owner deferred `dotnet/sdk` 11.0 for
   the API image build stage to a later release. With it, the API image and Playwright checks failed; upgrade the
-  SDK (and `global.json`, if needed) in its own change and get those checks passing first.
+  SDK (and `global.json`, if needed) in its own change and get those checks passing first. Until then Dependabot
+  ignores 11.x `Microsoft.AspNetCore.*`, `Microsoft.EntityFrameworkCore*`, `Microsoft.Extensions.*` and `System.*`
+  packages (`.github/dependabot.yml`); remove those rules with the upgrade. Dependabot PR #623 proposed
+  SignalR.Client 11.0.0 and was kept on 10.0.15.
 
 - [ ] **Daily Discord health summary (#114, October 28, 2026).** Workflow and regression tests prepared for monitor
   `804458679`, daily at 8 AM America/Chicago with automatic DST handling; existing outage alerts unchanged.
@@ -284,7 +357,7 @@ that points back here.
     mobile-dark/desktop-light reuse, parent lock, initial parent PIN form, notification-failure variants. The
     implemented screens follow the existing design system and are not claimed to match unapproved supplements.
   - [ ] Exact wordmark/lockup exports still unavailable: headers keep the approved icon plus the text wordmark
-    (`shared/brand/logo.ts`, `TODO(brand)`); emails keep the CID icon plus text wordmark.
+    (`shared/components/brand/logo.ts`, `TODO(brand)`); emails keep the CID icon plus text wordmark.
   - [ ] Email client testing (Gmail web/mobile, Outlook Windows/web, Apple Mail/iOS, both themes, images blocked) with
     real test sends; retry/outbox delivery (F-09) instead of log-and-continue.
   - [ ] Real screen reader, physical phones, 200% text/400% zoom, forced colors and reduced motion on the release
@@ -302,8 +375,94 @@ that points back here.
     card: approved by the owner October 30, 2026. The `design approved` label is the owner's to apply.
   - [ ] Mobile WebKit Playwright profiles in CI, physical iPhone (HEIC photo conversion by Safari) and Android
     photo pickers, real screen reader pass of the editor.
+- [ ] **Child Essentials School redesign (#655, M5, owner-approved Figma page 133:2).** School only; other categories
+  follow category by category.
+  - [ ] Owner review of the PR and its Figma comparison sheets, then a dev-site check in both themes and on a phone.
+  - [ ] Long values on 320px phones wrap right-aligned under the value column (Figma shows short values only); a
+    U.S. phone number can break after its hyphen. Ask the owner whether long values should stack under the label.
+  - [ ] The phone topbar wraps the bell and account menu onto a second line at 320px (existing shell, not School).
+- [ ] **Child Essentials Medical redesign and reference PDF (#659, M5, owner-approved Figma page 174:2).** Providers,
+  medication and the combined Medical reference PDF (branch `feat/659-medical-redesign`, November 17, 2026).
+  - [ ] Owner review of the PR, the Figma review notes and the PDF evidence, then a dev-site check in both themes, on a
+    phone, and of a downloaded PDF for one child, all children and current medications only, in English and Spanish.
+  - [ ] Confirm the deviations listed in the PR: Add provider drawn solid (the empty-state frames show it at 76%), the
+    PDF options kept behind "Download medication PDF" (the frames show the panel open), the PDF footer's generated
+    date, discontinued medications shown in the PDF only when there are any, and Noto Sans Bold for the PDF wordmark
+    (the frame's Segoe UI isn't embeddable).
+  - [ ] Medication records have no "Updated" cue: the frames show none. Ask the owner whether they should.
+- [ ] **VoiceOver: calendar save toast announced after focus settles (#650).** On the owner's Mac
+  (`docs/runbooks/voiceover-macos.md`), run `calendar-voiceover` and `dates-voiceover` several times. The transcripts
+  must never fall back to reading the toast with the VoiceOver cursor. Then make `toastHeardOrRead` a hard assertion.
+- [ ] **Weekly PR cap retired (#702, November 22, 2026).** The owner removed the 3-a-week release/* -> develop cap.
+  - [ ] Owner: remove **Weekly PR limit** from the required status checks in any ruleset (for example `develop`)
+    before this change reaches `main`. The check runs from `main`'s copy of the workflow (`pull_request_target`), so
+    once `main` no longer has it, a required check that never reports would block PRs. Until then the old check still
+    runs; the `owner-approved-pr` label still overrides it.
+  - [ ] Remove the dead cap code from `scripts/claude_queue_run.py` (`parse_usage`, `weekly_limit_applies`,
+    `weekly_usage`, `weekly_limit_reached`) and its tests, through a supervised runner change.
+- [x] **Playwright gate: cached browser system packages (#684).** Confirmed with a warm cache on #682's release gate
+  (November 18, 2026): the shards took 7–9 minutes instead of 20–35, and the warm-up job found both caches and
+  installed nothing. The cache is keyed on the Playwright version, so Ubuntu package updates are still downloaded until
+  the next Playwright update.
+- [ ] **Chat keeps the site awake (#700).** The chat connection now closes a minute after the page is hidden and
+  reconnects when it's shown, so the container app can scale to zero.
+  - [ ] Owner check after deploy: with no signed-in tab visible, Development's replica count drops to 0 within about
+    10 minutes, and the daily container app cost falls in Cost analysis.
+  - [ ] Optional: the Azure budget shutdown (Automation runbook `Stop-Parenthesis`, action group
+    `ag-parenthesis-budget-stop`, budget `parenthesis-shutdown`) set up in the portal on November 22 is not yet
+    recorded in `docs/runbooks/azure-environments.md`; add it and the script there.
+- [ ] **Accepted Sonar findings on develop (#706).** 11 code findings accepted without a reason are fixed in code.
+  - [ ] After this reaches `develop`, confirm Sonar shows them as fixed.
+  - [ ] Owner: add a reason in SonarQube Cloud for the `Web:S6845` `tabindex` finding in
+    `calendar-week.component.html`. It's the same labelled, scrollable region as the week calendar's, which has the
+    owner's October 19 WCAG 2.1.1 decision.
+- [ ] **Child Essentials section fixes (#679, #680, M5).** No outline around an open section; choosing another child
+  keeps the open section for that child.
+  - [ ] Owner check on the dev site, desktop and phone, both themes.
+- [ ] **Child Essentials warm landing page (#669, M5, owner-approved Figma 1321:2, 1321:56, 1321:110, 1321:168).**
+  Landing only; the cleaned category art is `art/child-essentials/tiles/`.
+  - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
+  - [ ] The frames set the card text in Segoe UI; the app uses the system font stack, which is Segoe UI on Windows and
+    the platform's own UI font elsewhere. Confirm, or choose an embedded font.
+- [ ] **Child Essentials Clothing & Shoes redesign (#660, M5, owner-approved Figma page 279:2).** Clothing & Shoes
+  only; "Fit notes" shows as "Clothing notes" and is still stored as `fitNotes`.
+  - [ ] Owner review of the PR and its Figma comparison sheets, then a dev-site check in both themes and on a phone.
+  - [x] The Clothing & Shoes tile reads "Sizes and clothing notes" (owner decision in #669; done in its PR).
+  - [ ] School keeps its own 76% panels and outlined Save (its approved frames). If School should match Clothing's
+    45% panels, translucent fields and filled Save, move it onto the new `--color-panel-translucent` and
+    `--color-field-translucent` tokens.
+- [ ] **Child Essentials Allergies & Food redesign and branded allergy PDF (#662, M5, owner-approved Figma page
+  331:2 and print frame 332:2).** Allergies & Food only; allergy notes only in the PDF.
+  - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone, and a
+    printed (grayscale) copy of the PDF.
+  - [ ] The frames draw "Download allergy PDF" in Segoe UI (the old website baseline); the app uses Inter like every
+    other control. Confirm with the owner.
+- [ ] **Child Essentials What Helps redesign (#667, M5, owner-approved Figma page 878:194).** What Helps only; the
+  cleaned bunny is `art/child-essentials/what-helps-cutout.webp` (the tile keeps `what-helps.webp`).
+  - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
+- [ ] **Child Essentials Shared Caregivers redesign (#664, M5, owner-approved Figma page 626:194).** Role, Notes and
+  the Children choice added (owner decision, November 18, 2026).
+  - [x] Address promotion #674 review findings: require a child selection before adding a caregiver and use
+    12px outlined management buttons (November 18, 2026). Local checks are recorded in the fix PR;
+    integrated browser and owner acceptance remain pending below.
+  - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
+  - [ ] Owner decision: the frames show "Archive caregiver … can be restored later", but caregivers are removed
+    permanently today. Decide whether to build a recoverable archive (with restore) or keep permanent removal.
+  - [ ] School pickup isn't in the approved sheet; it stays as a checkbox so saved values aren't lost. Confirm with the owner.
+- [ ] **Child Essentials Emergency Contacts redesign (#665, M5, owner-approved Figma page 715:194).**
+  - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
+  - [ ] "Add to all children" isn't in the approved form; it stays as a checkbox so the existing workflow isn't lost.
+    Confirm with the owner.
+- [ ] **Child Essentials Routines redesign (#666, M5, owner-approved Figma page 811:194).**
+  - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
+  - [ ] Dark-mode tab and subcard fills were matched from the dark frames' look, not read value by value; confirm.
+- [ ] **One shared photo per child for both parents (#653, owner decision November 16, 2026).** Either parent sets it;
+  the picker shows the child's own photo, else the shared one.
+  - [ ] Owner retest on the dev site: Dad, signed in on the shared device, sees the photo Mom chose for each child.
+  - [ ] Update the Figma Settings frame (12 · Parent · Settings): "Your children's photos", the shared-photo note and
+    "You and your co-parent see this photo." under each child, replacing "Only you see these…" copy.
   - [ ] Owner test on the dev site after the release reaches `develop`; #388 stays open until then.
-  - [ ] Move profile photos from PostgreSQL to private Azure Blob storage before the private beta (v1.0.0): change
+  - [ ] Move profile photos from PostgreSQL to private Azure Blob storage before the parent beta (v0.7.0, moved from v1.0.0 on November 13, 2026): change
     the photo endpoints' storage and copy existing photos once. Owner decision October 30, 2026: Postgres for now.
 - [ ] **Open an event's location in Google Maps (#113, owner-approved stretch, October 29, 2026).**
   - [x] Event details show **Open in Google Maps** under Where: a Google Maps directions link
@@ -466,7 +625,7 @@ that points back here.
     screen reader. Reproduce the owner's original missing-events report and record deployed commit, week,
     time zone, household setup and owner retest before acceptance; this fixes only the confirmed load-state gap.
 - [ ] Corrected horizontal logo SVGs from ChatGPT (`parenthesis-logo-horizontal.svg`, `-dark.svg`). The requirements
-  are in `src/frontend/src/app/shared/brand/logo.ts` (`TODO(brand)`).
+  are in `src/frontend/src/app/shared/components/brand/logo.ts` (`TODO(brand)`).
 - [ ] Commit the exact approved dashboard image as `docs/design/assets/approved-dashboard-2026-10-16.png`, or confirm
   that `3116E10A-….png` is it.
 - [ ] Choose the rounded brand typeface (open in `docs/design/BRANDING.md`).
@@ -488,6 +647,39 @@ that points back here.
   - [ ] Owner retest on development: phone and desktop in light mode, with the original "too bright, hard to see"
     complaint in mind. If light mode still feels too bright, the deferred option is dimming the ivory canvas and
     adding card hairlines (owner chose not to include it on October 30, 2026).
+
+## Roadmap M5–M8 (owner direction, November 13, 2026)
+See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, issues moved, epics #641 (M5), #643 and
+#644 (M6), #645 (M7), #648 (M8) created (`docs/roadmap-m5-m8`, November 13, 2026).
+- [x] Owner: the external parent beta is **v0.7.0 (M7)**, not v1.0.0 (November 13, 2026).
+- [ ] Owner: decide v1.0.0's scope and the name of milestone #5 (still titled "v1.0 — Private Beta").
+- [ ] Owner: close the finished milestones **M2 — Onboarding** and **M3 — Calendar** (no open issues), if wanted.
+- [ ] Owner: resolve the child-experience rule conflicts in #647 before M8 design approval.
+- [ ] Owner: add Gwenny's approved reference photo, with provenance, under `docs/design/companions/` before concept
+  art starts (#646).
+- [ ] Owner: decide whether Child Essentials needs an **insurance information** section (named in the M5 brief; it
+  doesn't exist today, so it would be a new feature with its own issue).
+- [ ] #697 (Request #1 sign-up and profile picker designs): Owner checks the picker, PIN, pairing, Settings
+  › Children/Devices and Approvals screens on the dev site in both themes; they need a signed-in family, so only
+  sign-in, sign-up and /pair were screenshotted locally.
+- [ ] Fix the Google Calendar runbook's scope tier: it says the Calendar scope is sensitive, but the console reading in
+  the Photos tracker says non-sensitive; re-check in the console first (#643).
+
+## Sign in with Google (#642)
+Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and security review
+([google-sign-in-review-642.md](docs/privacy/google-sign-in-review-642.md)) are in the #642 PR into `release/0.5.0`.
+- [ ] Owner: read and accept the security review before merge (tick it there and note it on #642).
+- [ ] Owner, Google Cloud: add `{App__PublicBaseUrl}/sign-in/google` to the OAuth client's redirect URIs for the
+  development site (and local), check the consent screen lists only `openid email profile` for sign-in, and add the
+  test accounts as test users (runbook, "Owner setup").
+- [ ] Owner, Azure: set `GoogleSignIn__ClientId` and the `GoogleSignIn__ClientSecret` secret reference on the
+  development Container App (runbook step 5). Until then the button stays hidden.
+- [ ] Verify with real synthetic Google test accounts on the development site: the checklist in the runbook's
+  "Verification still to do" (new account, linking by password and by email, Google-only unlink, mismatched
+  integration account refused and revoked, revoked access).
+- [ ] Production: the same Google Cloud and Azure settings with the production base URL, after the development checks.
+- [ ] Native sign-in with Google (system browser, never an embedded web view) stays with the native-app issues (M6
+  epic B), and Apple sign-in stays deferred, per #642.
 
 ## Calendar follow-ups
 
@@ -702,6 +894,25 @@ and checks: `docs/runbooks/application-insights-monitoring.md`.
   above. macOS/VoiceOver remains unavailable; evidence archival and repeated stability runs remain open.
 - See [prerequisite report](docs/runbooks/screen-reader-prerequisites.md) for actual versions, failed control evidence, controlled runner requirements, coverage map and residual mobile checks. No application transcript, CI runner or system permission change is claimed.
 
+### #443 — Desktop macOS VoiceOver with Guidepup
+- [x] VoiceOver project, nine journeys (smoke, navigation, forms, calendar save, event dialog, two date journeys,
+  reminder details, task progress), macOS candidate script and [runbook](docs/runbooks/voiceover-macos.md).
+- [x] Owner-Mac run at 523a9ab (macOS 13.7.8, Chrome 157, Guidepup 0.38.0 / Playwright 0.21.0): 9 of 9 passed,
+  verified by `verify-nvda-results.mjs … VoiceOver`. Per-test speech transcripts weren't kept for that run (the next
+  run cleared the results folder); keep them from the second run.
+- [x] Controlled negative: navigation expecting "zebra quokka" failed at the speech assertion with VoiceOver's actual
+  speech ("Settings … current page link …"); restored.
+- [x] Second full run at 7f13a43: 8 of 9 passed. Smoke failed once because Guidepup's log kept only VoiceOver's hint
+  after `nextHeading`; fixed in c499266 with the bounded heading search. Results kept on the owner's Mac
+  (`~/voiceover-evidence/run2-7f13a43`).
+- [ ] One more full 9 of 9 run on the final PR commit, if the owner wants a clean repeat (about 40 minutes).
+- [ ] App: VoiceOver on macOS 13 sometimes doesn't announce the "… is on the calendar" toast after an activity save
+  (focus moves to main and the week heading changes at the same moment). The VoiceOver test reads it with the cursor
+  when that happens, marked in its transcript. Announced directly in 2 of 3 Calendar runs; the reminder save's toast
+  needed the cursor read in run 2. Tracked in #650 (owner chose a separate issue, November 13, 2026); when fixed, make
+  `toastHeardOrRead` a hard assertion.
+- [ ] Optional later: a manual-only hosted macOS job, only with the owner's approval of its Actions-minute cost.
+
 ### #278/#279 — Coverage follow-up (October 26, 2026)
 - Verified historical release PR #315 browser run 40316038202: 179 passing executions on merge candidate `92be9b9e962751f6e6fa3c273d6cb62836eae46e`; original no-run blocker notes above are historical.
 - Added touch Edit/Swap invalid/corrected/cancel checks, Home/Calendar slot moving/clearing, Chicago spring/fall persisted edit boundaries and controlled overflow detection/restoration. Removed the remaining #259 viewport override.
@@ -825,10 +1036,13 @@ Items left from the November 11 and 12 test passes on Project #2 (details in eac
 - [ ] #544 Dependabot tracking: the `workflow_run` workflow only runs from `main`, so it can't work until v0.4.0
   reaches `main`. Then confirm on the next Dependabot batch that each PR gets exactly one tracking issue and a valid
   reference.
-- [ ] #497 Shared Records PDF: confirm the PDF's embedded image is header artwork, not a payment attachment; legal and
-  privacy review of the export wording.
+- [x] #497 Shared Records PDF: the only embedded image is the approved Parenthesis icon in the header; attachments are
+  never read (code check, November 13, 2026). The owner accepted #497 on November 13, 2026.
+- [ ] #497 Shared Records PDF: legal and privacy review of the export wording and provenance before the private beta
+  (deferred by the owner, November 13, 2026). Until then the PDF claims nothing beyond "a Parenthesis export of
+  parent-reported records".
 - [x] Owner design decisions: #548 chat transcript PDF layout and #566 Shared Records PDF layout approved (November 12, 2026).
-- [ ] Owner design decision: #477 shared funds design.
+- [x] Owner design decision: #477 shared funds design accepted (November 13, 2026).
 - [ ] Remove the synthetic "UX TEST 555/504/500/499" task, provider, caregiver and emergency contact from the
   Development family when they're no longer useful.
 
@@ -850,7 +1064,19 @@ Items left from the November 11 and 12 test passes on Project #2 (details in eac
 The November 12 test found English on Settings (profile photo hints, Google Photos export status), chat event cards
 (dates, "All day", "Declined") and Memories (dates, "You", deletion chips). `fix/534-remaining-spanish` translates those
 and the Memories photo helpers (deletion dates, upload refusals, file problems).
-- [ ] Retest #534 on Development in Spanish after this deploys, including the "Shared Caregivers" heading from #578.
+- [x] Retested on Development in Spanish (November 13, 2026): Settings, Calendar, Child Essentials, Shared records labels
+  and Memories passed; Approvals, Home's memory date and month-first dates failed.
+- [x] Approvals statuses and "Propuesto por ti", request summaries rebuilt in Spanish around the family's titles (Approvals
+  and Home), Home's memory date, and day-first dates for Spanish (`fix/534-approvals-dates`, November 13, 2026).
+- [x] Home's status chips ("Proposed", "Confirmed", "Rejected", "Change pending") follow the language; found while
+  testing #517 on November 13, 2026 (`fix/534-status-chip`).
+- [x] Retested in Spanish on Development after #629 (November 13, 2026): Approvals history (including a weekly
+  request), status chips, Home's memory date, chat message times and Shared records dates passed. Nothing was
+  pending, so Approvals' pending list and Home's pending reviews weren't seen with data.
+- [x] Home's greeting opens with "¡" in Spanish (`fix/534-spanish-greeting`, found in that retest).
+- [ ] Retest Approvals' pending list and Home's pending reviews in Spanish with a real pending request.
+- [ ] Request summaries are still stored in English: summaries cut short at 200 characters, and approval emails, stay
+  English. Storing structured request details would remove the English-only server text.
 - [x] Sweep the remaining hard-coded English built in code (`fix/534-english-sweep`): privacy notice storage list
   and contents, Google Photos export lines and progress, Memories download/final-week/export notes, calendar Month bar
   labels, date-rule and title validation, unavailable-time conflicts, proposed-change dates, approvals, Home
@@ -864,13 +1090,13 @@ and the Memories photo helpers (deletion dates, upload refusals, file problems).
 
 - [x] Backend (revisions, one-time confirmation, permanent delete, PDF), Medical screen section, Privacy Notice and
   inventory, breach runbook (branch `feat/127-medication-reference`, November 12, 2026).
-- [ ] CI: first run of `MedicationTests` and the child-session check in `ChildAccessTests` (Docker wasn't available
-  locally, so these integration tests haven't run yet).
+- [x] CI: first run of `MedicationTests` and the child-session check in `ChildAccessTests` (ran locally with Docker,
+  November 17, 2026, #659).
 - [ ] After deploy, test on Development with synthetic data and two parents: first-save confirmation, add, edit,
   discontinue, resume, delete permanently (history and the other parent's banner show no details), concurrent edits,
   PDF for one child, all children and current only, in English and Spanish, phone and desktop, both themes,
   keyboard, screen reader and reduced motion. A kid tablet must never show medication.
-- [ ] A Playwright spec for the Medical screen's medication flow.
+- [x] A Playwright spec for the Medical screen's medication flow (`m5-design-refresh/medical-redesign.spec.ts`, #659).
 - [ ] Lawyer review before production (see the Privacy audit item above).
 
 ## Shared Records submit indicator (#496)
@@ -883,10 +1109,37 @@ and the Memories photo helpers (deletion dates, upload refusals, file problems).
   Shared or the parent's own list; edit keeps history, conflicts, the household agreement rules and update notices
   (by routine id). Bedtime and Naps values stay in storage, out of the list (branch `feat/498-custom-routines`,
   November 12, 2026).
-- [ ] CI: first run of `RoutinesTests` and the updated routines tests in `ChildAccessTests` and
-  `EssentialsUpdatesTests`, including the `AddRoutineEntries` migration (Docker wasn't available locally).
-- [ ] After deploy, test on Development with synthetic data and two parents: a child with no routines and one with
-  earlier bedtime values (list empty, add form blank, no child selected), "Brushing teeth" for one child, a second
-  routine for both children in one save, edit, Shared versus My routines visibility, use in both homes, stop
-  sharing, update dots, in English and Spanish, phone and desktop, both themes, keyboard and screen reader.
+- [x] CI: `RoutinesTests`, the updated routines tests and the `AddRoutineEntries` migration passed (#606), and the
+  release deployed to Development (November 13, 2026).
+- [x] One-parent check on Development (November 13, 2026): earlier bedtime value hidden, blank add form with no child
+  selected, one routine for one child and one for both in one save, edit and history, My routines kept out of Shared,
+  phone width and both themes.
+- [x] Keyboard focus stays in place when the add and edit forms open and close (`fix/498-routine-focus`, November 13,
+  2026): the first field on open, the Add routine or Edit button on close.
+- [x] Second-parent check on Development, in Spanish (November 13, 2026): update notices and dots, editing Shared
+  with history, the other parent's routines read-only, use in both homes and stop sharing. It found focus falling to
+  the page after those two buttons, which also didn't say whose routines they act on.
+- [x] Use in both homes and stop sharing keep focus (on the button that replaces them, or the selected tab), announce
+  the change, and name whose routines they act on (`fix/498-household-focus`, November 13, 2026).
+- [ ] After both focus fixes deploy: retest focus on Development and do a screen reader pass.
+- [ ] An older history entry from before custom routines (a Bedtime/Naps edit) reads "No routines yet" both before
+  and after; decide whether history should skip entries with no visible change.
 - [ ] Removing a routine isn't in #498; decide whether parents need it before the private beta.
+
+## Figma design-system alignment (November 15, 2026)
+Proposal and owner decisions in the "Align design tokens with Figma" thread; tokens follow Figma file
+"Parenthesis - Design System" (pages 01 Typography, 02 Color Palette, 03 Themes).
+- [x] Bundle Inter and Nunito Sans, add `--type-*` tokens and `.text-*` classes, filled buttons to Figma
+  Button/Primary (56px, 12px corners, solid hover/pressed/disabled fills, text-colour focus ring 2px outside)
+  (`feat/figma-typography-tokens`, November 15, 2026).
+- [ ] Owner check on the development site: 56px filled buttons in tight spots (dialogs, calendar panels, chat),
+  both themes, 320px.
+- [ ] Hand ChatGPT the list of code-only tokens to add in Figma (`figma-variables-for-chatgpt.md` in the project
+  files), plus the two Button/Primary fixes (focus ring outside, light disabled label #4A5F55).
+- [ ] Outlined, text and icon Material buttons still show keyboard focus only as Material's faint state layer (no
+  outline). Give them the same focus ring once Figma defines those buttons.
+- [ ] Move the one-off font sizes in component styles (13px, 15px, 17px and others) onto the Figma text styles,
+  screen by screen as the Figma page designs arrive.
+- [ ] Some pages use Georgia serif headings (From Your Kids, Child Essentials, Family Memories) and the text
+  wordmark uses the system font; neither is in Figma yet. Confirm with the owner when those designs land (the
+  wordmark stays as it is: the brand is locked).

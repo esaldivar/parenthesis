@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { Api } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
-import { Toasts } from '../../../../shared/toast/toasts';
+import { Toasts } from '../../../../shared/components/toast/toasts';
 
 /**
  * Where Google sends a parent back after its consent page (#386). Finishes connecting with the one-time code, then
@@ -93,7 +93,9 @@ export class GoogleCalendarCallback implements OnInit {
     } catch (error) {
       const problem = toProblem(error);
       this.message.set(
-        Object.values(problem.errors).flat()[0] ?? problem.detail ?? generalMessage(problem),
+        problem.accountEmail
+          ? translate('google.integrations.mismatch', this.copyLocale.locale(), { email: problem.accountEmail })
+          : (Object.values(problem.errors).flat()[0] ?? problem.detail ?? generalMessage(problem)),
       );
     }
   }

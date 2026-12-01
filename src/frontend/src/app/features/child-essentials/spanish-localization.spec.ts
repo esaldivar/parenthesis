@@ -6,22 +6,22 @@ import { LocaleService } from '../../core/i18n/locale.service';
 import { translations } from '../../core/i18n/translations';
 import { essentialsTranslations } from '../../core/i18n/essentials-translations';
 import { fakeAuth } from '../../../testing/fake-auth';
-import { ChildEssentialsPage } from './child-essentials-page';
-import { AllergiesFoodSection } from './allergies-food-section';
-import { ClothingSection } from './clothing-section';
-import { WhatHelpsSection } from './what-helps-section';
-import { SchoolSection } from './school-section';
-import { RoutinesSection } from './routines-section';
-import { EmergencyContactsSection } from './emergency-contacts-section';
-import { CaregiversSection } from './caregivers-section';
-import { MedicalProvidersSection } from './medical-providers-section';
+import { ChildEssentialsPage } from './pages/child-essentials-page/child-essentials-page.component';
+import { AllergiesFoodSection } from './components/allergies-food-section/allergies-food-section.component';
+import { ClothingSection } from './components/clothing-section/clothing-section.component';
+import { WhatHelpsSection } from './components/what-helps-section/what-helps-section.component';
+import { SchoolSection } from './components/school-section/school-section.component';
+import { RoutinesSection } from './components/routines-section/routines-section.component';
+import { EmergencyContactsSection } from './components/emergency-contacts-section/emergency-contacts-section.component';
+import { CaregiversSection } from './components/caregivers-section/caregivers-section.component';
+import { MedicalProvidersSection } from './components/medical-providers-section/medical-providers-section.component';
 import { bannerText, ESSENTIALS_SECTIONS } from './essentials-updates';
 
 const child = { id: 'child', firstName: 'Sam', status: 'Active', changeRequestId: null, signIn: { enabled: false } } as Child;
 const api = () => ({
   children: vi.fn(async () => [child]),
   school: vi.fn(async () => ({ revision: 0, values: { grade: 'Kindergarten', homeroomTeacher: null, parentConcerns: 'Keep my English notes' } })),
-  clothing: vi.fn(async () => ({ revision: 0, values: { topSize: null, bottomSize: null, shoeSize: null, fitNotes: null } })),
+  clothing: vi.fn(async () => ({ revision: 0, values: { topSize: null, bottomSize: null, shoeSize: null, fitNotes: null as string | null } })),
   allergiesFood: vi.fn(async () => ({ revision: 0, values: { allergies: null, foodPreferences: null, noKnownAllergies: true } })),
   whatHelps: vi.fn(async () => ({ revision: 0, values: { comfortItems: null, calmingStrategies: null } })),
   routines: vi.fn(async () => ({ revision: 0, values: { entries: [] } })),
@@ -87,6 +87,10 @@ describe('Child Essentials Spanish (#577)', () => {
     const { host, locale, settle } = await render(SchoolSection);
     expect(host.textContent).toContain('Kínder');
     expect(host.textContent).toContain('Keep my English notes');
+    expect(host.textContent).toContain('Nombre de la escuela');
+    expect(host.textContent).toContain('Teléfono del docente (opcional)');
+    expect(host.textContent).toContain('Sin especificar');
+    expect(host.textContent).not.toContain('Not set');
     host.querySelector<HTMLButtonElement>('.actions button')!.click(); await settle();
     const grade = host.querySelector<HTMLSelectElement>('[formcontrolname="grade"]')!;
     expect(grade.value).toBe('Kindergarten');
@@ -98,9 +102,24 @@ describe('Child Essentials Spanish (#577)', () => {
     expect(notes.value).toBe('My unmodified draft');
   });
 
+  it('shows Clothing notes in Spanish, keeps saved notes verbatim and describes the field (#660)', async () => {
+    const service = api();
+    service.clothing.mockResolvedValue({ revision: 0, values: { topSize: null, bottomSize: null, shoeSize: null, fitNotes: 'Keep my English notes' } });
+    const { host, settle } = await render(ClothingSection, service);
+    expect(host.textContent).toContain('Notas sobre la ropa');
+    expect(host.textContent).toContain('Keep my English notes');
+    expect(host.textContent).not.toContain('Fit notes');
+    host.querySelector<HTMLButtonElement>('.actions button')!.click(); await settle();
+    expect(host.textContent).toContain('Notas sobre la ropa (opcional)');
+    const notes = host.querySelector<HTMLTextAreaElement>('[formcontrolname="fitNotes"]')!;
+    expect(notes.value).toBe('Keep my English notes');
+    expect(host.querySelector(`#${notes.getAttribute('aria-describedby')}`)?.textContent)
+      .toBe('Lo que necesita, lo que le queda bien y cualquier preferencia.');
+  });
+
   it('localizes relationship choices while preserving their API values', async () => {
     const { host, settle } = await render(EmergencyContactsSection);
-    host.querySelector<HTMLButtonElement>('section > button')!.click(); await settle();
+    host.querySelector<HTMLButtonElement>('section .add')!.click(); await settle();
     const option = host.querySelector<HTMLOptionElement>('option[value="Grandparent"]')!;
     expect(option.textContent).toBe('Abuelo o abuela');
     expect(option.value).toBe('Grandparent');
@@ -108,7 +127,7 @@ describe('Child Essentials Spanish (#577)', () => {
 
   it('localizes provider types and validation, with stable API values', async () => {
     const { host, settle } = await render(MedicalProvidersSection);
-    host.querySelector<HTMLButtonElement>('section > .primary')!.click(); await settle();
+    host.querySelector<HTMLButtonElement>('section > .action.filled')!.click(); await settle();
     expect(host.querySelector('option[value="Doctor"]')?.textContent).toBe('Médico');
     const phone = host.querySelector<HTMLInputElement>('[formcontrolname="phone"]')!;
     phone.dispatchEvent(new Event('blur')); await settle();

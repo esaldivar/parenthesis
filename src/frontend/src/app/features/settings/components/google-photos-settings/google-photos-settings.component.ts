@@ -13,8 +13,8 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { Api, GooglePhotosStatus } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
-import { Icon } from '../../../../shared/icon/icon';
-import { Toasts } from '../../../../shared/toast/toasts';
+import { Icon } from '../../../../shared/components/icon/icon';
+import { Toasts } from '../../../../shared/components/toast/toasts';
 import { OPEN_EXTERNAL } from '../google-calendar-settings/google-calendar-settings.component';
 
 
@@ -71,12 +71,15 @@ import { OPEN_EXTERNAL } from '../google-calendar-settings/google-calendar-setti
             </p>
           }
         }
+        @if (status.state !== 'NotConnected' && status.accountEmail) {
+          <p class="account">{{ 'google.integrations.serviceAccount' | tr: { email: status.accountEmail } }}</p>
+        }
 
         @if (confirming()) {
           <div class="panel" role="group" aria-labelledby="photos-disconnect-heading">
-            <h3 id="photos-disconnect-heading" #confirmHeading tabindex="-1">
+            <h4 id="photos-disconnect-heading" #confirmHeading tabindex="-1">
               {{ 'feature.disconnect.google.photos' | tr }}
-            </h3>
+            </h4>
             <p>
               {{ 'feature.albums.and.photos.already.in.your.google' | tr }}
               @if (status.waitingCount > 0) {
@@ -133,10 +136,10 @@ import { OPEN_EXTERNAL } from '../google-calendar-settings/google-calendar-setti
       gap: var(--space-3);
     }
     p,
-    h3 {
+    h4 {
       margin: 0;
     }
-    h3 {
+    h4 {
       font-size: var(--font-size-body);
     }
     .facts {
@@ -164,6 +167,10 @@ import { OPEN_EXTERNAL } from '../google-calendar-settings/google-calendar-setti
       padding: var(--space-3);
       border: 1px solid var(--color-divider);
       border-radius: var(--radius-control);
+    }
+    .account {
+      overflow-wrap: anywhere;
+      color: var(--color-text-secondary);
     }
     .muted {
       color: var(--color-text-secondary);

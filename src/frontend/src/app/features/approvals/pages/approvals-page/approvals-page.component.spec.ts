@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Api, ChangeRequest } from '../../../../core/api/api';
 import { fakeAuth } from '../../../../../testing/fake-auth';
 import { ApprovalsPage } from './approvals-page.component';
+import { LocaleService } from '../../../../core/i18n/locale.service';
 
 // Synthetic family only. The API is faked: the page's own focus handling is what's under test.
 const request = (overrides: Partial<ChangeRequest> = {}): ChangeRequest => ({
@@ -40,6 +41,7 @@ describe('approvals focus after Cancel and decisions (#279)', () => {
       withdraw: vi.fn(async () => {
         pending = [];
       }),
+      maybe: vi.fn(async () => pending[0]),
     };
     TestBed.configureTestingModule({ providers: [fakeAuth(), { provide: Api, useValue: api }] });
     const fixture = TestBed.createComponent(ApprovalsPage);
@@ -73,6 +75,40 @@ describe('approvals focus after Cancel and decisions (#279)', () => {
 
   beforeEach(() => {
     pending = [request()];
+  });
+
+  it('offers Maybe only on eligible invitations, and its form returns focus to Maybe when closed (#757)', async () => {
+    pending = [
+      request({ canMaybe: true, maybeDeadlineLimit: '2099-11-21T23:00:00Z' }),
+      request({ id: 'request-2', targetId: 'event-2', type: 'CalendarCancel', canMaybe: false }),
+    ];
+    const { fixture, page } = await render();
+    expect(page.querySelectorAll('[data-maybe]')).toHaveLength(1);
+
+    page.querySelector<HTMLButtonElement>('[data-maybe="request-1"]')!.click();
+    await settle(fixture);
+    expect(document.activeElement).toBe(page.querySelector('#maybe-request-1-reason'));
+    expect(page.textContent).toContain('If you don’t accept or decline by your deadline, it expires and isn’t confirmed.');
+
+    button(page, 'Not now').click();
+    await settle(fixture);
+    expect(page.querySelector('app-maybe-form')).toBeNull();
+    expect(document.activeElement).toBe(page.querySelector('[data-maybe="request-1"]'));
+  });
+
+  it('shows a Maybe’s reason and deadline while it waits, and an expired request as not confirmed (#757)', async () => {
+    pending = [
+      request({
+        canMaybe: false,
+        maybe: { membershipId: 'm-you', reason: 'I may be working.', deadline: '2026-11-19T23:00:00Z', answeredAt: '2026-11-15T12:00:00Z', reminderDue: true },
+      }),
+    ];
+    const { page } = await render();
+    expect(page.querySelector('.chip--maybe')!.textContent).toContain('Maybe · decide by Thu, Nov 19, 5:00 PM');
+    expect(page.textContent).toContain('“I may be working.”');
+    // Accept and Decline stay available until the deadline.
+    expect(page.querySelector('[data-approve="request-1"]')).not.toBeNull();
+    expect(page.querySelector('[data-maybe]')).toBeNull();
   });
 
   it('returns focus to the item’s Decline button when the decline form is cancelled', async () => {
@@ -163,4 +199,66 @@ describe('approvals focus after Cancel and decisions (#279)', () => {
 
     await focused(fixture, page);
   });
+});
+
+describe('approvals in Spanish (#534)', () => {
+  it('shows statuses, the proposer and request summaries in Spanish, keeping the family’s titles', async () => {
+    const resolved = request({
+      id: 'request-2', status: 'Approved', proposedByYou: true, canDecide: false, resolvedAt: '2026-11-07T12:00:00Z',
+      summary: 'Change Dinner with Sam', type: 'CalendarModify',
+    });
+    const waiting = request({ summary: 'Family event: Dinner, Dec 4', type: 'JointEventCreate' });
+    const api = {
+      approvals: vi.fn(async (_family: string, which?: string) => (which === 'history' ? [resolved] : [waiting])),
+      family: vi.fn(async () => ({ id: 'family-1', name: 'Rivera Family', timeZone: 'America/Chicago', createdAt: '', members: [] })),
+      children: vi.fn(async () => []),
+    };
+    TestBed.configureTestingModule({ providers: [fakeAuth(), { provide: Api, useValue: api }] });
+    TestBed.inject(LocaleService).setLocale('es-419');
+    const fixture = TestBed.createComponent(ApprovalsPage);
+    for (let i = 0; i < 4; i++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+    const text = (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(text).toMatch(/Evento familiar: Dinner, 4 dic/);
+    expect(text).toContain('Cambiar Dinner with Sam');
+    expect(text).toContain('Propuesto por ti');
+    expect(text).toContain('Aprobada');
+    expect(text).not.toMatch(/\b(Approved|Declined|Withdrawn|Family event|Change Dinner)\b|por you/);
+    TestBed.inject(LocaleService).setLocale('en');
+  });
+});
+
+describe('expired Maybe answers in the history (#757)', () => {
+  for (const [locale, expired, declined] of [
+    ['en', 'Expired — not confirmed', 'Declined'],
+    ['es-419', 'Vencida — no confirmada', 'Rechazada'],
+  ] as const) {
+    it(`tells an expired request from a declined one (${locale})`, async () => {
+      const maybe = { membershipId: 'm-sam', reason: 'Work', deadline: '2026-11-19T23:00:00Z', answeredAt: '2026-11-15T12:00:00Z', reminderDue: true };
+      const history = [
+        request({ id: 'expired', status: 'Expired', canDecide: false, resolvedAt: '2026-11-19T23:05:00Z', maybe }),
+        request({ id: 'declined', status: 'Rejected', canDecide: false, resolvedAt: '2026-11-18T12:00:00Z', decisions: [{ deciderMembershipId: 'm-you', decision: 'Reject', comment: null, decidedAt: '2026-11-18T12:00:00Z' }] }),
+      ];
+      const api = {
+        approvals: vi.fn(async (_family: string, which?: string) => (which === 'history' ? history : [])),
+        family: vi.fn(async () => ({ id: 'family-1', name: 'Rivera Family', timeZone: 'America/Chicago', createdAt: '', members: [] })),
+        children: vi.fn(async () => []),
+      };
+      TestBed.configureTestingModule({ providers: [fakeAuth(), { provide: Api, useValue: api }] });
+      TestBed.inject(LocaleService).setLocale(locale);
+      const fixture = TestBed.createComponent(ApprovalsPage);
+      for (let i = 0; i < 4; i++) {
+        fixture.detectChanges();
+        await fixture.whenStable();
+      }
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.querySelector('[data-request="expired"] .chip')!.textContent!.trim()).toBe(expired);
+      expect(page.querySelector('[data-request="expired"] .chip')!.getAttribute('data-status')).toBe('Expired');
+      expect(page.querySelector('[data-request="declined"] .chip')!.textContent!.trim()).toBe(declined);
+      expect(page.querySelector('[data-request="expired"]')!.textContent).toContain('“Work”');
+      TestBed.inject(LocaleService).setLocale('en');
+    });
+  }
 });

@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CoParent.SharedKernel.Accounts;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
@@ -55,7 +56,7 @@ internal sealed class GooglePhotosException : Exception
     public HttpStatusCode? Status { get; }
 }
 
-internal sealed record GooglePhotosGrant(string? RefreshToken, string AccessToken, TimeSpan ExpiresIn, string? Scope);
+internal sealed record GooglePhotosGrant(string? RefreshToken, string AccessToken, TimeSpan ExpiresIn, string? Scope, string? IdToken = null);
 
 /// <summary>One item to add to an album: an uploaded token and the file name Google shows.</summary>
 internal sealed record NewMediaItem(string UploadToken, string FileName);
@@ -94,15 +95,21 @@ internal sealed class GooglePhotosClient(IHttpClientFactory clients, IOptions<Go
     /// The consent page. <c>access_type=offline</c> and <c>prompt=consent</c> make Google issue a refresh token every
     /// time, including when the parent reconnects. No sign-in scopes, so Parenthesis doesn't learn the account.
     /// </summary>
-    public Uri AuthorizeUrl(Uri redirectUri, string state, string codeChallenge) =>
+    /// <remarks>
+    /// <c>openid email</c> come with the Photos scope only so Parenthesis knows which Google account was chosen (#642);
+    /// <paramref name="loginHint"/> suggests the account, and <paramref name="selectAccount"/> lets the parent pick another
+    /// when nothing requires a particular one.
+    /// </remarks>
+    public Uri AuthorizeUrl(Uri redirectUri, string state, string codeChallenge, string? loginHint = null, bool selectAccount = true) =>
         new(QueryHelpers.AddQueryString(AuthorizeEndpoint.ToString(), new Dictionary<string, string?>
         {
             ["client_id"] = options.Value.ClientId,
             ["redirect_uri"] = redirectUri.ToString(),
             ["response_type"] = "code",
-            ["scope"] = GooglePhotosOptions.Scope,
+            ["scope"] = $"{GooglePhotosOptions.Scope} {GoogleAccountChoice.IdentityScopes}",
             ["access_type"] = "offline",
-            ["prompt"] = "consent",
+            ["prompt"] = selectAccount ? "consent select_account" : "consent",
+            ["login_hint"] = loginHint,
             ["include_granted_scopes"] = "false",
             ["state"] = state,
             ["code_challenge"] = codeChallenge,
@@ -198,7 +205,7 @@ internal sealed class GooglePhotosClient(IHttpClientFactory clients, IOptions<Go
 
         var token = await response.Content.ReadFromJsonAsync<TokenResponse>(_json, cancellationToken);
         return token?.AccessToken is { Length: > 0 } access
-            ? new GooglePhotosGrant(token.RefreshToken, access, TimeSpan.FromSeconds(Math.Max(token.ExpiresIn, 60)), token.Scope)
+            ? new GooglePhotosGrant(token.RefreshToken, access, TimeSpan.FromSeconds(Math.Max(token.ExpiresIn, 60)), token.Scope, token.IdToken)
             : throw new GooglePhotosException(GooglePhotosFailure.Transient);
     }
 
@@ -247,7 +254,8 @@ internal sealed class GooglePhotosClient(IHttpClientFactory clients, IOptions<Go
         [property: JsonPropertyName("access_token")] string? AccessToken,
         [property: JsonPropertyName("refresh_token")] string? RefreshToken,
         [property: JsonPropertyName("expires_in")] int ExpiresIn,
-        [property: JsonPropertyName("scope")] string? Scope);
+        [property: JsonPropertyName("scope")] string? Scope,
+        [property: JsonPropertyName("id_token")] string? IdToken = null);
 }
 
 /// <summary>Encrypts refresh tokens at rest and keeps short-lived access tokens in memory only.</summary>

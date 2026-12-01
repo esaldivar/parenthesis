@@ -20,6 +20,9 @@
   --color-calendar-reminder-fg: #604515;
   --color-calendar-unavailable-bg: #eceef0;
   --color-calendar-unavailable-fg: #4b5158;
+  // Quiet Planner (#729): the date bands in List and the all-day and today bands in Week.
+  --color-calendar-date-bg: #e3e9da;
+  --color-calendar-week-band: #f1f4ec;
   color-scheme: light;
   --color-canvas: #f7f5ed;
   --color-surface: #ffffff;
@@ -36,16 +39,60 @@
   --color-danger: #a13333;
   // New-notification dot (owner request, November 7, 2026): at least 3:1 on the canvas in each theme.
   --color-notify: #1e8e3e;
-  --color-focus: #176b67;
+  // Focus ring (Figma Button/Primary focus state): text colour, drawn 2px outside the control. 11:1 on the canvas.
+  --color-focus: #203a31;
   --color-selected: #d6e4d0;
+  // Soft secondary action fill (Figma Medical "History", #659), drawn translucent over the page artwork.
+  --color-soft-action: rgb(209 225 224 / 76%);
+  // Solid soft button fill (Figma Allergies & Food "Download allergy PDF", #662).
+  --color-soft-button: #d1e1e0;
+  // State panels, fields and secondary actions in the What Helps (#667) and Routines (#666) frames.
+  --color-state-panel: rgb(227 236 223 / 62%);
+  --color-state-panel-border: rgb(92 125 105 / 35%);
+  --color-state-field: rgb(219 236 224 / 70%);
+  --color-state-field-border: rgb(92 125 105 / 70%);
+  --color-state-inset: rgb(219 236 224 / 60%);
+  --color-state-secondary: #d4e8db;
+  --color-state-secondary-border: rgb(92 125 105 / 70%);
+  --color-state-muted: #52695c;
+  --color-state-invalid: rgb(166 64 51 / 70%);
+  --color-state-invalid-text: #8c2e21;
+  --color-state-art-opacity: 0.17;
+  // Shared Caregivers (#664): its title teal, the desktop card's soft sage and the sheet surfaces.
+  --color-caregivers-title: #24534c;
+  --color-caregiver-card: rgb(227 236 223 / 78%);
+  --color-caregiver-card-border: rgb(112 133 120 / 28%);
+  --color-caregiver-card-phone: rgb(255 255 255 / 82%);
+  --color-sheet: #fafcfa;
+  --color-sheet-field: #e8f2ed;
+  --color-sheet-text: #1f3833;
+  // Emergency Contacts (#665): the soft mint copy dropdown.
+  --color-select-soft: rgb(219 236 224 / 90%);
+  // Routines (#666): the inactive folder tabs, the routine subcards, and the chosen tab's solid join.
+  --color-routine-tab: rgb(209 224 209 / 65%);
+  --color-routine-card: rgb(249 248 241 / 58%);
+  --color-routine-panel-solid: color-mix(in srgb, rgb(227 236 223) 62%, var(--color-canvas));
+  // Child Essentials landing child selector (#669, Figma 1321:2): highlighted when chosen, outlined otherwise.
+  --color-child-choice: #f0f1e8;
+  --color-child-choice-border: rgb(92 125 105 / 50%);
+  --color-child-choice-selected: #d4e3c9;
   // Hairlines between grid cells, rows and cards (#209). Calm, but visible on white and ivory.
   --color-divider: #cfd7c9;
   // How much of an item's category text colour tints its edge (#209), as in the approved calendar boards.
   --calendar-item-edge-mix: 60%;
   --color-disabled-text: #5f6f66;
+  // Disabled filled button (Figma Button/Primary disabled). The label is one step darker than Figma's #4d6258 so it
+  // keeps 4.5:1 on the fill (owner decision, November 15, 2026); Figma is being updated to match.
+  --color-disabled-fill: #cfd7c9;
+  --color-on-disabled-fill: #4a5f55;
   --color-status-pending-bg: #fbeee0;
   --color-status-confirmed-bg: #dcefe9;
   --color-status-rejected-bg: #f8e1df;
+  // Child Essentials redesign (Figma Clothing & Shoes 279:2, #660): saved-value panels and edit fields stay
+  // translucent so the faint category artwork shows through; text keeps its contrast on the canvas underneath.
+  --color-panel-translucent: rgb(255 255 255 / 45%);
+  --color-field-translucent: rgb(247 245 237 / 45%);
+  --essentials-art-opacity: 0.22;
   // Wordmark (docs/design/BRANDING.md): sage "Parent", charcoal "hesis".
   --brand-wordmark-parent: #5e8f7e;
   --brand-wordmark-hesis: #20303f;
@@ -79,12 +126,15 @@
   // Event artwork on a details panel in its category colour (#431): faint enough that secondary text and links over
   // its strokes keep 4.5:1 on every category fill (worst case 4.6:1).
   --event-art-tinted-opacity: 0.06;
+  // The decorative page-header artwork (#729: Calendar's children playing), as approved for each theme.
+  --page-art-opacity: 0.45;
 }
 
 // Dark mode is a full forest-green surface system, not an inversion. Elevation comes from surface steps and borders.
 @mixin dark {
   // See the light value; dark fills keep 4.5:1 up to 12% (worst case 5.2:1 at 10%).
   --event-art-tinted-opacity: 0.1;
+  --page-art-opacity: 0.38;
   // Owner-approved Calendar palette (#255); independent of brand/decorative category tokens.
   --color-calendar-parent-a-bg: #193d4a;
   --color-calendar-parent-a-fg: #c6eef7;
@@ -102,6 +152,8 @@
   --color-calendar-reminder-fg: #ffe8b0;
   --color-calendar-unavailable-bg: #30353b;
   --color-calendar-unavailable-fg: #d7dbe0;
+  --color-calendar-date-bg: #2a4536;
+  --color-calendar-week-band: #20382b;
   color-scheme: dark;
   --color-canvas: #10251e;
   --color-surface: #19372d;
@@ -117,14 +169,46 @@
   --color-outline: #8aa99a;
   --color-danger: #ffb4ab;
   --color-notify: #3ddc84;
-  --color-focus: #91d2c5;
+  --color-focus: #f7f5ed;
   --color-selected: #24483a;
+  --color-soft-action: rgb(49 86 75 / 76%);
+  --color-soft-button: #31564b;
+  --color-state-panel: rgb(25 55 45 / 72%);
+  --color-state-panel-border: rgb(145 184 163 / 35%);
+  --color-state-field: rgb(33 66 55 / 70%);
+  --color-state-field-border: rgb(145 184 163 / 70%);
+  --color-state-inset: rgb(33 66 55 / 60%);
+  --color-state-secondary: #30574a;
+  --color-state-secondary-border: rgb(145 184 163 / 70%);
+  --color-state-muted: #b0ccbd;
+  --color-state-invalid: rgb(255 153 128 / 70%);
+  --color-state-invalid-text: #ffb299;
+  --color-state-art-opacity: 0.2;
+  --color-caregivers-title: #def7f1;
+  --color-caregiver-card: rgb(25 55 45 / 82%);
+  --color-caregiver-card-border: transparent;
+  --color-caregiver-card-phone: rgb(25 55 45 / 82%);
+  --color-sheet: #1a2b29;
+  --color-sheet-field: #2b423b;
+  --color-sheet-text: #ebf7f2;
+  --color-select-soft: rgb(33 66 55 / 90%);
+  --color-routine-tab: rgb(36 72 58 / 65%);
+  --color-routine-card: rgb(16 37 30 / 50%);
+  --color-routine-panel-solid: color-mix(in srgb, rgb(25 55 45) 72%, var(--color-canvas));
+  --color-child-choice: #19372d;
+  --color-child-choice-border: rgb(145 184 163 / 50%);
+  --color-child-choice-selected: #214a3b;
   --color-divider: #24483a;
   --calendar-item-edge-mix: 45%;
   --color-disabled-text: #9db2a6;
+  --color-disabled-fill: #24483a;
+  --color-on-disabled-fill: #c0d0c5;
   --color-status-pending-bg: #4a3a22;
   --color-status-confirmed-bg: #1f4a3f;
   --color-status-rejected-bg: #4d2724;
+  --color-panel-translucent: rgb(25 55 45 / 45%);
+  --color-field-translucent: rgb(25 55 45 / 40%);
+  --essentials-art-opacity: 0.3;
   // Charcoal "hesis" is invisible on forest green (1.2:1), so dark mode uses ivory. Sage "Parent" is unchanged.
   --brand-wordmark-parent: #5e8f7e;
   --brand-wordmark-hesis: #f7f5ed;
@@ -183,11 +267,46 @@
   // The minimized bar at the bottom right (#547: the calendar legend only needs to clear this while it's collapsed).
   --chat-dock-bar-width: 18rem;
   --chat-dock-open-height: min(36rem, calc(100dvh - 6rem));
+  // Typography mirrors the Figma text styles (Parenthesis - Design System, page 01 Typography): Nunito Sans headings,
+  // Inter for everything else, both bundled with the app (@fontsource-variable, no third-party font requests).
+  // --type-<style>-* is Figma's <Group>/<Style>, e.g. --type-label-strong-* = Label/Strong. Sizes are in rem so text
+  // enlargement still works. Line heights are unitless ratios that give Figma's pixel values (noted beside each style)
+  // at its size, so a component that resizes a heading keeps a proportional line height.
+  // The platform stack is the fallback while the fonts load, and the text wordmark's face until its artwork lands
+  // (docs/design/BRANDING.md: the brand is locked, so the wordmark doesn't follow the UI typeface).
   --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-size-body: 1rem;
+  --font-family-body: 'Inter Variable', var(--font-family);
+  --font-family-heading: 'Nunito Sans Variable', var(--font-family);
+  --type-h1-size: 2rem; // 32 / 40px, Bold
+  --type-h1-line-height: 1.25;
+  --type-h1-weight: 700;
+  --type-h2-size: 1.5rem; // 24 / 32px, Bold
+  --type-h2-line-height: 1.3333;
+  --type-h2-weight: 700;
+  --type-h3-size: 1.25rem; // 20 / 28px, SemiBold
+  --type-h3-line-height: 1.4;
+  --type-h3-weight: 600;
+  --type-h4-size: 1.125rem; // 18 / 26px, SemiBold
+  --type-h4-line-height: 1.4444;
+  --type-h4-weight: 600;
+  --type-body-size: 1rem; // Body/Regular, Medium (500) and Strong (600): 16 / 24px
+  --type-body-line-height: 1.5;
+  --type-body-small-size: 0.875rem; // 14 / 21px, Regular
+  --type-body-small-line-height: 1.5;
+  --type-label-size: 0.875rem; // Label/Regular (500) and Label/Strong (600): 14 / 20px
+  --type-label-line-height: 1.4286;
+  --type-caption-size: 0.75rem; // 12 / 18px, Regular
+  --type-caption-line-height: 1.5;
+  --type-button-size: 1rem; // 16 / 24px, SemiBold
+  --type-button-line-height: 1.5;
+  --type-button-weight: 600;
+  // Earlier names, kept so existing components keep working.
+  --font-size-body: var(--type-body-size);
   --line-height-body: 1.5;
-  --font-size-h3: 1.25rem;
-  --font-size-h2: 1.5rem;
-  --font-size-h1: 2rem;
+  --font-size-h3: var(--type-h3-size);
+  --font-size-h2: var(--type-h2-size);
+  --font-size-h1: var(--type-h1-size);
+  // Filled (primary) button, Figma Button/Primary: 56px tall, 12px corners.
+  --button-height: 56px;
   --motion-fast: 120ms;
 }

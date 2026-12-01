@@ -1,13 +1,11 @@
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { AppDatePipe } from '../../../../core/i18n/locale-formatting';
 import { TranslatePipe, TranslationKey, translate } from '../../../../core/i18n/translations';
-import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
-  InjectionToken,
   OnInit,
   inject,
   input,
@@ -19,15 +17,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { Api, GoogleCalendarStatus, GoogleCopyType } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
-import { Toasts } from '../../../../shared/toast/toasts';
+import { Toasts } from '../../../../shared/components/toast/toasts';
+import { OPEN_EXTERNAL } from '../../../../core/navigation/open-external';
 
-/** Leaves the app for Google's consent page. Tests replace it. */
-export const OPEN_EXTERNAL = new InjectionToken<(url: string) => void>('OPEN_EXTERNAL', {
-  factory: () => {
-    const document = inject(DOCUMENT);
-    return (url: string) => document.location.assign(url);
-  },
-});
+export { OPEN_EXTERNAL };
 
 /**
  * A parent's own one-way copy of the family calendar to Google Calendar (#386), under Settings rather than on the
@@ -79,6 +72,9 @@ export const OPEN_EXTERNAL = new InjectionToken<(url: string) => void>('OPEN_EXT
             </p>
           }
         }
+        @if (status.state !== 'NotConnected' && status.accountEmail) {
+          <p class="account">{{ 'google.integrations.serviceAccount' | tr: { email: status.accountEmail } }}</p>
+        }
 
         @if (status.state !== 'NotConnected') {
           <mat-form-field class="types" appearance="outline" subscriptSizing="dynamic">
@@ -106,9 +102,9 @@ export const OPEN_EXTERNAL = new InjectionToken<(url: string) => void>('OPEN_EXT
 
         @if (confirming()) {
           <div class="panel" role="group" aria-labelledby="google-disconnect-heading">
-            <h3 id="google-disconnect-heading" #confirmHeading tabindex="-1">
+            <h4 id="google-disconnect-heading" #confirmHeading tabindex="-1">
               {{ 'feature.disconnect.google.calendar' | tr }}
-            </h3>
+            </h4>
             <p>
               {{ 'feature.parenthesis.stops.copying.events.and.removes.the' | tr }}{{ status.calendarName }}{{ 'feature.calendar.from.your.google.account.your.other' | tr }}
             </p>
@@ -157,10 +153,10 @@ export const OPEN_EXTERNAL = new InjectionToken<(url: string) => void>('OPEN_EXT
       gap: var(--space-3);
     }
     p,
-    h3 {
+    h4 {
       margin: 0;
     }
-    h3 {
+    h4 {
       font-size: var(--font-size-body);
     }
     .facts {
@@ -194,6 +190,10 @@ export const OPEN_EXTERNAL = new InjectionToken<(url: string) => void>('OPEN_EXT
     }
     .hint:empty {
       display: none;
+    }
+    .account {
+      overflow-wrap: anywhere;
+      color: var(--color-text-secondary);
     }
     .muted {
       color: var(--color-text-secondary);

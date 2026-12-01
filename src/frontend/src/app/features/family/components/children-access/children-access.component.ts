@@ -9,9 +9,9 @@ import { RouterLink } from '@angular/router';
 import { Api, Child } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
-import { Avatar } from '../../../../shared/avatar/avatar';
+import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { PIN_PATTERN } from '../../../profiles/pages/child-pin-page/child-pin-page.component';
-import { Toasts } from '../../../../shared/toast/toasts';
+import { Toasts } from '../../../../shared/components/toast/toasts';
 
 /** Mirrors the API's rule (ChildCredential.IsAcceptable): not all the same digit, and not a straight run like 1234. */
 export function isGuessablePin(pin: string): boolean {
@@ -194,11 +194,13 @@ interface Panel {
     button {
       min-height: var(--target-min);
     }
+    /* Inline panels on the soft surface (Figma Request #1, #697); the transparent border keeps an edge in forced colours. */
     .panel {
       display: grid;
-      gap: var(--space-2);
-      padding: var(--space-3);
-      border: 1px solid var(--color-divider);
+      gap: var(--space-3);
+      padding: var(--space-4);
+      background: var(--color-surface-soft);
+      border: 1px solid transparent;
       border-radius: var(--radius-control);
     }
     .panel p {

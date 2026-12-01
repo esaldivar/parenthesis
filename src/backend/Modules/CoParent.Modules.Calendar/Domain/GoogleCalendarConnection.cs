@@ -69,6 +69,15 @@ internal sealed class GoogleCalendarConnection : Entity, IFamilyScoped
 
     public DateTimeOffset? LastSyncedAt { get; set; }
 
+    /// <summary>
+    /// Google's id for the account the parent connected (#642): the account all their Google integrations share. Null for
+    /// a connection made before Parenthesis asked which account it was.
+    /// </summary>
+    public string? GoogleAccountId { get; set; }
+
+    /// <summary>That account's email, shown in Settings.</summary>
+    public string? GoogleAccountEmail { get; set; }
+
     /// <summary>What this parent copies. Starts as <see cref="DefaultCopyTypes"/>.</summary>
     public List<GoogleCopyType> CopyTypes { get; set; } = [.. DefaultCopyTypes];
 

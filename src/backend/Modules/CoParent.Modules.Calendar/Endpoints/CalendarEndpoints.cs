@@ -99,7 +99,15 @@ internal sealed record EventView(
     ProposedTimes? Proposed,
     IReadOnlyList<string> Warnings,
     Guid? SeriesId = null,
-    SeriesView? Repeat = null);
+    SeriesView? Repeat = null,
+    EventMaybeView? Maybe = null,
+    bool ExpiredUnconfirmed = false);
+
+/// <summary>
+/// The request waits on a Maybe answer (#757): why the other parent can't answer yet, and when they'll decide by. Both
+/// parents see it; children never do.
+/// </summary>
+internal sealed record EventMaybeView(string Reason, DateTimeOffset Deadline);
 
 /// <summary>The shared calendar (C-01, AP-03; docs/design/CALENDAR_DECISIONS.md).</summary>
 internal static class CalendarEndpoints
@@ -418,15 +426,15 @@ internal static class CalendarEndpoints
 
     /// <summary>One event, for a parent: the same view the list gives (an Unavailable event's notes only to its owner).</summary>
     /// <summary>
-    /// A parent's list: pending and confirmed events, plus declined requests (owner decisions, October 22, 2026) that
-    /// haven't ended yet and that this parent hasn't removed from their calendar.
+    /// A parent's list: pending and confirmed events, plus declined requests (owner decisions, October 22, 2026) and
+    /// Maybe answers that expired (#757) that haven't ended yet and that this parent hasn't removed from their calendar.
     /// </summary>
     internal static IQueryable<CalendarEvent> DeclinedStillShown(
         IQueryable<CalendarEvent> query, CalendarDbContext db, Guid membershipId, DateTimeOffset now) =>
         query.Where(e => e.Status == EventStatus.Confirmed
             || e.Status == EventStatus.PendingApproval
             || (e.Status == EventStatus.Rejected
-                && e.DeclinedByParent
+                && (e.DeclinedByParent || e.ExpiredUnconfirmed)
                 && e.EndsAt > now
                 && !db.Dismissals.Any(d => d.EventId == e.Id && d.MembershipId == membershipId)));
 
@@ -442,7 +450,8 @@ internal static class CalendarEndpoints
             return TypedResults.Forbid();
         }
 
-        if (!await db.Events.AnyAsync(e => e.Id == eventId && e.Status == EventStatus.Rejected && e.DeclinedByParent, cancellationToken))
+        if (!await db.Events.AnyAsync(
+            e => e.Id == eventId && e.Status == EventStatus.Rejected && (e.DeclinedByParent || e.ExpiredUnconfirmed), cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -1582,5 +1591,10 @@ internal static class CalendarEndpoints
             ? new SeriesView(
                 EventSchedule.FromFlags(r.Series.Days), r.Series.Until, r.Series.Count, r.Series.Frequency, r.Series.Interval,
                 r.Starts.Count, r.Starts.Take(SeriesFirstShown).ToList())
-            : null);
+            : null,
+        // Children never see a Maybe, as they never see approvals.
+        tenant.Role != FamilyRole.Child && e.MaybeReason is { } reason && e.MaybeDeadline is { } deadline
+            ? new EventMaybeView(reason, deadline)
+            : null,
+        e.ExpiredUnconfirmed);
 }

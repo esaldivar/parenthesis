@@ -7,10 +7,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { ComingSoonPage } from '../../../../shared/coming-soon/coming-soon-page';
+import { ComingSoonPage } from '../../../../shared/components/coming-soon/coming-soon-page';
 import { CHILDREN, MEMBERS, event } from '../../../../../testing/calendar-fixtures';
 import { axeViolations } from '../../../../../testing/axe';
 import { AuthStore } from '../../../../core/auth/auth.store';
+import { LocaleService } from '../../../../core/i18n/locale.service';
 import { ProfilePhotos } from '../../../../core/profile-photos/profile-photos';
 import { fakeAuth } from '../../../../../testing/fake-auth';
 import { LiveDashboardDataSource } from '../../data/dashboard-data';
@@ -164,6 +165,19 @@ describe('DashboardPage (approved design)', () => {
       expect(text(el.querySelector('.welcome__sub'))).toBe('Here’s what’s happening with your family.');
     });
 
+    it('opens the Spanish greeting with ¡ (#534)', async () => {
+      const { fixture, el } = await render({ now: new Date('2026-10-14T17:00:00Z') });
+      const locale = TestBed.inject(LocaleService);
+      try {
+        locale.setLocale('es-419');
+        fixture.detectChanges();
+
+        expect(text(el.querySelector('h1'))).toBe('¡Buenas tardes, Alex!');
+      } finally {
+        locale.setLocale('en');
+      }
+    });
+
     it.each([
       ['09:59', 'Hello', '.sunrise'],
       ['10:00', 'Good morning', '.sunrise'],
@@ -226,7 +240,7 @@ describe('DashboardPage (approved design)', () => {
       const { el } = await render({
         live: {
           ...EMPTY_WEEK,
-          pendingReviews: [{ id: 'r1', summary: 'Change Time with Sam', proposedBy: 'Sam' }],
+          pendingReviews: [{ id: 'r1', type: 'CalendarModify', targetType: 'calendar_event', summary: 'Change Time with Sam', proposedBy: 'Sam' }],
           events: [{ id: 'e1', title: 'Soccer practice', date: '2026-10-15', time: '17:00', category: 'sport', children: [kai], status: 'confirmed' }],
           notes: [
             { id: 'n1', kind: 'reminder', title: 'Spirit Day', date: '2026-10-14', time: '08:00', children: [kai] },
