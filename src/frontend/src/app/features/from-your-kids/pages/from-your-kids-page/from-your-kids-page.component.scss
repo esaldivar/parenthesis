@@ -59,7 +59,8 @@ h1, h2 { font-family: Georgia, serif; }
   mask: url('/art/from-your-kids/photos/back-arrow.svg') center / contain no-repeat;
 }
 .photos-title { font-family: var(--font-family-heading); font-size: clamp(1.75rem, 4vw, 2rem); font-weight: 700; }
-.title-ribbon img { display: block; width: 100%; height: auto; filter: drop-shadow(0 .14rem .14rem #0003); }
+// Figma's clean, transparent banner (1672:281, 2172×724) on every section; it carries its own shading.
+.title-ribbon img { display: block; width: 100%; height: auto; }
 h2 span { color: #a9384f; }
 .section-heading span { color: var(--color-action); }
 .child-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--space-2); }
