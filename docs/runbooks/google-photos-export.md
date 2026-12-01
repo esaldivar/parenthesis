@@ -13,7 +13,9 @@ on production until Google's review is approved.
 ## How it will work (summary)
 - **Scope:** only `https://www.googleapis.com/auth/photoslibrary.appendonly`. Google: "Only allows new media to be
   created in the user's library and in albums created by the app." Enough to upload, create albums and add items to
-  them. No read scopes and no sign-in scopes.
+  them. No read scopes. Since #642 `openid email` is
+  added, only to record which Google account was connected, so all of a parent's Google integrations use one account
+  (see [google-sign-in.md](google-sign-in.md)).
 - **Own OAuth client**, in the same Google Cloud project as Google Calendar, so disconnecting one never revokes the
   other.
 - **Redirect:** `{App:PublicBaseUrl}/settings/google-photos`, finished through the API (same-origin cookie and

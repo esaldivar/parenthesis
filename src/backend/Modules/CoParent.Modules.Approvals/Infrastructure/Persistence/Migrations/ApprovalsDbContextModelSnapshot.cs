@@ -18,7 +18,7 @@ namespace CoParent.Modules.Approvals.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("approvals")
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -74,9 +74,26 @@ namespace CoParent.Modules.Approvals.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("DecisionDeadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decision_deadline");
+
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
+
+                    b.Property<DateTimeOffset?>("MaybeAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("maybe_at");
+
+                    b.Property<Guid?>("MaybeByMembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("maybe_by_membership_id");
+
+                    b.Property<string>("MaybeReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("maybe_reason");
 
                     b.Property<Guid>("ProposerMembershipId")
                         .HasColumnType("uuid")
@@ -86,6 +103,14 @@ namespace CoParent.Modules.Approvals.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset?>("ReminderDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_due_at");
+
+                    b.Property<DateTimeOffset?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at");
 
                     b.Property<DateTimeOffset?>("ResolvedAt")
                         .HasColumnType("timestamp with time zone")
@@ -127,6 +152,10 @@ namespace CoParent.Modules.Approvals.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_change_requests");
+
+                    b.HasIndex("DecisionDeadline")
+                        .HasDatabaseName("ix_change_requests_decision_deadline")
+                        .HasFilter("status = 'Pending' AND decision_deadline IS NOT NULL");
 
                     b.HasIndex("TargetType", "TargetId")
                         .IsUnique()

@@ -6,6 +6,7 @@ using CoParent.Modules.Identity.Domain;
 using CoParent.Modules.Identity.Endpoints;
 using CoParent.Modules.Identity.Infrastructure;
 using CoParent.Modules.Identity.Infrastructure.Persistence;
+using CoParent.SharedKernel.Accounts;
 using CoParent.SharedKernel.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -49,6 +50,13 @@ public static class IdentityModule
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<IAccountRemoval, AccountRemoval>();
         services.AddScoped<IParentSessions, ParentSessions>();
+
+        // Sign in with Google (#642): off until a client id and secret are set. Its HttpClient logs nothing (tokens).
+        services.AddOptions<GoogleSignInOptions>().BindConfiguration(GoogleSignInOptions.Section);
+        services.AddHttpClient(GoogleSignInClient.ClientName, client => client.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
+        services.AddSingleton<GoogleSigningKeys>();
+        services.AddScoped<GoogleSignInClient>();
+        services.AddScoped<IGoogleSignInAccount, GoogleSignInAccount>();
 
         // Identity rebuilds the principal when it re-checks the security stamp; keep the shared-device binding (#153).
         services.Configure<SecurityStampValidatorOptions>(options => options.OnRefreshingPrincipal = context =>
