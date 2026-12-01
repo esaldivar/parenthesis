@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 60
     services:
       postgres:
-        image: postgres:17.11-alpine
+        image: postgres:17.12-alpine
         env:
           POSTGRES_USER: e2e
           POSTGRES_PASSWORD: e2e
@@ -26,7 +26,7 @@ jobs:
           --health-cmd "pg_isready -U e2e -d coparent"
           --health-interval 5s --health-timeout 3s --health-retries 10
       mailpit:
-        image: axllent/mailpit:v1.33.0
+        image: axllent/mailpit:v1.34.0
         env:
           MP_SMTP_AUTH_ACCEPT_ANY: "1"
           MP_SMTP_AUTH_ALLOW_INSECURE: "1"
