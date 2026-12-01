@@ -104,20 +104,38 @@ describe('Shared Caregivers sheet', () => {
     });
   });
 
-  it('confirms removal in the sheet and keeps the record until confirmed', async () => {
+  it('archives on Remove after the Figma confirmation, and keeps the record until confirmed', async () => {
     const list: CaregiverList = { version: 5, caregivers: [{ id: 'cg-1', details, myRating: null, averageRating: null, addedBy: 'Parent' }] };
     const api = { caregivers: vi.fn(async () => list), removeCaregiver: vi.fn(async () => undefined) };
     const { fixture, host, button } = await setup(api);
     button('Remove').click();
     fixture.detectChanges();
-    expect(host.querySelector('#caregiver-sheet-title')?.textContent).toBe('Remove caregiver');
+    expect(host.querySelector('#caregiver-sheet-title')?.textContent).toBe('Archive confirmation');
     expect(host.querySelector('dialog')?.textContent).toContain('Casey Park');
-    button('Cancel removal').click();
+    expect(host.querySelector('dialog')?.textContent).toContain('Archive this caregiver? The record can be restored later.');
+    button('Cancel').click();
     fixture.detectChanges();
     expect(api.removeCaregiver).not.toHaveBeenCalled();
     button('Remove').click();
     fixture.detectChanges();
-    button('Confirm removal').click();
+    button('Archive caregiver').click();
     await vi.waitFor(() => expect(api.removeCaregiver).toHaveBeenCalledWith('family', 'kai', 'cg-1', 5));
+    await vi.waitFor(() => expect(host.textContent).toContain('Caregiver archived.'));
+  });
+
+  it('lists archived caregivers and restores one with the current version', async () => {
+    const list: CaregiverList = {
+      version: 7, caregivers: [{ id: 'cg-1', details, myRating: null, averageRating: null, addedBy: 'Parent' }],
+      archived: [{ id: 'cg-2', name: 'Robin Lee', archivedAt: '2026-11-30T15:00:00Z' }],
+    };
+    const api = { caregivers: vi.fn(async () => list), restoreCaregiver: vi.fn(async () => undefined) };
+    const { fixture, host } = await setup(api);
+    expect(host.querySelector('.archived summary')?.textContent).toContain('Archived caregivers (1)');
+    const restore = host.querySelector<HTMLButtonElement>('[aria-label="Restore Robin Lee"]');
+    expect(restore?.textContent?.trim()).toBe('Restore');
+    restore!.click();
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(api.restoreCaregiver).toHaveBeenCalledWith('family', 'kai', 'cg-2', 7));
+    await vi.waitFor(() => expect(host.textContent).toContain('Caregiver restored.'));
   });
 });

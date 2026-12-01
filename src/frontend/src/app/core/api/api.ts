@@ -160,9 +160,18 @@ export interface Caregiver {
   readonly addedBy: string;
 }
 
+/** A removed (archived) caregiver that either parent can restore (#664). */
+export interface ArchivedCaregiver {
+  readonly id: string;
+  readonly name: string;
+  readonly archivedAt: string;
+}
+
 export interface CaregiverList {
   readonly version: number;
   readonly caregivers: readonly Caregiver[];
+  /** Newest first; absent from servers older than archiving. */
+  readonly archived?: readonly ArchivedCaregiver[];
 }
 
 export interface EmergencyContact {
@@ -1188,6 +1197,8 @@ export class Api {
       : this.http.post<void>(this.caregiversUrl(familyId, childId), body));
   removeCaregiver = (familyId: string, childId: string, id: string, version: number) =>
     this.call(this.http.delete<void>(this.caregiversUrl(familyId, childId) + '/' + encodeURIComponent(id), { params: { version } }));
+  restoreCaregiver = (familyId: string, childId: string, id: string, version: number) =>
+    this.call(this.http.post<void>(this.caregiversUrl(familyId, childId) + '/' + encodeURIComponent(id) + '/restore', null, { params: { version } }));
   rateCaregiver = (familyId: string, childId: string, id: string, rating: number | null) =>
     this.call(this.http.put<void>(this.caregiversUrl(familyId, childId) + '/' + encodeURIComponent(id) + '/rating', { rating }));
 

@@ -652,6 +652,43 @@ public sealed class ChildAccessTests(ApiFactory api) : IAsyncLifetime
             .GetProperty("details").GetProperty("role").GetString());
     }
 
+    [Fact]
+    public async Task Removing_a_caregiver_archives_it_and_either_parent_can_restore_it()
+    {
+        using var family = await FamilyWithKaiAsync();
+        var path = $"/api/families/{family.FamilyId}/children/{family.KaiId}/essentials/caregivers";
+        var details = new { name = "Neighbor Sam", phone = "214-555-0120" };
+        Assert.Equal(HttpStatusCode.NoContent, (await family.Dad.PostAsync(path, new { version = 0, details })).StatusCode);
+        var list = await JsonAsync(await family.Dad.GetAsync(path));
+        var id = list.GetProperty("caregivers")[0].GetProperty("id").GetGuid();
+        Assert.Equal(0, list.GetProperty("archived").GetArrayLength());
+
+        // Remove archives (#664): gone from the list, kept with its name under Archived, and its phone free to reuse.
+        var version = list.GetProperty("version").GetInt32();
+        Assert.Equal(HttpStatusCode.NoContent, (await family.Dad.SendAsync(HttpMethod.Delete, $"{path}/{id}?version={version}")).StatusCode);
+        list = await JsonAsync(await family.Mom.GetAsync(path));
+        Assert.Equal(0, list.GetProperty("caregivers").GetArrayLength());
+        var archived = list.GetProperty("archived")[0];
+        Assert.Equal(id, archived.GetProperty("id").GetGuid());
+        Assert.Equal("Neighbor Sam", archived.GetProperty("name").GetString());
+        Assert.False(archived.TryGetProperty("details", out _));
+
+        // An archived caregiver can't be edited, rated or archived again.
+        version = list.GetProperty("version").GetInt32();
+        Assert.Equal(HttpStatusCode.NotFound, (await family.Mom.SendAsync(HttpMethod.Put, $"{path}/{id}/rating", new { rating = 2 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await family.Mom.SendAsync(HttpMethod.Put, $"{path}/{id}", new { version, details })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await family.Mom.SendAsync(HttpMethod.Delete, $"{path}/{id}?version={version}")).StatusCode);
+
+        // The other parent restores it, with a stale version rejected first.
+        Assert.Equal(HttpStatusCode.Conflict, (await family.Mom.PostAsync($"{path}/{id}/restore?version={version - 1}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await family.Mom.PostAsync($"{path}/{id}/restore?version={version}")).StatusCode);
+        list = await JsonAsync(await family.Dad.GetAsync(path));
+        Assert.Equal(0, list.GetProperty("archived").GetArrayLength());
+        Assert.Equal("214-555-0120", list.GetProperty("caregivers")[0].GetProperty("details").GetProperty("phone").GetString());
+        version = list.GetProperty("version").GetInt32();
+        Assert.Equal(HttpStatusCode.NotFound, (await family.Dad.PostAsync($"{path}/{id}/restore?version={version}")).StatusCode);
+    }
+
     private async Task<ApiSession> PairedTabletAsync(TestFamily family)
     {
         var tablet = await ApiSession.StartAsync(api);
