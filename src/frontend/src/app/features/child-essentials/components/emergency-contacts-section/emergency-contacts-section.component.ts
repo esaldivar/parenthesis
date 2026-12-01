@@ -24,7 +24,7 @@ export function validPhone(control: AbstractControl<string>): ValidationErrors |
   return digits >= 7 && digits <= 15 && /^[\d\s+\-().]+$/.test(value) ? null : { phone: true };
 }
 
-type Panel = { kind: 'remove' | 'copy'; index: number } | { kind: 'duplicate'; index: number };
+type Panel = { kind: 'remove' | 'copy' | 'callFirst'; index: number } | { kind: 'duplicate'; index: number };
 
 @Component({
   selector: 'app-emergency-contacts-section',
@@ -106,6 +106,23 @@ type Panel = { kind: 'remove' | 'copy'; index: number } | { kind: 'duplicate'; i
                 <button type="button" class="action primary" [disabled]="busy()" (click)="remove(open.index)">{{ 'essentials.emergency.removeContact' | tr }}</button>
                 <button type="button" class="action secondary" [disabled]="busy()" (click)="closePanel()">{{ 'feature.cancel' | tr }}</button>
               </div>
+            } @else if (open.kind === 'callFirst') {
+              <!-- Frame 729:13542, opened from Change on the Call first card (owner decision 2026-12-01). -->
+              <h4 id="contact-panel-title" class="state-heading">{{ 'essentials.emergency.changeCallFirst' | tr }}</h4>
+              <fieldset class="choices" [disabled]="busy()">
+                <legend>{{ 'essentials.emergency.chooseCallFirst' | tr: { name: childName() } }}</legend>
+                @for (item of saved.contacts; track item.id ?? item.phone; let position = $index) {
+                  <label class="check"><input type="radio" name="call-first-choice" [checked]="callFirstChoice() === position"
+                    (change)="callFirstChoice.set(position)" aria-describedby="call-first-one" />
+                    <span>{{ item.name }} · {{ optionLabel(item.relationship, locale.locale()) }}</span></label>
+                }
+              </fieldset>
+              <p id="call-first-one" class="muted">{{ 'essentials.emergency.callFirstOne' | tr }}</p>
+              @if (error()) { <p role="alert" class="message">{{ error() }}</p> }
+              <div class="actions">
+                <button type="button" class="action primary" [disabled]="busy()" (click)="saveCallFirst()">{{ 'feature.save' | tr }}</button>
+                <button type="button" class="action secondary" [disabled]="busy()" (click)="closePanel()">{{ 'feature.cancel' | tr }}</button>
+              </div>
             } @else {
               <h4 id="contact-panel-title" class="state-heading">{{ 'feature.copy.contact' | tr }}</h4>
               <p>{{ 'essentials.emergency.copyIntro' | tr: { name: contact.name } }}</p>
@@ -156,6 +173,10 @@ type Panel = { kind: 'remove' | 'copy'; index: number } | { kind: 'duplicate'; i
                 <div class="manage">
                   <button type="button" class="action secondary small" [disabled]="busy()" (click)="edit(index)">{{ 'feature.edit' | tr }}</button>
                   <button type="button" class="action secondary small" [disabled]="busy()" (click)="openPanel('remove', index)">{{ 'feature.remove' | tr }}</button>
+                  @if (contact.callFirst && saved.contacts.length > 1) {
+                    <button type="button" class="action secondary small" [disabled]="busy()" (click)="openPanel('callFirst', index)">
+                      {{ 'essentials.emergency.change' | tr }}<span class="visually-hidden"> {{ 'essentials.emergency.changeCallFirst' | tr }}</span></button>
+                  }
                 </div>
                 @if (otherChildren().length) {
                   <div class="copy">
@@ -204,6 +225,8 @@ export class EmergencyContactsSection {
   /** The removal or copy confirmation open in the panel (frames 729:11246, 729:11734). */
   protected readonly panel = signal<Panel | null>(null);
   protected readonly copyTarget = signal('');
+  /** The contact picked in the Change Call first contact panel (frame 729:13542). */
+  protected readonly callFirstChoice = signal(0);
   /** The last save failed: Save becomes Retry, with the form kept (frame 729:10702). */
   protected readonly failed = signal(false);
   /** Another contact on this child's list already has the phone number being saved (frame 729:12738). */
@@ -317,10 +340,18 @@ export class EmergencyContactsSection {
     if (await this.write(contacts)) this.closeForm();
   }
 
-  protected openPanel(kind: 'remove' | 'copy', index: number): void {
+  protected openPanel(kind: 'remove' | 'copy' | 'callFirst', index: number): void {
     this.error.set('');
     this.notice.set('');
+    this.callFirstChoice.set(index);
     this.panel.set({ kind, index });
+  }
+
+  /** One Call first contact per child: the chosen one gets it, every other contact loses it. */
+  protected async saveCallFirst(): Promise<void> {
+    const choice = this.callFirstChoice();
+    const contacts = this.view()?.contacts.map((item, position) => ({ ...item, callFirst: position === choice }));
+    if (contacts && await this.write(contacts)) this.closePanel();
   }
 
   protected closePanel(): void {
