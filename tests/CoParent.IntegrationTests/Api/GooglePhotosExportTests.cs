@@ -83,7 +83,8 @@ public sealed class GooglePhotosExportTests(ApiFactory api) : IAsyncLifetime
         var view = await JsonAsync(connected);
 
         Assert.Equal("https://accounts.google.com/o/oauth2/v2/auth", url.GetLeftPart(UriPartial.Path));
-        Assert.Equal(Scope, query["scope"].ToString());
+        // Only this service's own scope, plus "openid email" so Parenthesis knows which Google account was chosen (#642).
+        Assert.Equal($"{Scope} openid email", query["scope"].ToString());
         Assert.Equal(ClientId, query["client_id"].ToString());
         Assert.Equal($"{ApiFactory.PublicBaseUrl}/settings/google-photos", query["redirect_uri"].ToString());
         Assert.Equal("S256", query["code_challenge_method"].ToString());
@@ -770,7 +771,7 @@ public sealed class GooglePhotosExportTests(ApiFactory api) : IAsyncLifetime
 
                 _validAccess[access] = true;
                 _validRefresh[RefreshTokenFor(n)] = true;
-                return Json(HttpStatusCode.OK, new { access_token = access, refresh_token = RefreshTokenFor(n), expires_in = 3599, scope = GrantedScope });
+                return Json(HttpStatusCode.OK, new { access_token = access, refresh_token = RefreshTokenFor(n), expires_in = 3599, scope = GrantedScope, id_token = TestIdToken(ClientId) });
             }
 
             if (!_validRefresh.ContainsKey(form["refresh_token"].ToString()))
@@ -784,5 +785,12 @@ public sealed class GooglePhotosExportTests(ApiFactory api) : IAsyncLifetime
 
         private static HttpResponseMessage Json(HttpStatusCode status, object body) =>
             new(status) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
+    }
+
+    /// <summary>An unsigned ID token naming a synthetic tester, as Google's token endpoint returns with "openid email" (#642).</summary>
+    private static string TestIdToken(string clientId)
+    {
+        static string Part(object value) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value)));
+        return $"{Part(new { alg = "RS256", typ = "JWT" })}.{Part(new { iss = "https://accounts.google.com", aud = clientId, sub = "sub-tester", email = "tester@example.test", email_verified = true })}.signature";
     }
 }

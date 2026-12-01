@@ -33,6 +33,7 @@ internal static class AuthEndpoints
         anonymous.MapPost("/register", RegisterAsync);
         anonymous.MapPost("/login", LoginAsync);
         AccountRecoveryEndpoints.Map(anonymous);
+        GoogleSignInEndpoints.Map(anonymous, api);
 
         api.MapPost("/auth/logout", LogoutAsync).WithTags("Auth").WithMetadata(new ChildSessionAllowed());
         api.MapGet("/me", MeAsync).WithTags("Me");

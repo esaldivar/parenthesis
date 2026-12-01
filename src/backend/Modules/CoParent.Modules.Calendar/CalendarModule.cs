@@ -25,9 +25,16 @@ public static class CalendarModule
     {
         services.AddModuleDbContext<CalendarDbContext>();
         services.AddKeyedSingleton(TodayClock, TimeProvider.System);
-        services.AddScoped<IApprovalTargetHandler, CalendarCreateHandler>();
-        services.AddScoped<IApprovalTargetHandler, JointEventCreateHandler>();
-        services.AddScoped<IApprovalTargetHandler, CalendarModifyHandler>();
+        services.AddScoped<CalendarCreateHandler>();
+        services.AddScoped<JointEventCreateHandler>();
+        services.AddScoped<CalendarModifyHandler>();
+        services.AddScoped<IApprovalTargetHandler>(sp => sp.GetRequiredService<CalendarCreateHandler>());
+        services.AddScoped<IApprovalTargetHandler>(sp => sp.GetRequiredService<JointEventCreateHandler>());
+        services.AddScoped<IApprovalTargetHandler>(sp => sp.GetRequiredService<CalendarModifyHandler>());
+        // The invitations that can take a Maybe answer (#757).
+        services.AddScoped<IMaybeTarget>(sp => sp.GetRequiredService<CalendarCreateHandler>());
+        services.AddScoped<IMaybeTarget>(sp => sp.GetRequiredService<JointEventCreateHandler>());
+        services.AddScoped<IMaybeTarget>(sp => sp.GetRequiredService<CalendarModifyHandler>());
         services.AddScoped<IApprovalTargetHandler, CalendarCancelHandler>();
         services.AddScoped<IParentDepartureHandler, CalendarDeparture>();
         services.AddScoped<IEventPhotoCalendar, EventPhotoCalendar>();
@@ -52,6 +59,7 @@ public static class CalendarModule
         services.AddSingleton<GoogleCalendarClient>();
         services.AddSingleton<GoogleCalendarTokens>();
         services.AddSingleton<GoogleCalendarSyncSignal>();
+        services.AddScoped<IGoogleServiceConnection, GoogleCalendarServiceConnection>();
         services.AddSingleton<GoogleCalendarSync>();
         services.AddSingleton<IGoogleCalendarSync>(sp => sp.GetRequiredService<GoogleCalendarSync>());
         services.AddHostedService<GoogleCalendarSyncWorker>();

@@ -6,7 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../../../app.routes';
 import { CalendarEvent, Reminder } from '../../../../core/api/api';
 import { CalendarCache } from '../../../../core/cache/calendar-cache';
-import { COLD_START_RETRY_MS, SLOW_LOAD_MS } from './calendar-page.component';
+import { COLD_START_RETRY_MS, NOTICE_DELAY_MS, SLOW_LOAD_MS } from './calendar-page.component';
 import { axeViolations } from '../../../../../testing/axe';
 import { CHILDREN, MEMBERS, event, reminder } from '../../../../../testing/calendar-fixtures';
 import { fakeAuth } from '../../../../../testing/fake-auth';
@@ -70,6 +70,8 @@ describe('the calendar page', () => {
 
   const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
   const main = () => document.querySelector('app-calendar-page') as HTMLElement;
+  /** A Month bar's accessible name: its screen-reader text (#729). */
+  const barName = (bar: Element) => bar.querySelector('.visually-hidden')?.textContent ?? '';
 
   function click(label: string, within: Element = main()) {
     const match = [...within.querySelectorAll<HTMLElement>('button, a')].find((b) => text(b) === label);
@@ -428,9 +430,9 @@ describe('the calendar page', () => {
       ['6 / 8', true, false],
       ['1 / 6', false, true],
     ]);
-    expect(bars[0].getAttribute('aria-label')).toContain('Robotics camp');
-    expect(bars[0].getAttribute('aria-label')).toContain('Oct 23 – Oct 29');
-    expect(bars[1].getAttribute('aria-label')).toContain('Continues from last week.');
+    expect(barName(bars[0])).toContain('Robotics camp');
+    expect(barName(bars[0])).toContain('Oct 23 – Oct 29');
+    expect(barName(bars[1])).toContain('Continues from last week.');
     expect(text(bars[1])).toContain('Robotics camp');
 
     bars[1].click();
@@ -451,6 +453,22 @@ describe('the calendar page', () => {
     expect(text(dialog)).toContain('Cancellation pending');
     expect(text(dialog)).not.toContain('Cancel event…');
     expect(http.match((r) => r.method !== 'GET')).toHaveLength(0);
+  });
+
+  it('announces a handed-over confirmation once, after arriving has moved focus and rendered the week (#650)', async () => {
+    // As in the app: the shell is already showing (here, the calendar, then Home) when a page hands over its message.
+    const { harness } = await open('/calendar?date=2026-10-27');
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
+    await settle(harness);
+    void router.navigateByUrl('/calendar?date=2026-10-20', { state: { calendarNotice: '“Soccer practice” is on the calendar.' } });
+    (await eventsRequest()).flush([]);
+    await settle(harness);
+    // Not while focus moves to the page and its heading renders...
+    expect(toastText()).toBe('');
+    // ...but shortly after, once, in the polite live region.
+    await new Promise((resolve) => setTimeout(resolve, NOTICE_DELAY_MS + 50));
+    expect(toastText()).toBe('“Soccer practice” is on the calendar.');
   });
 
   it.each([403, 404])('removes an unavailable stale block after a %s and refreshes without showing actions', async (status) => {
@@ -515,7 +533,7 @@ describe('the calendar page', () => {
       startsAt: `2026-11-${String(day).padStart(2, '0')}T06:00:00Z`,
       endsAt: `2026-11-${String(day + 1).padStart(2, '0')}T06:00:00Z`,
     })));
-    const labels = [...main().querySelectorAll('app-calendar-month button.bar')].map((bar) => bar.getAttribute('aria-label'));
+    const labels = [...main().querySelectorAll('app-calendar-month button.bar')].map(barName);
     expect(labels).toHaveLength(2);
     expect(labels[0]).toContain('Saturday, November 7, 2026');
     expect(labels[1]).toContain('Saturday, November 14, 2026');

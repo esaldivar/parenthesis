@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using CoParent.SharedKernel.Accounts;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 
@@ -54,7 +55,7 @@ internal sealed class GoogleCalendarException : Exception
     public HttpStatusCode? Status { get; }
 }
 
-internal sealed record GoogleTokens(string? RefreshToken, string AccessToken, TimeSpan ExpiresIn, string? Scope);
+internal sealed record GoogleTokens(string? RefreshToken, string AccessToken, TimeSpan ExpiresIn, string? Scope, string? IdToken = null);
 
 /// <summary>
 /// Google's OAuth and Calendar REST APIs, through the <see cref="ClientName"/> HttpClient, which has no request
@@ -75,15 +76,21 @@ internal sealed class GoogleCalendarClient(IHttpClientFactory clients, IOptions<
     /// The consent page. <c>access_type=offline</c> and <c>prompt=consent</c> make Google issue a refresh token every
     /// time, including when the parent reconnects.
     /// </summary>
-    public Uri AuthorizeUrl(Uri redirectUri, string state, string codeChallenge) =>
+    /// <remarks>
+    /// <c>openid email</c> come with the calendar scope only so Parenthesis knows which Google account was chosen (#642);
+    /// <paramref name="loginHint"/> suggests the account (the shared integration account, or the sign-in one), and
+    /// <paramref name="selectAccount"/> lets the parent pick another when nothing requires a particular one.
+    /// </remarks>
+    public Uri AuthorizeUrl(Uri redirectUri, string state, string codeChallenge, string? loginHint = null, bool selectAccount = true) =>
         new(QueryHelpers.AddQueryString(AuthorizeEndpoint.ToString(), new Dictionary<string, string?>
         {
             ["client_id"] = options.Value.ClientId,
             ["redirect_uri"] = redirectUri.ToString(),
             ["response_type"] = "code",
-            ["scope"] = GoogleCalendarOptions.Scope,
+            ["scope"] = $"{GoogleCalendarOptions.Scope} {GoogleAccountChoice.IdentityScopes}",
             ["access_type"] = "offline",
-            ["prompt"] = "consent",
+            ["prompt"] = selectAccount ? "consent select_account" : "consent",
+            ["login_hint"] = loginHint,
             ["include_granted_scopes"] = "false",
             ["state"] = state,
             ["code_challenge"] = codeChallenge,
@@ -201,7 +208,7 @@ internal sealed class GoogleCalendarClient(IHttpClientFactory clients, IOptions<
 
         var token = await response.Content.ReadFromJsonAsync<TokenResponse>(_json, cancellationToken);
         return token?.AccessToken is { Length: > 0 } access
-            ? new GoogleTokens(token.RefreshToken, access, TimeSpan.FromSeconds(Math.Max(token.ExpiresIn, 60)), token.Scope)
+            ? new GoogleTokens(token.RefreshToken, access, TimeSpan.FromSeconds(Math.Max(token.ExpiresIn, 60)), token.Scope, token.IdToken)
             : throw new GoogleCalendarException(GoogleFailure.Transient);
     }
 
@@ -248,5 +255,6 @@ internal sealed class GoogleCalendarClient(IHttpClientFactory clients, IOptions<
         [property: JsonPropertyName("access_token")] string? AccessToken,
         [property: JsonPropertyName("refresh_token")] string? RefreshToken,
         [property: JsonPropertyName("expires_in")] int ExpiresIn,
-        [property: JsonPropertyName("scope")] string? Scope);
+        [property: JsonPropertyName("scope")] string? Scope,
+        [property: JsonPropertyName("id_token")] string? IdToken = null);
 }

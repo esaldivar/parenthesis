@@ -64,6 +64,7 @@ internal sealed class CalendarDbContext(DbContextOptions<CalendarDbContext> opti
             e.HasMany(x => x.Children).WithOne().HasForeignKey(c => c.EventId);
             e.Navigation(x => x.Children).AutoInclude();
             e.Property(x => x.PendingChange).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.MaybeReason).HasMaxLength(CalendarEvent.MaybeReasonMaxLength);
             e.OwnsOne(x => x.Proposed, p =>
             {
                 p.Property(x => x.Title).HasMaxLength(CalendarEvent.TitleMaxLength);
@@ -155,6 +156,8 @@ internal sealed class CalendarDbContext(DbContextOptions<CalendarDbContext> opti
         {
             g.ToTable("google_connections");
             g.Property(x => x.GoogleCalendarId).HasMaxLength(GoogleCalendarConnection.CalendarIdMaxLength);
+            g.Property(x => x.GoogleAccountId).HasMaxLength(255);
+            g.Property(x => x.GoogleAccountEmail).HasMaxLength(320);
             g.Property(x => x.Status).HasConversion<string>().HasMaxLength(24);
             g.Property(x => x.Problem).HasConversion<string>().HasMaxLength(24);
             g.PrimitiveCollection(x => x.CopyTypes).ElementType(t => t.HasConversion<string>());
