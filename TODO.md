@@ -471,6 +471,10 @@ that points back here.
 - [ ] **Child Essentials Routines redesign (#666, M5, owner-approved Figma page 811:194).**
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
   - [ ] Dark-mode tab and subcard fills were matched from the dark frames' look, not read value by value; confirm.
+  - [ ] Owner retest of the December 1 fixes (branch `feat/666-routines-figma-states`): edit, save failed (Retry) and
+    conflict show only the form; history only, with Close history; the other parent's heading, explanation and filled
+    Use in both homes; "{name}'s shared routines" with its explanation; the empty Shared state; the My routines heading;
+    the Add form's "Routine name", plain checkboxes and Save.
 - [ ] **One shared photo per child for both parents (#653, owner decision November 16, 2026).** Either parent sets it;
   the picker shows the child's own photo, else the shared one.
   - [ ] Owner retest on the dev site: Dad, signed in on the shared device, sees the photo Mom chose for each child.

@@ -5,7 +5,7 @@ export const essentialsTranslations = {
   "essentials.copy.childHeading": ["{name}’s essentials", "Información esencial de {name}"],
   "essentials.copy.allEssentials": ["All of {name}’s essentials", "Toda la información esencial de {name}"],
   "essentials.copy.ownerRoutines": ["{name}’s routines", "Rutinas de {name}"],
-  "essentials.copy.ownerSharedRoutine": ["{name}’s shared routine", "Rutina compartida de {name}"],
+  "essentials.copy.ownerSharedRoutine": ["{name}’s shared routines", "Rutinas compartidas de {name}"],
   "essentials.copy.updated": ["{name}’s {subject} updated", "Se actualizó {subject} de {name}"],
   "essentials.copy.thisChild": ["this child", "este hijo o hija"],
   "essentials.copy.caregiverPartial": ["Couldn’t save for {names}. Retry to add the missing caregiver.", "No se pudo guardar para {names}. Vuelve a intentarlo para agregar al cuidador que falta."],
