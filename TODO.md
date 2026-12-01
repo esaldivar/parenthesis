@@ -121,6 +121,8 @@ that points back here.
   window, and with reduced motion. Review the Figma deviations listed in the PR.
 - [ ] **Messages background leaves (#724, M5).** Faint theme leaves behind the Messages conversation and the phone
   Transcripts screen (the compact chat stays plain). Owner check on Development in both themes on phone and desktop.
+  - [ ] Retest phone Transcripts after the December 1 fix: the leaves now sit as in Figma 2123:406 / 2123:430 (top right
+    by the heading, mirrored left behind Saved transcripts), measured from the top instead of the screen bottom.
 - [ ] Verify the Family Memories artwork and cards on Development at phone and desktop widths in both themes (#520).
 - [ ] **Family Memories timeline redesign (#717, M5).** Month headings on a thin rail, album-style covers, and a coral
   time-left bar with "Open to save photos" in each memory's final week; an album-sheet empty state; the memory
