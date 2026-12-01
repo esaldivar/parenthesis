@@ -109,6 +109,9 @@ that points back here.
   art as a faint background. Every action, the PDF report and the attention dot are unchanged.
   - [ ] Owner check on Development: overview, an agreed fund, a proposal from the co-parent, a Child Support record
     and the empty state, on phone and desktop, in both themes and in English and Spanish.
+  - [ ] Retest the phone record page after the December 1 fix: it starts at "All shared records" with no overview
+    hero, New request or transaction report above it (Figma 2060:1761, 2060:1507).
+  - [ ] Owner: the agreed record's vertical thermometer vs Figma's horizontal progress bar (deviation in PR #722).
 - [ ] **Desktop shell fills the laptop window (#727, M5).** Owner check on Development: on a laptop window in both
   themes, Home, Records and Calendar keep the sidebar and content to the window's bottom with no empty strip.
 - [x] **Short desktop window with Messages open (#727 follow-up).** At 1024×600 the open Messages panel covers all but
