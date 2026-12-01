@@ -86,13 +86,20 @@ import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../auth/form-styles';
       .lead {
         text-align: center;
       }
+      /* Two to a row on phones, with an odd last profile centered under them (Figma 1723:318); one row of up to
+         three on wider screens (1716:268). */
       .tiles {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
         gap: var(--space-4);
         margin: 0;
         padding: 0;
         list-style: none;
+      }
+      .tiles > li {
+        flex: 0 0 calc((100% - var(--space-4)) / 2);
+        min-width: 0;
       }
       /* Photo circles with names, no tile box (Figma Request #1, owner's choice, #697). */
       .tile {
@@ -116,9 +123,16 @@ import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../auth/form-styles';
         overflow-wrap: anywhere;
       }
       @media (min-width: 768px) {
+        .tiles {
+          gap: var(--space-4) 2.5rem;
+        }
+        .tiles > li {
+          flex: 0 1 14rem;
+        }
         .tile app-avatar {
-          /* Overrides the 72 px phone size set on the element: larger photos on wider screens. */
-          --size: 152px !important;
+          /* Overrides the 72 px phone size set on the element: 152 px photos at 1280 that grow with the window, as in
+             the Figma desktop frame (about 173 px at 1440). */
+          --size: clamp(152px, 11.875vw, 176px) !important;
         }
         .tile__name {
           font-family: var(--font-family-heading);

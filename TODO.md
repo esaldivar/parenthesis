@@ -677,6 +677,11 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
 - [ ] #697 (Request #1 sign-up and profile picker designs): Owner checks the picker, PIN, pairing, Settings
   › Children/Devices and Approvals screens on the dev site in both themes; they need a signed-in family, so only
   sign-in, sign-up and /pair were screenshotted locally.
+  - [ ] Retest the December 1 acceptance fixes: the alert icon on a wrong PIN, Show/Hide PIN on the PIN and
+    new-PIN fields, the third profile centred on phones, the paused panel (soft surface, left-aligned actions,
+    outlined Try again), and the larger desktop photos and logo.
+  - [ ] Owner: decide whether the desktop "Who's using Parenthesis" page keeps the language picker (Figma's
+    frame omits it; it stays until decided).
 - [ ] Fix the Google Calendar runbook's scope tier: it says the Calendar scope is sensitive, but the console reading in
   the Photos tracker says non-sensitive; re-check in the console first (#643).
 
