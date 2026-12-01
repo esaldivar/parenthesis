@@ -28,6 +28,7 @@ that points back here.
 - [ ] **Calendar item detail refinements (#730).** Review the Confirmed stamp, photo states, and required-checklist clipboard playback at phone and desktop sizes in both themes after the change reaches Development. Verify reduced motion, keyboard focus, and screen-reader announcements in the browser.
 
 - [ ] **Approved parent Diary redesign (#712).** Implementation includes newest-first desktop spreads, brass page controls, reduced-motion-aware page turns, alternating mobile sheets and a return-to-newest arrow. After deployment, review the approved Figma layouts in both themes with keyboard and a real screen reader. Live shared-entry API integration remains outside this presentation change; sample entries stay opt-in and development-only. Photos is tracked by #710 and Artwork by #714.
+  - [ ] Retest the phone sheets after the December 1 fix: a long entry ("A little garden") stays inside the 470px sheet, fades out and opens whole from "Read the whole entry" at 390px and 320px in both themes; the date clears the top edge. NVDA check of the reader on Development is still required.
 - [ ] **Stationary desktop sidebar and leaf footer (#676).** Restore the full-height sidebar and visible leaf/tagline,
   with only the main desktop pane scrolling. Verify owner acceptance after the fix reaches the development site.
 - [ ] **Backend module layout (#570).** Move map and conventions in
@@ -87,6 +88,11 @@ that points back here.
   - [ ] Save hearts and the single parent comment through the From Your Kids API (`KidsContentReader.heart` and
     `.comment`) once it exists. Until then they only change the development sample, and the page says nothing was
     sent. Real photos, `heartPending`, `commentState` and failure states are already wired in `KidsPhotos`.
+  - [ ] Replace the Artwork and Photos category icons (`artwork-icon.webp`, `photos-icon.webp`) with Figma's clean
+    originals (1672:295, 1232×1277; 1672:299, 1407×1118), as was done for the Diary icon. The current files have a light
+    matte and cropped edges in dark mode (December 1 acceptance). The originals could not be downloaded from the cloud
+    session; export them from Figma into `public/art/from-your-kids/`.
+  - [ ] Retest the clean "From Your Kids" banner on Photos and Artwork in dark mode (December 1 fix).
   - [x] Diary (#712) and Artwork (#714) design handoffs.
 - [ ] **From Your Kids Artwork redesign (#714, M5).** The new sage fridge (also when empty) with up to three newest
   drawings on magnets and a "View all artwork" Post-it, then the newest-first gallery on cream mats and the artwork
@@ -455,8 +461,10 @@ that points back here.
     12px outlined management buttons (November 18, 2026). Local checks are recorded in the fix PR;
     integrated browser and owner acceptance remain pending below.
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
-  - [ ] Owner decision: the frames show "Archive caregiver … can be restored later", but caregivers are removed
-    permanently today. Decide whether to build a recoverable archive (with restore) or keep permanent removal.
+  - [x] Owner decision (December 1, 2026): Remove archives with restore, as the frames show. Built on
+    `feat/essentials-state-panels`: archived caregivers keep their record (newest 30) and either parent restores them.
+  - [ ] Figma shows only the archive confirmation (635:1763). The "Archived caregivers" list with Restore uses the
+    section's existing styles; it needs a Figma design, then an owner check on the dev site.
   - [ ] School pickup isn't in the approved sheet; it stays as a checkbox so saved values aren't lost. Confirm with the owner.
   - [ ] Owner retest of the December 1 state fixes (branch `feat/essentials-state-panels`): loading and the empty list on
     the light state surface (frames 635:3500, 635:3423), and "Could not save. Your edits are preserved." (635:3246).
@@ -464,16 +472,21 @@ that points back here.
     frame's copy (617:475). Needs a clean version of the artwork in both places.
 - [ ] **Child Essentials Emergency Contacts redesign (#665, M5, owner-approved Figma page 715:194).**
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
-  - [ ] "Add to all children" isn't in the approved form; it stays as a checkbox so the existing workflow isn't lost.
-    Confirm with the owner.
+  - [x] "Add to all children" isn't in the approved form; it stays as a checkbox so the existing workflow isn't lost
+    (owner decision, December 1, 2026).
   - [ ] Owner retest of the December 1 state fixes (branch `feat/essentials-state-panels`): field errors once a field is
     left (729:9856), Keep editing / Discard on Cancel with a changed draft (729:10420), placeholder bars while loading
     (729:15007), one tinted load-failed message (729:15482), and the empty list's help and Add inside its panel (729:14534).
-  - [ ] "Change Call first contact" panel (729:13542): the approved frames show the panel but no control that opens it.
-    Ask the owner where it opens from, then build it.
+  - [ ] "Change Call first contact" panel (729:13542): built, opened from a Change button on the Call first card (owner
+    decision, December 1, 2026; the button isn't in Figma). Owner check on the dev site; it uses radios, not the frame's
+    checkboxes, because a child has one Call first contact.
 - [ ] **Child Essentials Routines redesign (#666, M5, owner-approved Figma page 811:194).**
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
   - [ ] Dark-mode tab and subcard fills were matched from the dark frames' look, not read value by value; confirm.
+  - [ ] Owner retest of the December 1 fixes (branch `feat/666-routines-figma-states`): edit, save failed (Retry) and
+    conflict show only the form; history only, with Close history; the other parent's heading, explanation and filled
+    Use in both homes; "{name}'s shared routines" with its explanation; the empty Shared state; the My routines heading;
+    the Add form's "Routine name", plain checkboxes and Save.
 - [ ] **One shared photo per child for both parents (#653, owner decision November 16, 2026).** Either parent sets it;
   the picker shows the child's own photo, else the shared one.
   - [ ] Owner retest on the dev site: Dad, signed in on the shared device, sees the photo Mom chose for each child.
@@ -680,6 +693,11 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
 - [ ] #697 (Request #1 sign-up and profile picker designs): Owner checks the picker, PIN, pairing, Settings
   › Children/Devices and Approvals screens on the dev site in both themes; they need a signed-in family, so only
   sign-in, sign-up and /pair were screenshotted locally.
+  - [ ] Retest the December 1 acceptance fixes: the alert icon on a wrong PIN, Show/Hide PIN on the PIN and
+    new-PIN fields, the third profile centred on phones, the paused panel (soft surface, left-aligned actions,
+    outlined Try again), and the larger desktop photos and logo.
+  - [ ] Owner: decide whether the desktop "Who's using Parenthesis" page keeps the language picker (Figma's
+    frame omits it; it stays until decided).
 - [ ] Fix the Google Calendar runbook's scope tier: it says the Calendar scope is sensitive, but the console reading in
   the Photos tracker says non-sensitive; re-check in the console first (#643).
 

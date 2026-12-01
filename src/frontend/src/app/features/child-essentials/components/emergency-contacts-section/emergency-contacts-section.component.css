@@ -154,3 +154,7 @@ input[aria-invalid='true'] { border-color: var(--color-state-invalid); }
   .art { display: none; }
   .card, .action, select, input, .state { border-color: CanvasText; }
 }
+/* Change Call first contact (frame 729:13542): the prompt, then one choice per contact, 16px apart. Radios, not the
+   frame's checkboxes, because a child has exactly one Call first contact. */
+.choices legend { margin-block-end: 1rem; padding: 0; font-size: 1rem; line-height: 1.5rem; }
+.choices .check { min-block-size: 2.75rem; overflow-wrap: anywhere; }

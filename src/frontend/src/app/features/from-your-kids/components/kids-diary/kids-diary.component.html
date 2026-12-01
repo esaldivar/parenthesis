@@ -68,17 +68,6 @@
     <p class="visually-hidden" role="status">
       {{ 'feature.diary.page.count' | tr: { page: spread() + 1, total: spreadCount() } }}
     </p>
-    <!-- The whole of a long entry: a modal dialog, so it traps focus, closes with Escape and gives focus back. -->
-    <dialog #reader class="reader" aria-labelledby="diary-reader-title" (close)="closeReader()">
-      @if (reading(); as entry) {
-        <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | appDate: 'longDate' }}</time>
-        <h3 id="diary-reader-title">{{ entry.title || ('feature.diary.entry.fallback' | tr) }}</h3>
-        <p class="entry-body">{{ entry.body }}</p>
-        <form method="dialog">
-          <button type="submit" class="reader__close">{{ 'feature.close' | tr }}</button>
-        </form>
-      }
-    </dialog>
   </section>
   <section class="mobile-sheets" aria-label="{{ 'feature.shared.diary' | tr }}">
     @for (entry of ordered(); track entry.id; let i = $index) {
@@ -89,12 +78,31 @@
         tabindex="-1"
         #sheet
       >
-        <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | appDate: 'longDate' }}</time>
-        <h3>{{ entry.title || ('feature.diary.entry.fallback' | tr) }}</h3>
-        <p class="entry-body">{{ entry.body }}</p>
+        <!-- Sheets keep the Figma size (29.375rem): a long entry is clipped like a desktop page and opens whole. -->
+        <div class="entry-text" #entryText [attr.data-entry]="entry.id" [class.is-clipped]="clipped().has(entry.id)">
+          <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | appDate: 'longDate' }}</time>
+          <h3>{{ entry.title || ('feature.diary.entry.fallback' | tr) }}</h3>
+          <p class="entry-body">{{ entry.body }}</p>
+        </div>
+        @if (clipped().has(entry.id)) {
+          <button type="button" class="read-more" (click)="read(entry)">
+            {{ 'kids.diary.readAll' | tr }}<span class="visually-hidden">: {{ entry.title || ('feature.diary.entry.fallback' | tr) }}</span>
+          </button>
+        }
       </article>
     }
   </section>
+  <!-- The whole of a long entry: a modal dialog, so it traps focus, closes with Escape and gives focus back. -->
+  <dialog #reader class="reader" aria-labelledby="diary-reader-title" (close)="closeReader()">
+    @if (reading(); as entry) {
+      <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | appDate: 'longDate' }}</time>
+      <h3 id="diary-reader-title">{{ entry.title || ('feature.diary.entry.fallback' | tr) }}</h3>
+      <p class="entry-body">{{ entry.body }}</p>
+      <form method="dialog">
+        <button type="submit" class="reader__close">{{ 'feature.close' | tr }}</button>
+      </form>
+    }
+  </dialog>
   @if (awayFromTop()) {
     <button
       type="button"

@@ -218,6 +218,20 @@ h3 {
     background-position: right center;
     padding-inline: 20% 18%;
   }
+  // Figma 1791:276: a fixed 470px sheet with a 312px writing block from 48px down, so the writing never reaches the
+  // page edges drawn into the artwork. A longer entry fades out and opens whole from "Read the whole entry".
+  .diary-sheet {
+    display: grid;
+    grid-template-rows: 19.5rem auto;
+    align-content: start;
+    block-size: 29.375rem;
+  }
+  .diary-sheet .entry-text {
+    padding-inline: 0;
+  }
+  .diary-sheet .read-more {
+    margin-inline-start: -0.5rem;
+  }
   .back-to-newest {
     display: inline-grid;
     position: fixed;

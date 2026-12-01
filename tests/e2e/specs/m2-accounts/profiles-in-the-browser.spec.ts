@@ -49,13 +49,13 @@ test.describe('Profiles, PINs and approvals in the browser', { tag: '@m2' }, () 
 
       await test.step('a wrong PIN says how many tries are left', async () => {
         await page.getByRole('link', { name: /Kai/ }).click();
-        await page.getByLabel('PIN').fill('1357');
+        await page.getByLabel('PIN', { exact: true }).fill('1357');
         await page.getByRole('button', { name: 'Go' }).click();
         await expect(page.getByRole('alert')).toHaveText('That PIN didn’t work. 2 tries left.');
       });
 
       await test.step('the right PIN opens the child’s space, with no parent pages', async () => {
-        await page.getByLabel('PIN').fill(KAI_PIN);
+        await page.getByLabel('PIN', { exact: true }).fill(KAI_PIN);
         await page.getByRole('button', { name: 'Go' }).click();
         await expect(page).toHaveURL(/\/kid$/);
         await expect(page.getByRole('heading', { level: 1, name: 'Welcome to your space' })).toBeVisible();
@@ -133,7 +133,7 @@ test.describe('Profiles, PINs and approvals in the browser', { tag: '@m2' }, () 
       // A child's own tablet opens straight to that child's PIN (owner decision on #153).
       await expect(page.getByRole('heading', { level: 1, name: 'Hi, Kai' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Back to profiles' })).toHaveCount(0);
-      await page.getByLabel('PIN').fill(KAI_PIN);
+      await page.getByLabel('PIN', { exact: true }).fill(KAI_PIN);
       await page.getByRole('button', { name: 'Go' }).click();
       await expect(page).toHaveURL(/\/kid$/);
     } finally {
