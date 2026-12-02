@@ -10,6 +10,10 @@ that points back here.
 
 ## Big projects
 
+- [ ] **From Your Kids banner (#801).** After promotion to Development, compare Photos and Artwork
+  with Diary on a phone and desktop in both themes. Verify the lettering is clean and the banner
+  appears at the same size in all three sections.
+
 - [ ] **Public search launch (#110, #111).** Verify metadata and share previews, approve the public URL list,
   and enable indexing on the production app when ready. Verify the domain, submit the production sitemap,
   and inspect its URLs in Search Console. See [the launch runbook](docs/runbooks/google-search-console.md).
@@ -705,8 +709,8 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
   - [ ] Retest the December 1 acceptance fixes: the alert icon on a wrong PIN, Show/Hide PIN on the PIN and
     new-PIN fields, the third profile centred on phones, the paused panel (soft surface, left-aligned actions,
     outlined Try again), and the larger desktop photos and logo.
-  - [ ] Owner: decide whether the desktop "Who's using Parenthesis" page keeps the language picker (Figma's
-    frame omits it; it stays until decided).
+  - [x] Owner: decide whether the desktop "Who's using Parenthesis" page keeps the language picker (Figma's
+    frame omits it). Decided December 1, 2026: keep it.
 - [x] Fix the Google Calendar runbook's scope tier: it now cites the November 5 console reading (non-sensitive) and
   leaves the live re-check to the owner (#643, PR #792).
 - [ ] **Google integrations evidence (#643).** Record in the Calendar runbook's
