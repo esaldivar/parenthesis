@@ -36,6 +36,7 @@ export const translations = {
   'signIn.forgot': ['Forgot your password?', '¿Olvidaste tu contraseña?'],
   'signIn.register': ['Create an account', 'Crear una cuenta'],
   'signIn.invalidCredentials': ["We couldn’t sign you in with that email and password. If you’ve just registered, confirm your email first.", 'No pudimos iniciar sesión con ese correo y contraseña. Si acabas de registrarte, primero confirma tu correo electrónico.'],
+  'route.landing': ['Co-parenting, organized together', 'La crianza compartida, organizada en equipo'],
   'auth.skip': ['Skip to main content', 'Ir al contenido principal'],
   'auth.privacy': ['Privacy', 'Privacidad'],
   'auth.language': ['Language', 'Idioma'],

@@ -734,7 +734,8 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
     `https://dev.parenthesisfamily.com/privacy` added for Testing.
   - [ ] Owner, Branding: before submitting for brand verification, switch the links to the production home page
     (`https://parenthesisfamily.com/`) and privacy policy (`https://parenthesisfamily.com/privacy`). Google needs a
-    public home page that describes the app and links the privacy policy; the dev home page redirects to sign-in.
+    public home page that describes the app and links the privacy policy; signed-out visitors to `/` get the public
+    landing page once #804 reaches the site (see below).
     Submit before switching to In production. Re-read Data Access and Audience in the production project if
     it isn't `parenthesis-dev`.
   - [ ] Owner: decide whether Parenthesis needs a terms of service page (none exists; Google's terms link is optional).
@@ -747,6 +748,25 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
     revoked access show the reconnect prompt with no silent failure; then the Photos demo video and submission.
   - [ ] Maps keys per environment restricted by API, quota and budget alert confirmed; separate OAuth clients planned
     for web, iOS and Android (#643 work list).
+
+- [ ] **Public landing page at `/` (#804).** Built from the approved Figma frames (Public landing page, 2386:2653) with
+  the silent explainer video at `/video/parenthesis-explainer-v1-720p.mp4`; `/` added to the production-only search
+  allowlist. Still open:
+  - [ ] Owner, development site: signed out in a normal browser tab, `/` shows the landing page in light and dark,
+    English and Spanish; signed in it still goes to Home, and a shared device or child tablet still shows the picker.
+  - [ ] Owner, real phones: the video starts inline and muted when the hero is on screen (iPhone Safari and Android
+    Chrome), Pause and Play work, Low Power Mode or blocked autoplay leaves the poster with "Watch explainer", and
+    reduced motion doesn't autoplay. The cloud check used Chromium with an emulated slow 4G connection only.
+  - [ ] Owner decision: the explainer's on-screen captions are too small to read at 320 px (the video is about 256 px
+    wide there); the page's "What the video shows" text alternative carries every caption. Keep this, or ask for a
+    phone cut of the video with larger captions?
+  - [ ] Owner decision: the Figma frames don't draw the Pause / Play control, the "What the video shows" text, or the
+    failed-video message; they were added from the issue's requirements. Confirm them, or add them to Figma.
+  - [ ] Production: after the first production deployment, confirm `/` and `/sitemap.xml` on
+    `parenthesisfamily.com` with `PublicSearch__Enabled=true` (Search Console runbook), then Google brand verification
+    (#643).
+  - [ ] Owner, #643: confirm whether the OAuth review needs any Google data-use wording on the home page itself; the
+    approved design keeps it in the Privacy Notice only.
 
 ## Sign in with Google (#642)
 Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and security review

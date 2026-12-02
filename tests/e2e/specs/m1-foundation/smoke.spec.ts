@@ -6,9 +6,11 @@ test.describe('Application smoke', { tag: '@m1' }, () => {
     expect((await request.get('/health/ready')).status()).toBe(200);
   });
 
-  test('a signed-out visitor lands on the sign-in page', async ({ page }) => {
+  test('a signed-out visitor sees the public home page and can reach sign-in (#804)', async ({ page }) => {
     await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Co-parenting, organized together.' })).toBeVisible();
 
+    await page.getByRole('banner').getByRole('link', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in/);
     await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
     await expect(page).toHaveTitle(/Sign in/);
