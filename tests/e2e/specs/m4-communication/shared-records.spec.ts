@@ -72,7 +72,9 @@ for (const theme of ['light', 'dark'] as const) {
     await evidence(page, info, `${theme}-shared-fund`);
     await scan(page, info, `${theme}-shared-fund`);
 
-    // 5. A one-time Child Support record, kept apart and labeled as such; Dad pays and reports.
+    // 5. A one-time Child Support record, kept apart and labeled as such; Dad pays and reports. New request lives on
+    // the overview: a phone's record page starts at All shared records (#721, Figma 2060:1761).
+    await activate(page.getByRole('button', { name: 'All shared records' }), info);
     await activate(page.getByRole('button', { name: 'New request' }), info);
     await activate(page.getByRole('radio', { name: /Child Support/ }), info);
     await page.getByLabel('Record title').fill('November 2026');

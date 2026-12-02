@@ -442,9 +442,12 @@ describe('SharedRecordsPage', () => {
       expect(cards[2].textContent!.replace(/\s+/g, ' ')).toContain('$250.00 acknowledged of $500.00');
       expect(cards[2].querySelector('.cta')!.textContent!.trim()).toBe('Open record');
 
+      expect(page.querySelector('.records')!.classList).not.toContain('has-record');
       open('Soccer season');
       expect(page.querySelector('.record-card')).toBeNull();
       expect(page.querySelector('.ledger h2')!.textContent).toBe('Soccer season');
+      // On a phone the record page drops the overview hero and report (Figma 2060:1761); the styles key off this.
+      expect(page.querySelector('.records')!.classList).toContain('has-record');
       button('All shared records')!.click();
       fixture.detectChanges();
       await fixture.whenStable();
