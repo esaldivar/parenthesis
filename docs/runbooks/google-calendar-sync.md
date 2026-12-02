@@ -122,7 +122,7 @@ What's been checked, and how. Console readings need the owner signed in to Googl
 | Home page and privacy policy on the verified domain | **Not reachable** | December 2, 2026: `parenthesisfamily.com` has no A record, so `/` and `/privacy` don't load. Production isn't set up yet |
 | Privacy notice content | Covers Calendar, Photos, sign-in and Limited Use on the development site | December 2, 2026, `dev.parenthesisfamily.com/privacy` (updated November 30, 2026). "Your choices and rights" names only Google Calendar's disconnect; Photos' is under "Who we share it with" |
 | Brand verification | Unknown: needs the console | Can't pass until the domain is verified and the home page and privacy policy load on it |
-| Publishing status | Unknown: needs the console | Expected **Testing** |
+| Publishing status | **Testing**: 3 test users, 0 other users, of the 100-user cap | December 2, 2026, owner's Audience screenshot in `parenthesis-dev` (test accounts not recorded here) |
 | Calendar scope review | Not needed | Scope is non-sensitive (above) |
 | Revoked access, deleted calendar, declined consent, disconnect | Pass with a fake Google | Integration tests in `GoogleCalendarSyncTests` and `GooglePhotosExportTests`, green on `release/0.5.0` CI (backend job, run 46794757975, December 2, 2026) |
 | Token expiry and revoked access with real Google | **Not tested** | Needs synthetic Google test accounts on the development site (section 3 here; Photos tracker) |

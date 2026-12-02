@@ -713,9 +713,9 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
   [evidence table](docs/runbooks/google-calendar-sync.md#evidence-record-643) (December 2, 2026 check).
   - [x] Owner, Data Access in `parenthesis-dev` (December 2, 2026): `calendar.app.created` non-sensitive,
     `photoslibrary.appendonly` sensitive, no restricted scopes.
-  - [ ] Owner, Google Auth Platform: the publishing status (Audience) and brand verification status (Branding /
-    Verification Center); record the date and result in #643. Re-read Data Access in the production project if it
-    isn't `parenthesis-dev`.
+  - [x] Owner, Audience in `parenthesis-dev` (December 2, 2026): publishing status Testing, 3 test users of 100.
+  - [ ] Owner, Google Auth Platform: brand verification status (Branding / Verification Center); record the date
+    and result in #643. Re-read Data Access and Audience in the production project if it isn't `parenthesis-dev`.
   - [ ] Owner: verify `parenthesisfamily.com` in Search Console (no `google-site-verification` TXT record on
     December 2, 2026; #111).
   - [ ] Production home page and `/privacy` reachable on `parenthesisfamily.com` (no A record on December 2, 2026)
