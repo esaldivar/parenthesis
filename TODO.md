@@ -13,6 +13,9 @@ that points back here.
 - [ ] **Parent page layout (#635).** Roll the shared container out beyond Notifications, starting with
   Child Essentials (#636). Review before/after at 320, 768, 1280 and 1920px in both themes, and check
   that 200% text zoom keeps actions reachable.
+- [ ] **Child Essentials shared layout (#636).** Verify the category grid and form widths at the requested
+  viewports in light and dark, English and Spanish. Review keyboard focus and touch targets. Shared row
+  and update-badge normalization still needs its own acceptance pass.
 
 - [ ] **Public search launch (#110, #111).** Verify metadata and share previews, approve the public URL list,
   and enable indexing on the production app when ready. Verify the domain, submit the production sitemap,

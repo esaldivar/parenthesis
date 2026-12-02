@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export type PageWidth = 'default' | 'wide' | 'form' | 'reading' | 'full';
 
 @Component({
+  // Keep the page's native landmark and its ARIA attributes on the layout host.
+  // eslint-disable-next-line @angular-eslint/component-selector
   selector: '[appPageContainer]',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content />',
