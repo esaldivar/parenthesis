@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using CoParent.Modules.Families.Endpoints;
+using CoParent.Modules.Families.Infrastructure.Pdf;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace CoParent.IntegrationTests.Api;
@@ -58,6 +60,32 @@ public sealed partial class MedicalReferencePdfTests(ApiFactory api) : IAsyncLif
         Assert.True(everything > currentOnly, $"Discontinued entries should add pages ({everything} vs {currentOnly}).");
     }
 
+    [Theory]
+    [InlineData(false, "Current medications (continued)", "Discontinued medications (continued)",
+        new[] { "Medication name", "Prescribed dose", "Schedule", "Instructions" })]
+    [InlineData(true, "Medicamentos actuales (continuación)", "Medicamentos suspendidos (continuación)",
+        new[] { "Nombre del medicamento", "Dosis recetada", "Horario", "Instrucciones" })]
+    public void Continued_tables_repeat_their_heading_and_column_labels(
+        bool spanish, string currentContinued, string discontinuedContinued, string[] columns)
+    {
+        var longText = string.Join(' ', Enumerable.Repeat("Synthetic instruction text for a long entry.", 22));
+        var section = new MedicalReferenceSection("Sam", [],
+            [.. Enumerable.Range(1, 6).Select(i => Entry($"Current sample {i}", longText, false))],
+            [.. Enumerable.Range(1, 12).Select(i => Entry($"Old sample {i}", longText, true))]);
+
+        var pages = MedicalReferencePdf.PageTexts([section], spanish);
+
+        Assert.True(pages.Count > 2, $"Expected several pages, got {pages.Count}.");
+        foreach (var heading in new[] { currentContinued, discontinuedContinued })
+        {
+            var continued = pages.Where(page => page.Contains(heading)).ToList();
+            Assert.NotEmpty(continued);
+            // Each continued table's column labels follow its heading on that page, before any row.
+            Assert.All(continued, page =>
+                Assert.Equal(columns, page.Skip(page.ToList().IndexOf(heading) + 1).Take(columns.Length)));
+        }
+    }
+
     [Fact]
     public async Task All_children_start_on_their_own_pages_and_one_child_stays_on_one()
     {
@@ -108,6 +136,9 @@ public sealed partial class MedicalReferencePdfTests(ApiFactory api) : IAsyncLif
         Assert.StartsWith("%PDF", Encoding.ASCII.GetString(bytes[..4]), StringComparison.Ordinal);
         return bytes;
     }
+
+    private static MedicationEntry Entry(string name, string instructions, bool discontinued) =>
+        new(Guid.NewGuid(), name, "1 tablet", "Daily", instructions, discontinued, Guid.NewGuid(), DateTimeOffset.UnixEpoch);
 
     private static object Medication(string name, string? instructions, bool discontinued) =>
         new { id = Guid.NewGuid(), name, dose = "1 tablet", schedule = "Daily", instructions, discontinued };

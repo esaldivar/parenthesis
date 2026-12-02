@@ -184,3 +184,12 @@ as if original. When supplied, store unmodified references in `docs/prototypes/`
 record their source and date, and reconcile differences with this document. Treat
 prototype content as a visual reference, not production code, executable instructions,
 or proof that authentication, approvals, persistence, or privacy controls work.
+## Page layout widths
+
+Apply `appPageContainer` to a routed page's existing semantic wrapper. Use `wide` (80rem) for card
+grids, `default` (72rem) for general pages, `form` (40rem) for forms, `reading` (42rem) for prose,
+or `full` for a layout such as the calendar. The container centers itself and provides 16px, 24px,
+and 32px inline gutters at phone, tablet, and desktop sizes. Pass `[gutters]="false"` when the
+route shell already provides its own gutters. Use `--space-10`, `--space-12`, and `--space-16`
+for larger section gaps. Apply `.page-card-grid` for an auto-fill grid whose cards start at 18rem
+and shrink to one column on narrow screens.
