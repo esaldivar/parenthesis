@@ -705,8 +705,8 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
   - [ ] Retest the December 1 acceptance fixes: the alert icon on a wrong PIN, Show/Hide PIN on the PIN and
     new-PIN fields, the third profile centred on phones, the paused panel (soft surface, left-aligned actions,
     outlined Try again), and the larger desktop photos and logo.
-  - [ ] Owner: decide whether the desktop "Who's using Parenthesis" page keeps the language picker (Figma's
-    frame omits it; it stays until decided).
+  - [x] Owner: decide whether the desktop "Who's using Parenthesis" page keeps the language picker (Figma's
+    frame omits it). Decided December 1, 2026: keep it.
 - [ ] Fix the Google Calendar runbook's scope tier: it says the Calendar scope is sensitive, but the console reading in
   the Photos tracker says non-sensitive; re-check in the console first (#643).
 
