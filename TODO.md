@@ -10,6 +10,10 @@ that points back here.
 
 ## Big projects
 
+- [ ] **Public search launch (#110, #111).** Verify metadata and share previews, approve the public URL list,
+  and enable indexing on the production app when ready. Verify the domain, submit the production sitemap,
+  and inspect its URLs in Search Console. See [the launch runbook](docs/runbooks/google-search-console.md).
+
 - [ ] **Lighthouse audits (#109).** Configure the dedicated synthetic Development parent, run Calendar and the
   isolated release candidate on GitHub Actions, confirm Discord delivery with a synthetic report, and collect
   a comparable Ubuntu baseline before proposing score or metric budgets. Track mobile initial JavaScript in #763.
