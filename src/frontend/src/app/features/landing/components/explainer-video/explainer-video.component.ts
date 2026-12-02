@@ -61,7 +61,7 @@ export class ExplainerVideo {
   });
   protected readonly scenes = computed(() => {
     const locale = this.locale.locale();
-    return VIDEO_SCENES.map((scene) => ({
+    return Object.values(VIDEO_SCENES).map((scene) => ({
       heading: pick(scene.heading, locale),
       text: pick(scene.text, locale),
       shows: pick(scene.shows, locale),
