@@ -10,6 +10,10 @@ that points back here.
 
 ## Big projects
 
+- [ ] **From Your Kids banner (#801).** After promotion to Development, compare Photos and Artwork
+  with Diary on a phone and desktop in both themes. Verify the lettering is clean and the banner
+  appears at the same size in all three sections.
+
 - [ ] **Public search launch (#110, #111).** Verify metadata and share previews, approve the public URL list,
   and enable indexing on the production app when ready. Verify the domain, submit the production sitemap,
   and inspect its URLs in Search Console. See [the launch runbook](docs/runbooks/google-search-console.md).
