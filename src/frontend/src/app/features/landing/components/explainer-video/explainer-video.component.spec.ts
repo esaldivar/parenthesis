@@ -72,11 +72,11 @@ describe('Explainer video (#804)', () => {
     return { fixture, el, settle, scroll, button, video: el.querySelector('video')! };
   }
 
-  it('shows the poster first, with the versioned same-host video, silent and inline, not preloaded', async () => {
+  it('shows the poster first, with no video source until playback starts, silent and inline', async () => {
     const { el, video, button } = await render();
 
     expect(el.querySelector('img.poster')!.getAttribute('src')).toBe(EXPLAINER_POSTER);
-    expect(video.getAttribute('src')).toBe(EXPLAINER_VIDEO);
+    expect(video.hasAttribute('src')).toBe(false);
     expect(EXPLAINER_VIDEO).toMatch(/^\/video\/.+-v\d+-720p\.mp4$/);
     expect(video.muted).toBe(true);
     expect(video.hasAttribute('playsinline')).toBe(true);
@@ -87,13 +87,15 @@ describe('Explainer video (#804)', () => {
   });
 
   it('plays once when half of it is on screen, then offers Pause', async () => {
-    const { el, scroll, button } = await render();
+    const { el, scroll, button, video } = await render();
 
     await scroll(0.2);
     expect(play).not.toHaveBeenCalled();
+    expect(video.hasAttribute('src')).toBe(false);
     await scroll(0.6);
 
     expect(play).toHaveBeenCalledTimes(1);
+    expect(video.getAttribute('src')).toBe(EXPLAINER_VIDEO);
     expect(el.getAttribute('data-state')).toBe('playing');
     expect(el.querySelector('img.poster')).toBeNull();
     expect(button('Pause')!.getAttribute('aria-label')).toBe('Pause the explainer video');

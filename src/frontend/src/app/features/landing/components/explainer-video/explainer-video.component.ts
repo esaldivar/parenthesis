@@ -47,7 +47,7 @@ export class ExplainerVideo {
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
   private readonly slot = viewChild.required<ElementRef<HTMLElement>>('slot');
 
-  protected readonly src = EXPLAINER_VIDEO;
+  private readonly src = EXPLAINER_VIDEO;
   protected readonly poster = EXPLAINER_POSTER;
   protected readonly posterSrcset = POSTER_SRCSET;
   protected readonly state = signal<ExplainerState>('idle');
@@ -139,6 +139,8 @@ export class ExplainerVideo {
 
   private async start(video: HTMLVideoElement, automatic = false): Promise<void> {
     video.muted = true; // Silent, and required for autoplay.
+    // The source is set only now: some browsers (WebKit) fetch a video with a src even with preload="none".
+    if (!video.getAttribute('src')) video.src = this.src;
     try {
       await video.play();
     } catch (error) {
