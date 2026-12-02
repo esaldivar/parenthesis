@@ -10,6 +10,10 @@ that points back here.
 
 ## Big projects
 
+- [ ] **Parent page layout (#635).** Roll the shared container out beyond Notifications, starting with
+  Child Essentials (#636). Review before/after at 320, 768, 1280 and 1920px in both themes, and check
+  that 200% text zoom keeps actions reachable.
+
 - [ ] **Public search launch (#110, #111).** Verify metadata and share previews, approve the public URL list,
   and enable indexing on the production app when ready. Verify the domain, submit the production sitemap,
   and inspect its URLs in Search Console. See [the launch runbook](docs/runbooks/google-search-console.md).
