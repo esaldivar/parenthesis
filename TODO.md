@@ -10,6 +10,12 @@ that points back here.
 
 ## Big projects
 
+- [ ] **Parent page layout (#635).** Roll the shared container out beyond Notifications, starting with
+  Child Essentials (#636). Review before/after at 320, 768, 1280 and 1920px in both themes, and check
+  that 200% text zoom keeps actions reachable.
+- [ ] **Child Essentials shared layout (#636).** Verify the category grid and form widths at the requested
+  viewports in light and dark, English and Spanish. Review keyboard focus and touch targets. Shared row
+  and update-badge normalization still needs its own acceptance pass.
 - [ ] **From Your Kids banner (#801).** After promotion to Development, compare Photos and Artwork
   with Diary on a phone and desktop in both themes. Verify the lettering is clean and the banner
   appears at the same size in all three sections.

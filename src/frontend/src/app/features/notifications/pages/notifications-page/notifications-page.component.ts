@@ -5,13 +5,14 @@ import { RouterLink } from '@angular/router';
 import { Api, NotificationItem, NotificationKind } from '../../../../core/api/api';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { NotificationsStore } from '../../../../core/notifications/notifications.store';
+import { PageContainer } from '../../../../shared/components/page-container/page-container.component';
 
 @Component({
   selector: 'app-notifications-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, AppDatePipe, RouterLink],
+  imports: [TranslatePipe, AppDatePipe, RouterLink, PageContainer],
   template: `
-    <section aria-labelledby="notifications-title">
+    <section appPageContainer width="reading" aria-labelledby="notifications-title">
       <h1 id="notifications-title">{{ 'feature.notifications' | tr }}</h1>
       <p>{{ 'feature.updates.from.your.family' | tr }}</p>
 
@@ -46,7 +47,7 @@ import { NotificationsStore } from '../../../../core/notifications/notifications
     </section>
   `,
   styles: `
-    section { max-width: 45rem; margin-inline: auto; padding: var(--space-4); }
+    section { padding-block: var(--space-4); }
     h1 { margin-block: 0 var(--space-2); }
     p, time { color: var(--color-text-secondary); }
     ol { display: grid; gap: var(--space-3); padding: 0; list-style: none; }
