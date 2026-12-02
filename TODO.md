@@ -10,6 +10,10 @@ that points back here.
 
 ## Big projects
 
+- [ ] **Terms of Service (#803).** Owner and counsel to review both languages, confirm the operator,
+  support contact, effective date, applicable consumer terms, and affirmative acceptance process.
+  Add discoverability and acceptance for the approved version before inviting external beta families.
+  Verify the page on mobile in both themes with keyboard and a screen reader.
 - [ ] **Parent page layout (#635).** Roll the shared container out beyond Notifications, starting with
   Child Essentials (#636). Review before/after at 320, 768, 1280 and 1920px in both themes, and check
   that 200% text zoom keeps actions reachable.

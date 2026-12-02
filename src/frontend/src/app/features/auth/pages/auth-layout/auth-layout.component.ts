@@ -12,6 +12,7 @@ import { Logo } from '../../../../shared/components/brand/logo';
   selector: 'app-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, TranslatePipe],
+  host: { '[class.document-layout]': 'documentLayout' },
   template: `
     <a class="skip-link" href="#auth-main">{{ 'auth.skip' | tr }}</a>
     <header class="auth-header">
@@ -31,6 +32,7 @@ import { Logo } from '../../../../shared/components/brand/logo';
         <router-outlet />
       </div>
     </main>
+    @if (!documentLayout) {
     <footer class="auth-footer">
       <a
         routerLink="/privacy"
@@ -40,6 +42,7 @@ import { Logo } from '../../../../shared/components/brand/logo';
         >{{ 'feature.privacy' | tr }}</a
       >
     </footer>
+    }
   `,
   styles: `
     :host {
@@ -147,6 +150,29 @@ import { Logo } from '../../../../shared/components/brand/logo';
         border-color: var(--color-divider);
       }
     }
+    :host(.document-layout) {
+      background-image: none;
+    }
+    :host(.document-layout) .auth-header {
+      gap: var(--space-3);
+    }
+    :host(.document-layout) .card {
+      max-width: 46.5rem;
+      padding: var(--space-6) var(--space-4);
+      background: var(--color-surface);
+      border-color: var(--color-divider);
+    }
+    @media (min-width: 768px) {
+      :host(.document-layout) {
+        padding-block-start: var(--space-8);
+      }
+      :host(.document-layout) .auth-header {
+        gap: var(--space-6);
+      }
+      :host(.document-layout) .card {
+        padding: var(--space-8);
+      }
+    }
   `,
 })
 export class AuthLayout {
@@ -161,7 +187,9 @@ export class AuthLayout {
     if (value === 'en' || value === 'es-419') this.locale.setLocale(value as AppLocale);
   }
 
-  protected readonly wide = inject(ActivatedRoute).snapshot.data['wide'] === true;
+  private readonly pageData = inject(ActivatedRoute).snapshot.data;
+  protected readonly wide = this.pageData['wide'] === true;
+  protected readonly documentLayout = this.pageData['documentLayout'] === true;
   /** Pages that draw their own layout straight on the page, without the card (the profile picker). */
-  protected readonly bare = inject(ActivatedRoute).snapshot.data['bare'] === true;
+  protected readonly bare = this.pageData['bare'] === true;
 }

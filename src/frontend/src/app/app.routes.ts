@@ -23,6 +23,7 @@ function authPage(
 export const routes: Routes = [
   // The Privacy Notice (#416): public, for anyone signed in or out, a child included.
   authPage('privacy', 'Privacy notice', () => import('./features/privacy/pages/privacy-page/privacy-page.component').then((m) => m.PrivacyPage), [], { wide: true }),
+  authPage('terms', 'Terms of Service', () => import('./features/terms/pages/terms-page/terms-page.component').then((m) => m.TermsPage), [], { wide: true, documentLayout: true }),
   // Where Google sends a person back after "Continue with Google" or "Link Google" (#642). Works signed in or out, so it comes before
   // the signed-out-only sign-in page.
   authPage('sign-in/google', 'Signing in with Google', () =>
