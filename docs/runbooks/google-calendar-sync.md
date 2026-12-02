@@ -9,7 +9,7 @@ Owner decisions (October 30, 2026): the option lives under Settings, not on the 
 scope; refresh tokens encrypted at rest and never logged; Google's free quota.
 
 ## How it works
-- **Scope:** only `https://www.googleapis.com/auth/calendar.app.created`. Parenthesis can make secondary calendars
+- **Calendar data scope:** `https://www.googleapis.com/auth/calendar.app.created`. Parenthesis can make secondary calendars
   and manage the ones it made. It can't see the parent's other calendars or their events. Since #642 it also
   asks for `openid email`, only so Parenthesis knows which Google account was connected: every Google integration a
   parent turns on must use the same account (see [google-sign-in.md](google-sign-in.md)). This is separate from
@@ -50,8 +50,8 @@ Use the existing project `parenthesis-dev` for development. Production can use t
    - **User type: External.** Publishing status stays **Testing** for development.
    - App name **Parenthesis**, support email and developer contact: the owner's address.
    - **Authorized domains:** `parenthesisfamily.com`.
-   - **Data access → Add scopes:** add `.../auth/calendar.app.created` only ("Make secondary Google calendars, and
-     see, create, change, and delete events on them").
+   - **Data access → Add scopes:** add `.../auth/calendar.app.created` ("Make secondary Google calendars, and
+     see, create, change, and delete events on them") and the `openid email` identity scopes used for account matching.
    - **Audience → Test users:** add each Google account that will try it (up to 100 while unverified). They'll see an
      "unverified app" warning first; that's expected in Testing.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
@@ -95,14 +95,17 @@ Locally: `dotnet user-secrets set GoogleCalendar:ClientId "<id>"` and `GoogleCal
    under [Google Account → Third-party connections](https://myaccount.google.com/connections).
 
 ## 4. Before public launch: Google verification
-The Calendar scopes are **sensitive**, so Google must verify the app before anyone outside the test-user list can
-connect. It's free and can take days to weeks.
+The [November 5 console record](google-photos-export.md) lists `calendar.app.created` as **non-sensitive**.
+Before changing the publishing status, confirm the Calendar and identity scope classifications under **Data access**
+in the project being released. Record the date and result in [#643](https://github.com/esaldivar/parenthesis/issues/643).
+Keep the integration limited to test users until the owner has verified domain ownership, branding, and any scope
+review indicated by the console.
 - A public **privacy policy** at a page on `parenthesisfamily.com` that says what Parenthesis sends to Google (confirmed
-  event titles, times, places and the parent's own notes) and that it reads nothing back. The privacy notice doesn't
-  exist yet (TODO.md).
+  event titles, times, places and the parent's own notes) and that it reads nothing back. Verify the live `/privacy`
+  page against that requirement.
 - The home page and privacy policy on the **verified domain** `parenthesisfamily.com` (Search Console verification by
   the owner).
-- A short **demo video** of connecting and of what the scope is used for, and the scope justification: "Parenthesis
+- If scope review is required, prepare a short **demo video** and the scope justification: "Parenthesis
   creates one secondary calendar and writes the family's confirmed events to it. It never reads the user's other
   calendars."
-- Then **Publish app** on the consent screen and submit for verification.
+- The owner handles publishing status and submits any required verification in the Google Auth Platform console.
