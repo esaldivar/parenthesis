@@ -19,9 +19,11 @@ const cards = (page: Page) => page.locator('.section-tiles > details > summary, 
 
 /** Each name sits in the middle of its choice, on both axes. */
 async function namesCentered(page: Page) {
-  for (const choice of await page.locator('.children button').all()) {
-    const button = (await choice.boundingBox())!;
-    const name = (await choice.locator('.child-name').boundingBox())!;
+  const positions = await page.locator('.children button').evaluateAll((choices) => choices.map((choice) => ({
+    button: choice.getBoundingClientRect().toJSON(),
+    name: choice.querySelector('.child-name')!.getBoundingClientRect().toJSON(),
+  })));
+  for (const { button, name } of positions) {
     expect(Math.abs(name.x + name.width / 2 - (button.x + button.width / 2))).toBeLessThanOrEqual(1.5);
     expect(Math.abs(name.y + name.height / 2 - (button.y + button.height / 2))).toBeLessThanOrEqual(1.5);
   }
@@ -55,11 +57,11 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(art).toHaveCount(8);
     for (const [index, image] of (await art.all()).entries()) {
       await expect(image).toHaveAttribute('src', `art/child-essentials/tiles/${ART[index]}.webp`);
+      await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
       const drawn = await image.evaluate((img: HTMLImageElement) => ({
-        loaded: img.complete && img.naturalWidth > 0, natural: img.naturalWidth, shown: img.getBoundingClientRect().width,
+        natural: img.naturalWidth, shown: img.getBoundingClientRect().width,
         filter: getComputedStyle(img).filter, opacity: getComputedStyle(img).opacity,
       }));
-      expect(drawn.loaded).toBe(true);
       // At least twice the displayed size, so it stays sharp on high-density screens; full color, fully opaque.
       expect(drawn.natural).toBeGreaterThanOrEqual(drawn.shown * 2);
       expect(drawn).toMatchObject({ filter: 'none', opacity: '1' });
