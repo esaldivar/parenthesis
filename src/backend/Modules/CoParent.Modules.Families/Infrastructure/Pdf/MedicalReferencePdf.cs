@@ -39,11 +39,7 @@ internal static partial class MedicalReferencePdf
     {
         ArgumentNullException.ThrowIfNull(children);
         var labels = spanish ? Labels.Spanish : Labels.English;
-        var pages = new List<Page>();
-        foreach (var child in children)
-        {
-            new Writer(pages, child, labels).Write();
-        }
+        var pages = Layout(children, labels);
 
         using var stream = new MemoryStream();
         using (var pdf = SKDocument.CreatePdf(stream, new SKDocumentPdfMetadata
@@ -72,6 +68,28 @@ internal static partial class MedicalReferencePdf
         }
 
         return stream.ToArray();
+    }
+
+    /// <summary>
+    /// The text on each page in the order it is drawn, without the logo and footer and without rendering, so tests can
+    /// read what a page says (Skia writes text as glyph ids, which can't be searched in the PDF bytes).
+    /// </summary>
+    internal static IReadOnlyList<IReadOnlyList<string>> PageTexts(
+        IReadOnlyList<MedicalReferenceSection> children, bool spanish = false)
+    {
+        ArgumentNullException.ThrowIfNull(children);
+        return Layout(children, spanish ? Labels.Spanish : Labels.English).Select(page => page.Texts).ToList();
+    }
+
+    private static List<Page> Layout(IReadOnlyList<MedicalReferenceSection> children, Labels labels)
+    {
+        var pages = new List<Page>();
+        foreach (var child in children)
+        {
+            new Writer(pages, child, labels).Write();
+        }
+
+        return pages;
     }
 
     /// <summary>
@@ -116,6 +134,8 @@ internal static partial class MedicalReferencePdf
     private sealed class Page
     {
         public List<Action<SKCanvas>> Draws { get; } = [];
+
+        public List<string> Texts { get; } = [];
     }
 
     /// <summary>Lays out one child's pages from the top down, starting a continuation page when the next block won't fit.</summary>
@@ -382,6 +402,7 @@ internal static partial class MedicalReferencePdf
             float? maxWidth, SKTextAlign align = SKTextAlign.Left)
         {
             var lines = maxWidth is { } width ? Lines(text, face, size, width) : [text];
+            _page.Texts.AddRange(lines);
             _page.Draws.Add(canvas =>
             {
                 var y = top;
