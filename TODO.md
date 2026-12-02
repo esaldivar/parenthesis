@@ -714,8 +714,13 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
   - [x] Owner, Data Access in `parenthesis-dev` (December 2, 2026): `calendar.app.created` non-sensitive,
     `photoslibrary.appendonly` sensitive, no restricted scopes.
   - [x] Owner, Audience in `parenthesis-dev` (December 2, 2026): publishing status Testing, 3 test users of 100.
-  - [ ] Owner, Google Auth Platform: brand verification status (Branding / Verification Center); record the date
-    and result in #643. Re-read Data Access and Audience in the production project if it isn't `parenthesis-dev`.
+  - [x] Owner, Branding in `parenthesis-dev` (December 2, 2026): not verified (not required in Testing); app name,
+    logo and authorized domain set; home page, privacy policy and terms links empty.
+  - [ ] Owner, Branding: add the home page (`https://parenthesisfamily.com/`) and privacy policy
+    (`https://parenthesisfamily.com/privacy`) links once they load on the apex domain, then submit for brand
+    verification before switching to In production. Re-read Data Access and Audience in the production project if
+    it isn't `parenthesis-dev`.
+  - [ ] Owner: decide whether Parenthesis needs a terms of service page (none exists; Google's terms link is optional).
   - [ ] Owner: verify `parenthesisfamily.com` in Search Console (no `google-site-verification` TXT record on
     December 2, 2026; #111).
   - [ ] Production home page and `/privacy` reachable on `parenthesisfamily.com` (no A record on December 2, 2026)

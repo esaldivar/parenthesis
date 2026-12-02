@@ -121,7 +121,8 @@ What's been checked, and how. Console readings need the owner signed in to Googl
 | Domain ownership of `parenthesisfamily.com` | **Not verified** | December 2, 2026: the root domain's TXT records hold only SPF and Brevo, no `google-site-verification` record (DNS-over-HTTPS lookup). Tracked in #111 |
 | Home page and privacy policy on the verified domain | **Not reachable** | December 2, 2026: `parenthesisfamily.com` has no A record, so `/` and `/privacy` don't load. Production isn't set up yet |
 | Privacy notice content | Covers Calendar, Photos, sign-in and Limited Use on the development site | December 2, 2026, `dev.parenthesisfamily.com/privacy` (updated November 30, 2026). "Your choices and rights" names only Google Calendar's disconnect; Photos' is under "Who we share it with" |
-| Brand verification | Unknown: needs the console | Can't pass until the domain is verified and the home page and privacy policy load on it |
+| Brand verification | **Not started**: Google says it isn't required while in Testing | December 2, 2026, owner's Branding screenshots in `parenthesis-dev`: app name Parenthesis, logo uploaded, authorized domain `parenthesisfamily.com`; home page, privacy policy and terms of service links empty. Can't pass until the domain is verified and the home page and privacy policy load on it |
+| Terms of service page | **None in the app** | No `/terms` route on December 2, 2026. Google's form has an optional terms link |
 | Publishing status | **Testing**: 3 test users, 0 other users, of the 100-user cap | December 2, 2026, owner's Audience screenshot in `parenthesis-dev` (test accounts not recorded here) |
 | Calendar scope review | Not needed | Scope is non-sensitive (above) |
 | Revoked access, deleted calendar, declined consent, disconnect | Pass with a fake Google | Integration tests in `GoogleCalendarSyncTests` and `GooglePhotosExportTests`, green on `release/0.5.0` CI (backend job, run 46794757975, December 2, 2026) |
