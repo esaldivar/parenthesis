@@ -109,3 +109,21 @@ review indicated by the console.
   creates one secondary calendar and writes the family's confirmed events to it. It never reads the user's other
   calendars."
 - The owner handles publishing status and submits any required verification in the Google Auth Platform console.
+
+### Evidence record (#643)
+What's been checked, and how. Console readings need the owner signed in to Google Cloud; nothing here is inferred.
+
+| Item | Status | Evidence / date |
+|---|---|---|
+| Calendar scope tier | **Non-sensitive**, so no Calendar scope review | December 2, 2026, owner's Data Access screenshot in `parenthesis-dev`: `calendar.app.created` under the non-sensitive list (also November 5, 2026). Re-read in the production project if it differs |
+| Photos scope tier | **Sensitive**, no restricted scopes | December 2, 2026, same screenshot: `photoslibrary.appendonly` is the only sensitive scope; the restricted list is empty |
+| Identity scopes (`openid email`) for account matching | Not listed on the Data Access page | December 2, 2026, same screenshot. Google treats them as basic, non-sensitive scopes; #642, PR #792 |
+| Domain ownership of `parenthesisfamily.com` | **Not verified** | December 2, 2026: the root domain's TXT records hold only SPF and Brevo, no `google-site-verification` record (DNS-over-HTTPS lookup). Tracked in #111 |
+| Home page and privacy policy on the verified domain | **Not reachable** | December 2, 2026: `parenthesisfamily.com` has no A record, so `/` and `/privacy` don't load. Production isn't set up yet |
+| Privacy notice content | Covers Calendar, Photos, sign-in and Limited Use on the development site | December 2, 2026, `dev.parenthesisfamily.com/privacy` (updated November 30, 2026). "Your choices and rights" names only Google Calendar's disconnect; Photos' is under "Who we share it with" |
+| Brand verification | **Not started**: Google says it isn't required while in Testing | December 2, 2026, owner's Branding screenshots in `parenthesis-dev`: app name Parenthesis, logo uploaded, authorized domain `parenthesisfamily.com`; home page, privacy policy and terms of service links empty. Later the same day the owner set the home page to `https://dev.parenthesisfamily.com` and the privacy policy to `https://dev.parenthesisfamily.com/privacy` (fine while in Testing). Can't pass with those: the dev home page redirects to sign-in and doesn't describe the app, and the domain isn't verified yet. Brand verification needs a public home page that describes Parenthesis and links the privacy policy, on the verified domain |
+| Terms of service page | **None in the app** | No `/terms` route on December 2, 2026. Google's form has an optional terms link |
+| Publishing status | **Testing**: 3 test users, 0 other users, of the 100-user cap | December 2, 2026, owner's Audience screenshot in `parenthesis-dev` (test accounts not recorded here) |
+| Calendar scope review | Not needed | Scope is non-sensitive (above) |
+| Revoked access, deleted calendar, declined consent, disconnect | Pass with a fake Google | Integration tests in `GoogleCalendarSyncTests` and `GooglePhotosExportTests`, green on `release/0.5.0` CI (backend job, run 46794757975, December 2, 2026) |
+| Token expiry and revoked access with real Google | **Not tested** | Needs synthetic Google test accounts on the development site (section 3 here; Photos tracker) |

@@ -711,8 +711,32 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
     outlined Try again), and the larger desktop photos and logo.
   - [x] Owner: decide whether the desktop "Who's using Parenthesis" page keeps the language picker (Figma's
     frame omits it). Decided December 1, 2026: keep it.
-- [ ] Fix the Google Calendar runbook's scope tier: it says the Calendar scope is sensitive, but the console reading in
-  the Photos tracker says non-sensitive; re-check in the console first (#643).
+- [x] Fix the Google Calendar runbook's scope tier: it now cites the November 5 console reading (non-sensitive) and
+  leaves the live re-check to the owner (#643, PR #792).
+- [ ] **Google integrations evidence (#643).** Record in the Calendar runbook's
+  [evidence table](docs/runbooks/google-calendar-sync.md#evidence-record-643) (December 2, 2026 check).
+  - [x] Owner, Data Access in `parenthesis-dev` (December 2, 2026): `calendar.app.created` non-sensitive,
+    `photoslibrary.appendonly` sensitive, no restricted scopes.
+  - [x] Owner, Audience in `parenthesis-dev` (December 2, 2026): publishing status Testing, 3 test users of 100.
+  - [x] Owner, Branding in `parenthesis-dev` (December 2, 2026): not verified (not required in Testing); app name,
+    logo and authorized domain set; home page, privacy policy and terms links empty.
+  - [x] Owner, Branding (December 2, 2026): home page `https://dev.parenthesisfamily.com` and privacy policy
+    `https://dev.parenthesisfamily.com/privacy` added for Testing.
+  - [ ] Owner, Branding: before submitting for brand verification, switch the links to the production home page
+    (`https://parenthesisfamily.com/`) and privacy policy (`https://parenthesisfamily.com/privacy`). Google needs a
+    public home page that describes the app and links the privacy policy; the dev home page redirects to sign-in.
+    Submit before switching to In production. Re-read Data Access and Audience in the production project if
+    it isn't `parenthesis-dev`.
+  - [ ] Owner: decide whether Parenthesis needs a terms of service page (none exists; Google's terms link is optional).
+  - [ ] Owner: verify `parenthesisfamily.com` in Search Console (no `google-site-verification` TXT record on
+    December 2, 2026; #111).
+  - [ ] Production home page and `/privacy` reachable on `parenthesisfamily.com` (no A record on December 2, 2026)
+    before brand verification.
+  - [ ] Privacy notice: name Google Photos' disconnect under "Your choices and rights" (only Calendar's is there).
+  - [ ] With synthetic Google test accounts on the development site: Calendar and Photos connect, token expiry and
+    revoked access show the reconnect prompt with no silent failure; then the Photos demo video and submission.
+  - [ ] Maps keys per environment restricted by API, quota and budget alert confirmed; separate OAuth clients planned
+    for web, iOS and Android (#643 work list).
 
 ## Sign in with Google (#642)
 Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and security review
