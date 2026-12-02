@@ -53,16 +53,18 @@ export const VIDEO_COPY = {
   transcriptToggle: ['What the video shows', 'Qué muestra el video'],
 } as const satisfies Record<string, Bilingual>;
 
-/**
- * A text alternative for the silent explainer: every on-screen caption, in order, and what each scene shows. Keep in
- * step with the video file (public/video/parenthesis-explainer-v1-720p.mp4).
- */
-export const VIDEO_SCENES: readonly {
+interface Scene {
   readonly heading: Bilingual;
   readonly text: Bilingual;
   readonly shows: Bilingual;
-}[] = [
-  {
+}
+
+/**
+ * A text alternative for the silent explainer: every on-screen caption, in order (keys keep their written order), and
+ * what each scene shows. Keep in step with the video file (public/video/parenthesis-explainer-v1-720p.mp4).
+ */
+export const VIDEO_SCENES = {
+  homes: {
     heading: ['Two homes. One family.', 'Dos casas. Una familia.'],
     text: [
       'Parenthesis keeps hand-offs, plans and the little things in one shared place.',
@@ -73,7 +75,7 @@ export const VIDEO_SCENES: readonly {
       'Una calle ilustrada con dos casas. Un padre llega en auto con su hijo.',
     ],
   },
-  {
+  handoffs: {
     heading: ['Hand-offs, without the back-and-forth.', 'Cambios de casa, sin idas y vueltas.'],
     text: [
       'Everyone knows who has the kids, and when.',
@@ -84,7 +86,7 @@ export const VIDEO_SCENES: readonly {
       'Un padre se despide con la mano mientras el niño corre a abrazar a su madre.',
     ],
   },
-  {
+  calendar: {
     heading: ['One calendar for both homes.', 'Un calendario para las dos casas.'],
     text: [
       'Parenting time, school, activities and appointments, side by side.',
@@ -95,7 +97,7 @@ export const VIDEO_SCENES: readonly {
       'El calendario de Parenthesis en vista semanal y mensual, con el tiempo de cada progenitor y los eventos de los niños.',
     ],
   },
-  {
+  approvals: {
     heading: [
       'Nothing changes until you both agree.',
       'Nada cambia hasta que ambos estén de acuerdo.',
@@ -109,7 +111,7 @@ export const VIDEO_SCENES: readonly {
       'Un evento de feria de ciencias pendiente de aprobación. Alex selecciona Aprobar y el evento queda Confirmado.',
     ],
   },
-  {
+  chat: {
     heading: ['Share an event right in the chat.', 'Comparte un evento directamente en el chat.'],
     text: [
       'Tap the card and the event opens, with its status, so nobody’s confused.',
@@ -120,7 +122,7 @@ export const VIDEO_SCENES: readonly {
       'Un mensaje entre los padres con la tarjeta de la feria de ciencias. Al abrirla se ven el evento y su estado pendiente.',
     ],
   },
-  {
+  essentials: {
     heading: [
       'Everything the kids need, in one place.',
       'Todo lo que los niños necesitan, en un solo lugar.',
@@ -134,7 +136,7 @@ export const VIDEO_SCENES: readonly {
       'La información esencial de Kai: Escuela, Alergias y comida, Rutinas, Ropa y calzado, Lo que ayuda, Cuidadores compartidos, Contactos de emergencia y Salud.',
     ],
   },
-  {
+  devices: {
     heading: ['On the web and on your phone.', 'En la web y en tu teléfono.'],
     text: [
       'Real app screens. The family and events are made up.',
@@ -145,7 +147,7 @@ export const VIDEO_SCENES: readonly {
       'El calendario y los mensajes en tres pantallas de teléfono.',
     ],
   },
-  {
+  closing: {
     heading: ['Co-parenting, organized together.', 'La crianza compartida, organizada en equipo.'],
     text: ['parenthesisfamily.com', 'parenthesisfamily.com'],
     shows: [
@@ -153,20 +155,23 @@ export const VIDEO_SCENES: readonly {
       'Los dos padres columpian a su hijo entre ellos y luego aparece el logotipo de Parenthesis.',
     ],
   },
-];
+} as const satisfies Record<string, Scene>;
 
-/** The four product previews, each paired with the everyday example it shows (approved Figma frames). */
-export const PREVIEWS: readonly {
-  readonly id: string;
+interface Preview {
   readonly heading: Bilingual;
   readonly example: Bilingual;
   readonly alt: Bilingual;
   readonly image: string;
   readonly width: number;
   readonly height: number;
-}[] = [
-  {
-    id: 'calendar',
+}
+
+/**
+ * The four product previews, in page order, each paired with the everyday example it shows (approved Figma frames).
+ * Keyed by preview id; the keys keep their written order.
+ */
+export const PREVIEWS = {
+  calendar: {
     heading: [
       'Agree on changes before plans move',
       'Acuerden los cambios antes de cambiar los planes',
@@ -183,8 +188,7 @@ export const PREVIEWS: readonly {
     width: 850,
     height: 591,
   },
-  {
-    id: 'essentials',
+  essentials: {
     heading: [
       'Find the details that travel between homes',
       'Encuentren los datos que van de una casa a otra',
@@ -201,8 +205,7 @@ export const PREVIEWS: readonly {
     width: 850,
     height: 437,
   },
-  {
-    id: 'records',
+  records: {
     heading: [
       'Keep a shared record of family expenses',
       'Lleven un registro compartido de los gastos',
@@ -219,8 +222,7 @@ export const PREVIEWS: readonly {
     width: 900,
     height: 661,
   },
-  {
-    id: 'memories',
+  memories: {
     heading: ['Share photos from family events', 'Compartan fotos de momentos en familia'],
     example: [
       'Add photos to a calendar event so both parents can enjoy the moments they missed.',
@@ -234,4 +236,4 @@ export const PREVIEWS: readonly {
     width: 900,
     height: 820,
   },
-];
+} as const satisfies Record<string, Preview>;

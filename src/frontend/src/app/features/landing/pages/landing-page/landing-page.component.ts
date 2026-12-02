@@ -44,8 +44,8 @@ export class LandingPage {
   protected readonly previews = computed(() => {
     const locale = this.locale.locale();
     const theme = this.appearance.effectiveTheme();
-    return PREVIEWS.map((preview) => ({
-      id: preview.id,
+    return Object.entries(PREVIEWS).map(([id, preview]) => ({
+      id,
       heading: pick(preview.heading, locale),
       example: pick(preview.example, locale),
       alt: pick(preview.alt, locale),
