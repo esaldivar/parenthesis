@@ -88,8 +88,26 @@ bundle even though the feature routes load lazily. Angular Router and CDK overla
 largest inputs. Build attribution measures shipped bytes. It cannot establish which code was executed
 on a given page.
 
-Use the same Ubuntu runner to compare three mobile runs each for Sign in and Privacy. Capture browser
-coverage before changing the catalogs. Test deferring authenticated feature catalogs while preserving
+On December 2, three fresh headless Chrome 157 sessions per page with Pixel 7 emulation captured
+JavaScript execution through network idle and a visible page heading on Development. The latest
+[successful Development deploy](https://github.com/esaldivar/parenthesis/actions/runs/46678679197)
+recorded revision `ef29fc8`.
+
+| Route | Script source bytes | Unexecuted range (median) | Unexecuted share |
+| --- | ---: | ---: | ---: |
+| Sign in | 902,940 | 300,421 (300,421–300,444) | 33.3% |
+| Privacy | 715,805 | 259,443 (259,407–259,443) | 36.2% |
+
+The main chunk was the largest source of unexecuted bytes on both routes (135–139 kB). These are
+uncompressed source bytes at startup. Later interactions may execute some of those ranges.
+
+From `tests/e2e`, install the locked dependencies with `npm ci --ignore-scripts` and run
+`node scripts/public-coverage.cjs`. Set `CHROME_PATH` to Chrome, or install Playwright Chromium with
+`npx --no-install playwright install chromium`. The script prints bytes for same-origin JavaScript
+only and uses a new unauthenticated browser context for each sample.
+
+Use the same Ubuntu runner for the next before-and-after Lighthouse comparison. Test deferring
+authenticated feature catalogs while preserving
 instant English and Spanish labels when navigating, switching language, or showing a global message.
 Compare initial script transfer, LCP and TBT on both public routes and verify the authenticated routes
 that consume the deferred text before proposing a new budget.
