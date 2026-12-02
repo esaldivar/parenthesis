@@ -83,12 +83,16 @@ public sealed class ApiFactory(PostgresFixture postgres, AzuriteFixture azurite)
     }
 
     public const string SpaMarker = "parenthesis-test-spa";
+    /// <summary>A stand-in for the landing page's explainer video (#804), at its real public path.</summary>
+    public const string ExplainerVideoPath = "/video/parenthesis-explainer-v1-720p.mp4";
 
     private static string CreateWebRoot()
     {
         var root = Directory.CreateTempSubdirectory("parenthesis-wwwroot-").FullName;
         File.WriteAllText(Path.Combine(root, "index.html"), $"<!doctype html><title>{SpaMarker}</title>");
         File.WriteAllText(Path.Combine(root, "main-ABC123.js"), "console.log('app');");
+        Directory.CreateDirectory(Path.Combine(root, "video"));
+        File.WriteAllBytes(Path.Combine(root, ExplainerVideoPath.TrimStart('/')), new byte[64]);
         return root;
     }
 

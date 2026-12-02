@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { inject } from '@angular/core';
 import { CanMatchFn, Router, UrlSegment, UrlTree } from '@angular/router';
 import { PendingInvitation } from '../invitations/pending-invitation';
@@ -27,6 +28,30 @@ export const signedIn: CanMatchFn = (_route, segments) => {
     default:
       return signedOutRedirect(auth, router, segments);
   }
+};
+
+/**
+ * Whether the web app was opened as an installed app (added to the home screen or installed from the browser), not in
+ * a browser tab. The installed app keeps its own entry flow, so "/" goes straight to sign-in or the picker there.
+ */
+export function runningAsInstalledApp(view: (Window & { navigator: Navigator & { standalone?: boolean } }) | null): boolean {
+  if (!view) return false;
+  return view.navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some((mode) => view.matchMedia?.(`(display-mode: ${mode})`).matches);
+}
+
+/**
+ * The public landing page at "/" (#804): for signed-out visitors in a browser. A signed-in parent or child, a
+ * registered shared device or child tablet (its picker, or sign-in after #405), and the installed app don't match it
+ * and fall through to their usual start. Not a security boundary: the page calls no API, and the API enforces authentication.
+ */
+export const landingPage: CanMatchFn = () => {
+  const auth = inject(AuthStore);
+  // Any registered device keeps its own entry: the picker, or sign-in once a parent set it aside on another parent's
+  // shared device (#405).
+  if (auth.status() === 'signed-in' || auth.status() === 'child' || auth.device() !== null) {
+    return false;
+  }
+  return !runningAsInstalledApp(inject(DOCUMENT).defaultView);
 };
 
 /** The children's space: a signed-in child, or a parent previewing it. */

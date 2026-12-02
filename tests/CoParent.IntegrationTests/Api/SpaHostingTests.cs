@@ -34,8 +34,11 @@ public sealed class SpaHostingTests(ApiFactory api)
 
         Assert.Contains("Disallow: /", await client.GetStringAsync("/robots.txt", cancellation));
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/sitemap.xml", cancellation)).StatusCode);
-        var privacy = await client.GetAsync("/privacy", cancellation);
-        Assert.Equal("noindex", Assert.Single(privacy.Headers.GetValues("X-Robots-Tag")));
+        foreach (var path in new[] { "/", "/privacy" })
+        {
+            var page = await client.GetAsync(path, cancellation);
+            Assert.Equal("noindex", Assert.Single(page.Headers.GetValues("X-Robots-Tag")));
+        }
     }
 
     [Fact]
@@ -55,12 +58,21 @@ public sealed class SpaHostingTests(ApiFactory api)
         Assert.False(response.Headers.Contains("X-Robots-Tag"));
         XNamespace sitemap = "http://www.sitemaps.org/schemas/sitemap/0.9";
         var urls = XDocument.Parse(await response.Content.ReadAsStringAsync(cancellation)).Descendants(sitemap + "loc");
-        Assert.Equal("https://parenthesisfamily.com/privacy", Assert.Single(urls).Value);
-        var privacy = await client.GetAsync("/privacy", cancellation);
-        Assert.Equal(HttpStatusCode.OK, privacy.StatusCode);
-        Assert.False(privacy.Headers.Contains("X-Robots-Tag"));
-        var calendar = await client.GetAsync("/calendar", cancellation);
-        Assert.Equal("noindex", Assert.Single(calendar.Headers.GetValues("X-Robots-Tag")));
+        Assert.Equal(["https://parenthesisfamily.com/", "https://parenthesisfamily.com/privacy"], urls.Select(url => url.Value));
+        foreach (var path in new[] { "/", "/privacy" })
+        {
+            var page = await client.GetAsync(path, cancellation);
+            Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+            Assert.Contains(ApiFactory.SpaMarker, await page.Content.ReadAsStringAsync(cancellation));
+            Assert.False(page.Headers.Contains("X-Robots-Tag"));
+        }
+
+        // Account pages and the app stay out of search, even though the home page links to sign-in and registration.
+        foreach (var path in new[] { "/sign-in", "/register", "/calendar" })
+        {
+            var page = await client.GetAsync(path, cancellation);
+            Assert.Equal("noindex", Assert.Single(page.Headers.GetValues("X-Robots-Tag")));
+        }
 
         client.DefaultRequestHeaders.Host = "dev.parenthesisfamily.com";
         Assert.Contains("Disallow: /", await client.GetStringAsync("/robots.txt", cancellation));
@@ -80,6 +92,21 @@ public sealed class SpaHostingTests(ApiFactory api)
 
         Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.DoesNotContain(ApiFactory.SpaMarker, body);
+    }
+
+    [Fact]
+    public async Task The_landing_page_video_is_served_same_origin_with_range_requests()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, ApiFactory.ExplainerVideoPath);
+        request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 3);
+        var response = await api.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
+
+        // Mobile Safari only plays a video whose server answers byte ranges; the name is versioned because the file is
+        // cached as immutable (#804).
+        Assert.Equal(HttpStatusCode.PartialContent, response.StatusCode);
+        Assert.Equal("video/mp4", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(4, (await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)).Length);
+        Assert.Equal(TimeSpan.FromDays(365), response.Headers.CacheControl?.MaxAge);
     }
 
     [Fact]

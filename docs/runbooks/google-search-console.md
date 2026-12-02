@@ -12,8 +12,10 @@ Tracking issues [#110](https://github.com/esaldivar/parenthesis/issues/110) and
 
 ## Submit the production sitemap
 
-1. Review the search URL list in `PublicSearchIndexingExtensions.cs`. It starts with the public Privacy Notice.
-   Add a path only when it serves canonical public content without signing in.
+1. Review the search URL list in `PublicSearchIndexingExtensions.cs`. It lists the public home page (`/`, the
+   signed-out landing page from #804) and the public Privacy Notice (`/privacy`). Add a path only when it serves
+   canonical public content without signing in. `/sign-in` and `/register` stay out of the list (and `noindex`) even
+   though the home page links to them.
 2. After launch approval, set `PublicSearch__Enabled=true` on the production app through its normal
    configuration process. On `https://parenthesisfamily.com`, confirm `/robots.txt` lists the production
    sitemap and `/sitemap.xml` returns XML. Confirm every listed URL returns its public page without

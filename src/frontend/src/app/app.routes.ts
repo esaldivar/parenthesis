@@ -1,6 +1,6 @@
 import { Type } from '@angular/core';
 import { CanMatchFn, Route, Routes } from '@angular/router';
-import { hasFamily, kidSpace, needsFamily, pickerAvailable, registerPage, signedIn, signedOut } from './core/auth/guards';
+import { hasFamily, kidSpace, landingPage, needsFamily, pickerAvailable, registerPage, signedIn, signedOut } from './core/auth/guards';
 
 /** A page inside the auth layout, under its own top-level path so nothing competes with the app at "/". */
 function authPage(
@@ -75,6 +75,15 @@ export const routes: Routes = [
     canMatch: [kidSpace],
     loadComponent: () => import('./core/layout/kid-shell/kid-shell').then((m) => m.KidShell),
     loadChildren: () => import('./features/kid/kid.routes').then((m) => m.KID_ROUTES),
+  },
+  // The public home page (#804): signed-out visitors in a browser. Everyone else falls through to the parent app's
+  // guards below, which send them home, to new-family setup, the picker, the kids' space or sign-in as before.
+  {
+    path: '',
+    pathMatch: 'full',
+    canMatch: [landingPage],
+    title: 'Co-parenting, organized together',
+    loadComponent: () => import('./features/landing/pages/landing-page/landing-page.component').then((m) => m.LandingPage),
   },
   {
     path: '',

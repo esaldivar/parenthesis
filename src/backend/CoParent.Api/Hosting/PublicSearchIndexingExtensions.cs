@@ -6,8 +6,9 @@ internal static class PublicSearchIndexingExtensions
 {
     private const string ProductionHost = "parenthesisfamily.com";
     private const string ProductionOrigin = "https://" + ProductionHost;
-    // Add only canonical, anonymously accessible pages approved for public search.
-    private static readonly string[] _publicPages = ["/privacy"];
+    // Add only canonical, anonymously accessible pages approved for public search: the public home page (#804) and
+    // the Privacy Notice (#416).
+    private static readonly string[] _publicPages = ["/", "/privacy"];
 
     public static void UsePublicSearchIndexing(this WebApplication app)
     {
