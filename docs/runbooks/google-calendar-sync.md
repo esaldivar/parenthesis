@@ -115,13 +115,14 @@ What's been checked, and how. Console readings need the owner signed in to Googl
 
 | Item | Status | Evidence / date |
 |---|---|---|
-| Calendar scope tier | Recorded **non-sensitive**, not re-checked since | Photos tracker, Data access page, November 5, 2026. Owner to re-read it in the project being released |
-| Identity scopes (`openid email`) for account matching | In code and runbook; console listing not checked | #642, PR #792 |
+| Calendar scope tier | **Non-sensitive**, so no Calendar scope review | December 2, 2026, owner's Data Access screenshot in `parenthesis-dev`: `calendar.app.created` under the non-sensitive list (also November 5, 2026). Re-read in the production project if it differs |
+| Photos scope tier | **Sensitive**, no restricted scopes | December 2, 2026, same screenshot: `photoslibrary.appendonly` is the only sensitive scope; the restricted list is empty |
+| Identity scopes (`openid email`) for account matching | Not listed on the Data Access page | December 2, 2026, same screenshot. Google treats them as basic, non-sensitive scopes; #642, PR #792 |
 | Domain ownership of `parenthesisfamily.com` | **Not verified** | December 2, 2026: the root domain's TXT records hold only SPF and Brevo, no `google-site-verification` record (DNS-over-HTTPS lookup). Tracked in #111 |
 | Home page and privacy policy on the verified domain | **Not reachable** | December 2, 2026: `parenthesisfamily.com` has no A record, so `/` and `/privacy` don't load. Production isn't set up yet |
 | Privacy notice content | Covers Calendar, Photos, sign-in and Limited Use on the development site | December 2, 2026, `dev.parenthesisfamily.com/privacy` (updated November 30, 2026). "Your choices and rights" names only Google Calendar's disconnect; Photos' is under "Who we share it with" |
 | Brand verification | Unknown: needs the console | Can't pass until the domain is verified and the home page and privacy policy load on it |
 | Publishing status | Unknown: needs the console | Expected **Testing** |
-| Calendar scope review | Not needed if the tier is non-sensitive | Confirm with the console reading above |
+| Calendar scope review | Not needed | Scope is non-sensitive (above) |
 | Revoked access, deleted calendar, declined consent, disconnect | Pass with a fake Google | Integration tests in `GoogleCalendarSyncTests` and `GooglePhotosExportTests`, green on `release/0.5.0` CI (backend job, run 46794757975, December 2, 2026) |
 | Token expiry and revoked access with real Google | **Not tested** | Needs synthetic Google test accounts on the development site (section 3 here; Photos tracker) |

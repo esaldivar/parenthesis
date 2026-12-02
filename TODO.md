@@ -711,9 +711,11 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
   leaves the live re-check to the owner (#643, PR #792).
 - [ ] **Google integrations evidence (#643).** Record in the Calendar runbook's
   [evidence table](docs/runbooks/google-calendar-sync.md#evidence-record-643) (December 2, 2026 check).
-  - [ ] Owner, Google Auth Platform (`parenthesis-dev` and the production project): read the tier of
-    `calendar.app.created`, `photoslibrary.appendonly` and `openid email` under Data access, the publishing status,
-    and the brand verification status; record the date and result in #643.
+  - [x] Owner, Data Access in `parenthesis-dev` (December 2, 2026): `calendar.app.created` non-sensitive,
+    `photoslibrary.appendonly` sensitive, no restricted scopes.
+  - [ ] Owner, Google Auth Platform: the publishing status (Audience) and brand verification status (Branding /
+    Verification Center); record the date and result in #643. Re-read Data Access in the production project if it
+    isn't `parenthesis-dev`.
   - [ ] Owner: verify `parenthesisfamily.com` in Search Console (no `google-site-verification` TXT record on
     December 2, 2026; #111).
   - [ ] Production home page and `/privacy` reachable on `parenthesisfamily.com` (no A record on December 2, 2026)
