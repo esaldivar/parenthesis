@@ -1116,8 +1116,14 @@ and the Memories photo helpers (deletion dates, upload refusals, file problems).
   pending, so Approvals' pending list and Home's pending reviews weren't seen with data.
 - [x] Home's greeting opens with "¡" in Spanish (`fix/534-spanish-greeting`, found in that retest).
 - [ ] Retest Approvals' pending list and Home's pending reviews in Spanish with a real pending request.
-- [ ] Request summaries are still stored in English: summaries cut short at 200 characters, and approval emails, stay
-  English. Storing structured request details would remove the English-only server text.
+- [x] Repeating-request summaries no longer get cut short: the server shortens a long title instead of the repeat and
+  dates, so the app rebuilds every new summary in Spanish (`feat/534-recurring-summary-language`, December 1, 2026).
+  No approval email carries the summary (approvals are in-app only), so there's no email text to translate. Requests
+  saved before this fix keep their cut-short English summary.
+- [ ] Owner retest in Español on Development: a repeating Calendar request with a title of about 120 characters shows
+  in Spanish in Approvals and Home's pending reviews (title as typed, shortened with "…").
+- [ ] Later, optional: store structured request details instead of an English sentence, so no server text needs
+  rebuilding at all.
 - [x] Sweep the remaining hard-coded English built in code (`fix/534-english-sweep`): privacy notice storage list
   and contents, Google Photos export lines and progress, Memories download/final-week/export notes, calendar Month bar
   labels, date-rule and title validation, unavailable-time conflicts, proposed-change dates, approvals, Home
