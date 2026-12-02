@@ -707,8 +707,22 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
     outlined Try again), and the larger desktop photos and logo.
   - [ ] Owner: decide whether the desktop "Who's using Parenthesis" page keeps the language picker (Figma's
     frame omits it; it stays until decided).
-- [ ] Fix the Google Calendar runbook's scope tier: it says the Calendar scope is sensitive, but the console reading in
-  the Photos tracker says non-sensitive; re-check in the console first (#643).
+- [x] Fix the Google Calendar runbook's scope tier: it now cites the November 5 console reading (non-sensitive) and
+  leaves the live re-check to the owner (#643, PR #792).
+- [ ] **Google integrations evidence (#643).** Record in the Calendar runbook's
+  [evidence table](docs/runbooks/google-calendar-sync.md#evidence-record-643) (December 2, 2026 check).
+  - [ ] Owner, Google Auth Platform (`parenthesis-dev` and the production project): read the tier of
+    `calendar.app.created`, `photoslibrary.appendonly` and `openid email` under Data access, the publishing status,
+    and the brand verification status; record the date and result in #643.
+  - [ ] Owner: verify `parenthesisfamily.com` in Search Console (no `google-site-verification` TXT record on
+    December 2, 2026; #111).
+  - [ ] Production home page and `/privacy` reachable on `parenthesisfamily.com` (no A record on December 2, 2026)
+    before brand verification.
+  - [ ] Privacy notice: name Google Photos' disconnect under "Your choices and rights" (only Calendar's is there).
+  - [ ] With synthetic Google test accounts on the development site: Calendar and Photos connect, token expiry and
+    revoked access show the reconnect prompt with no silent failure; then the Photos demo video and submission.
+  - [ ] Maps keys per environment restricted by API, quota and budget alert confirmed; separate OAuth clients planned
+    for web, iOS and Android (#643 work list).
 
 ## Sign in with Google (#642)
 Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and security review
