@@ -12,7 +12,7 @@ import { PageContainer } from '../../../../shared/components/page-container/page
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, AppDatePipe, RouterLink, PageContainer],
   template: `
-    <section appPageContainer width="reading" [gutters]="false" aria-labelledby="notifications-title">
+    <section appPageContainer width="reading" aria-labelledby="notifications-title">
       <h1 id="notifications-title">{{ 'feature.notifications' | tr }}</h1>
       <p>{{ 'feature.updates.from.your.family' | tr }}</p>
 

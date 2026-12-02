@@ -44,7 +44,7 @@ const MEDICAL_TINT = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, Avatar, Icon, PageContainer, AllergiesFoodSection, CaregiversSection, ClothingSection, EmergencyContactsSection, MedicalProvidersSection, MedicationSection, RoutinesSection, SchoolSection, WhatHelpsSection],
   template: `
-    <div appPageContainer [gutters]="false">
+    <div appPageContainer>
     <h1 tabindex="-1" #heading>{{ 'feature.child.essentials' | tr }}</h1>
     <!-- The other parent's saves since the last visit (#128): shown once, then gone after about ten seconds or on X. -->
     <div class="banners" aria-live="polite" (mouseenter)="pause()" (mouseleave)="resume()" (focusin)="pause()"
@@ -107,7 +107,7 @@ const MEDICAL_TINT = {
           }
           @if (familyId(); as family) {
             @for (profile of [child]; track profile.id) {
-              <div class="section-tiles" [class.page-card-grid]="landing()">
+              <div class="section-tiles">
                 @for (tile of tiles; track tile.section) {
                   <details #disclosure [attr.data-section]="tile.section" (toggle)="tileToggled($event, child.id, tile.section)"
                     [style.--tile-bg]="tile.bg" [style.--tile-fg]="tile.fg"
@@ -434,6 +434,12 @@ const MEDICAL_TINT = {
       .section-hero--compact h2 { font-size: 1.5rem; line-height: 2.5rem; }
       .section-hero img { inline-size: min(32%, 11rem); max-block-size: 6rem; object-fit: contain; }
     }
+    .layout.landing > section { container-type: inline-size; }
+    @container (min-width: 46rem) {
+      /* Figma 1321:2 caps the landing grid at two 470px cards. */
+      .landing .section-tiles { grid-template-columns: repeat(2, minmax(0, 29.375rem)); gap: 0.875rem; }
+    }
+
     @media (forced-colors: active) {
       .section-tiles > details, .banner { border: 1px solid CanvasText; }
       /* Without its highlight, the chosen child still reads as chosen. */
