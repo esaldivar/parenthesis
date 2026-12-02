@@ -716,9 +716,12 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
   - [x] Owner, Audience in `parenthesis-dev` (December 2, 2026): publishing status Testing, 3 test users of 100.
   - [x] Owner, Branding in `parenthesis-dev` (December 2, 2026): not verified (not required in Testing); app name,
     logo and authorized domain set; home page, privacy policy and terms links empty.
-  - [ ] Owner, Branding: add the home page (`https://parenthesisfamily.com/`) and privacy policy
-    (`https://parenthesisfamily.com/privacy`) links once they load on the apex domain, then submit for brand
-    verification before switching to In production. Re-read Data Access and Audience in the production project if
+  - [x] Owner, Branding (December 2, 2026): home page `https://dev.parenthesisfamily.com` and privacy policy
+    `https://dev.parenthesisfamily.com/privacy` added for Testing.
+  - [ ] Owner, Branding: before submitting for brand verification, switch the links to the production home page
+    (`https://parenthesisfamily.com/`) and privacy policy (`https://parenthesisfamily.com/privacy`). Google needs a
+    public home page that describes the app and links the privacy policy; the dev home page redirects to sign-in.
+    Submit before switching to In production. Re-read Data Access and Audience in the production project if
     it isn't `parenthesis-dev`.
   - [ ] Owner: decide whether Parenthesis needs a terms of service page (none exists; Google's terms link is optional).
   - [ ] Owner: verify `parenthesisfamily.com` in Search Console (no `google-site-verification` TXT record on
