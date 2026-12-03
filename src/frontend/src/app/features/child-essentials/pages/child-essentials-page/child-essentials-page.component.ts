@@ -9,6 +9,7 @@ import { AuthStore } from '../../../../core/auth/auth.store';
 import { EssentialsUpdatesStore } from '../../../../core/essentials/essentials-updates.store';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { Icon } from '../../../../shared/components/icon/icon';
+import { PageContainer } from '../../../../shared/components/page-container/page-container.component';
 import { ESSENTIALS_SECTIONS, bannerText } from '../../essentials-updates';
 
 /** How long a banner shows, unless the parent is pointing at or focused on the banners (#128: about ten seconds). */
@@ -41,8 +42,9 @@ const MEDICAL_TINT = {
 @Component({
   selector: 'app-child-essentials-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, Avatar, Icon, AllergiesFoodSection, CaregiversSection, ClothingSection, EmergencyContactsSection, MedicalProvidersSection, MedicationSection, RoutinesSection, SchoolSection, WhatHelpsSection],
+  imports: [TranslatePipe, Avatar, Icon, PageContainer, AllergiesFoodSection, CaregiversSection, ClothingSection, EmergencyContactsSection, MedicalProvidersSection, MedicationSection, RoutinesSection, SchoolSection, WhatHelpsSection],
   template: `
+    <div appPageContainer>
     <h1 tabindex="-1" #heading>{{ 'feature.child.essentials' | tr }}</h1>
     <!-- The other parent's saves since the last visit (#128): shown once, then gone after about ten seconds or on X. -->
     <div class="banners" aria-live="polite" (mouseenter)="pause()" (mouseleave)="resume()" (focusin)="pause()"
@@ -83,7 +85,7 @@ const MEDICAL_TINT = {
         </div>
         @if (medicalOpen()) {
           <!-- Medical (#659, Figma 174:2): a 640px column beside the children, the faint artwork behind it. -->
-          <div class="medical">
+          <div class="medical" appPageContainer width="form" [gutters]="false">
             <img class="medical-art" src="art/child-essentials/medical.webp" alt="" />
             @if (familyId(); as family) {
               @for (profile of [child]; track profile.id) {
@@ -94,7 +96,8 @@ const MEDICAL_TINT = {
             }
           </div>
         } @else {
-        <section aria-labelledby="essentials-heading">
+        <section appPageContainer [width]="landing() ? 'full' : 'form'" [gutters]="false"
+          aria-labelledby="essentials-heading">
           <h2 id="essentials-heading">{{ 'essentials.copy.childHeading' | tr: { name: child.firstName } }}</h2>
           @if (openSection() !== null) {
             <button type="button" class="back" (click)="closeSection()">
@@ -167,6 +170,7 @@ const MEDICAL_TINT = {
     } @else {
       <p>{{ 'feature.no.active.child.profiles.yet' | tr }}</p>
     }
+    </div>
   `,
   styles: `
     :host { display: block; }
@@ -361,7 +365,7 @@ const MEDICAL_TINT = {
     .medical-open .children button[aria-pressed='true'] { font-weight: 600; }
 
     /* Medical (#659, Figma 174:2): a 640px column with the original artwork large and faint behind it. */
-    .medical { position: relative; display: grid; align-content: start; min-inline-size: 0; max-inline-size: 40rem; }
+    .medical { position: relative; display: grid; align-content: start; min-inline-size: 0; }
     /* Desktop: 760x720, 56px left of the column and 39px below its top (frames 174:3, 174:4). */
     .medical-art {
       --medical-art-opacity: 0.22;
@@ -389,7 +393,8 @@ const MEDICAL_TINT = {
         position: fixed;
         inset-block-start: 50%;
         inset-inline: 0.625rem;
-        inline-size: auto;
+        /* An image's auto width follows its own ratio and ignores the right inset, so it ran off the screen (559px at 390). */
+        inline-size: calc(100% - 1.25rem);
         block-size: 26.875rem;
         transform: translateY(-50%);
       }
@@ -429,14 +434,12 @@ const MEDICAL_TINT = {
       .section-hero--compact h2 { font-size: 1.5rem; line-height: 2.5rem; }
       .section-hero img { inline-size: min(32%, 11rem); max-block-size: 6rem; object-fit: contain; }
     }
-    .layout > section { container-type: inline-size; }
+    .layout.landing > section { container-type: inline-size; }
     @container (min-width: 46rem) {
-      /* Two columns of cards up to the frames' 470px, 14px apart; the text block keeps its 224px width there. */
-      .section-tiles { grid-template-columns: repeat(2, minmax(0, 29.375rem)); gap: 0.875rem; }
-      .focused .section-tiles { grid-template-columns: minmax(0, 1fr); }
-      .tile-text { flex: 0 1 14rem; }
-      .medical-tile .tile-text { flex-basis: 14.125rem; }
+      /* Figma 1321:2 caps the landing grid at two 470px cards. */
+      .landing .section-tiles { grid-template-columns: repeat(2, minmax(0, 29.375rem)); gap: 0.875rem; }
     }
+
     @media (forced-colors: active) {
       .section-tiles > details, .banner { border: 1px solid CanvasText; }
       /* Without its highlight, the chosen child still reads as chosen. */

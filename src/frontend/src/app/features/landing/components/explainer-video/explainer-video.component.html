@@ -1,0 +1,68 @@
+<figure class="explainer">
+  <div class="slot" #slot>
+    <video
+      #video
+      class="video"
+      muted
+      [muted]="true"
+      playsinline
+      preload="none"
+      disablepictureinpicture
+      [attr.aria-label]="t().label"
+      aria-describedby="explainer-scenes"
+      (playing)="onPlaying()"
+      (pause)="onPause()"
+      (ended)="onEnded()"
+      (error)="onError()"
+    ></video>
+    @if (showPoster()) {
+      <img
+        class="poster"
+        [src]="poster"
+        [srcset]="posterSrcset"
+        sizes="(min-width: 1100px) 480px, (min-width: 768px) 672px, 100vw"
+        width="1280"
+        height="720"
+        alt=""
+        fetchpriority="high"
+      />
+    }
+    @switch (state()) {
+      @case ('playing') {
+        <button type="button" class="control" [attr.aria-label]="t().pauseLabel" (click)="pause()">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+            <path d="M8 5v14 M16 5v14" />
+          </svg>
+          {{ t().pause }}
+        </button>
+      }
+      @case ('paused') {
+        <button type="button" class="control" [attr.aria-label]="t().playLabel" (click)="play()">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+            <path d="M7 4.5v15l12-7.5z" />
+          </svg>
+          {{ t().play }}
+        </button>
+      }
+      @case ('failed') {}
+      @default {
+        <button type="button" class="watch" (click)="play()">{{ t().watch }}</button>
+      }
+    }
+  </div>
+  <figcaption class="caption">{{ t().caption }}</figcaption>
+  @if (state() === 'failed') {
+    <p class="failed" role="status">{{ t().failed }}</p>
+  }
+  <details class="scenes" id="explainer-scenes" [open]="state() === 'failed'">
+    <summary>{{ t().transcriptToggle }}</summary>
+    <ol>
+      @for (scene of scenes(); track $index) {
+        <li>
+          <strong>{{ scene.heading }}</strong> {{ scene.text }}
+          <span class="shows">{{ scene.shows }}</span>
+        </li>
+      }
+    </ol>
+  </details>
+</figure>

@@ -26,7 +26,7 @@ import { AuthStore } from '../../../../core/auth/auth.store';
 import { Toasts } from '../../../../shared/components/toast/toasts';
 import { MaybeForm, MaybeSubmission } from '../../../calendar/components/maybe-form/maybe-form.component';
 import { dateTimeLabel } from '../../../../core/dates/dates';
-import { toFamilyLocal } from '../../../calendar/time';
+import { toFamilyLocal } from '../../../../core/dates/family-time';
 
 /** The request types the inbox shows: children, PINs and the calendar (the handoff keeps approvals in this inbox). */
 const SHOWN: readonly string[] = [

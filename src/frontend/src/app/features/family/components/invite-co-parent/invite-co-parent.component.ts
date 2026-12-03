@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Api, InvitationSummary } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { Icon } from '../../../../shared/components/icon/icon';
-import { FORM_STYLES } from '../../../auth/form-styles';
+import { FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 /**
  * Invite the co-parent by email (FM-03). The answer is always "Invitation sent", whether or not the address has an

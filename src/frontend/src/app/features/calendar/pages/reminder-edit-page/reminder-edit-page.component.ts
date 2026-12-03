@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Api, Reminder } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
-import { FORM_STYLES } from '../../../auth/form-styles';
+import { FORM_STYLES } from '../../../../shared/styles/form-styles';
 import { ReminderForm } from '../../components/reminder-form/reminder-form.component';
 
 /** Edit a reminder (#173): the whole series, at once, with no approval. */

@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { TranslatePipe } from '../../../../core/i18n/translations';
-import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 type State = 'working' | 'confirmed' | 'invalid' | 'error';
 

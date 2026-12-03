@@ -10,6 +10,24 @@ that points back here.
 
 ## Big projects
 
+- [ ] **Terms of Service (#803).** Owner and counsel to review both languages, confirm the operator,
+  support contact, effective date, applicable consumer terms, and affirmative acceptance process.
+  Add discoverability and acceptance for the approved version before inviting external beta families.
+  Verify the page on mobile in both themes with keyboard and a screen reader.
+- [ ] **Parent page layout (#635).** Roll the shared container out beyond Notifications, starting with
+  Child Essentials (#636). Review before/after at 320, 768, 1280 and 1920px in both themes, and check
+  that 200% text zoom keeps actions reachable.
+- [ ] **Child Essentials shared layout (#636).** Verify the category grid and form widths at the requested
+  viewports in light and dark, English and Spanish. Review keyboard focus and touch targets. Shared row
+  and update-badge normalization still needs its own acceptance pass.
+- [ ] **From Your Kids banner (#801).** After promotion to Development, compare Photos and Artwork
+  with Diary on a phone and desktop in both themes. Verify the lettering is clean and the banner
+  appears at the same size in all three sections.
+
+- [ ] **Public search launch (#110, #111).** Verify metadata and share previews, approve the public URL list,
+  and enable indexing on the production app when ready. Verify the domain, submit the production sitemap,
+  and inspect its URLs in Search Console. See [the launch runbook](docs/runbooks/google-search-console.md).
+
 - [ ] **Lighthouse audits (#109).** Configure the dedicated synthetic Development parent, run Calendar and the
   isolated release candidate on GitHub Actions, confirm Discord delivery with a synthetic report, and collect
   a comparable Ubuntu baseline before proposing score or metric budgets. Track mobile initial JavaScript in #763.
@@ -28,6 +46,7 @@ that points back here.
 - [ ] **Calendar item detail refinements (#730).** Review the Confirmed stamp, photo states, and required-checklist clipboard playback at phone and desktop sizes in both themes after the change reaches Development. Verify reduced motion, keyboard focus, and screen-reader announcements in the browser.
 
 - [ ] **Approved parent Diary redesign (#712).** Implementation includes newest-first desktop spreads, brass page controls, reduced-motion-aware page turns, alternating mobile sheets and a return-to-newest arrow. After deployment, review the approved Figma layouts in both themes with keyboard and a real screen reader. Live shared-entry API integration remains outside this presentation change; sample entries stay opt-in and development-only. Photos is tracked by #710 and Artwork by #714.
+  - [ ] Retest the phone sheets after the December 1 fix: a long entry ("A little garden") stays inside the 470px sheet, fades out and opens whole from "Read the whole entry" at 390px and 320px in both themes; the date clears the top edge. NVDA check of the reader on Development is still required.
 - [ ] **Stationary desktop sidebar and leaf footer (#676).** Restore the full-height sidebar and visible leaf/tagline,
   with only the main desktop pane scrolling. Verify owner acceptance after the fix reaches the development site.
 - [ ] **Backend module layout (#570).** Move map and conventions in
@@ -53,7 +72,7 @@ that points back here.
   and shared code, and separate the global Sass layers. Verify lazy routes, assets and release Playwright coverage
   before closing the migration.
   - [x] Dashboard pilot (#569).
-  - [x] Shells and navigation moved to `app/core/layout`; the Messages dock is wired in by `app/parent-app.ts`, so
+  - [x] Shells and navigation moved to `app/core/layout`; the Messages dock is wired in by `app/parent-app.component.ts`, so
     core imports no feature (`chore/567-core-layout`, November 12, 2026).
   - [x] Separate the global Sass into `styles/abstracts`, `base` and `themes`; compiled CSS byte-identical in
     production and development builds (`chore/567-sass-layers`, November 12, 2026).
@@ -66,6 +85,9 @@ that points back here.
     November 13, 2026).
   - [x] `core` by responsibility: routing services in `core/routing/`, and the storage inventory spec moved to Privacy
     (`chore/567-core-routing`, November 13, 2026).
+  - [x] Code-check follow-up: root component renamed to `app.component.ts`; the calendar↔memories,
+    memories↔settings and auth↔profiles two-way imports removed by moving their helpers to `core` and `shared`;
+    ADR-0009 marked Accepted (`feat/567-structure-follow-up`, December 1, 2026).
   - [ ] Release Playwright run and a Development smoke test (sign-in, parent and kid shells, Home, Calendar,
     Settings, Messages dock) after each slice deploys.
 - [ ] **English and Spanish localization (#534).** Review remaining runtime copy, including API validation and
@@ -84,6 +106,11 @@ that points back here.
   - [ ] Save hearts and the single parent comment through the From Your Kids API (`KidsContentReader.heart` and
     `.comment`) once it exists. Until then they only change the development sample, and the page says nothing was
     sent. Real photos, `heartPending`, `commentState` and failure states are already wired in `KidsPhotos`.
+  - [ ] Replace the Artwork and Photos category icons (`artwork-icon.webp`, `photos-icon.webp`) with Figma's clean
+    originals (1672:295, 1232×1277; 1672:299, 1407×1118), as was done for the Diary icon. The current files have a light
+    matte and cropped edges in dark mode (December 1 acceptance). The originals could not be downloaded from the cloud
+    session; export them from Figma into `public/art/from-your-kids/`.
+  - [ ] Retest the clean "From Your Kids" banner on Photos and Artwork in dark mode (December 1 fix).
   - [x] Diary (#712) and Artwork (#714) design handoffs.
 - [ ] **From Your Kids Artwork redesign (#714, M5).** The new sage fridge (also when empty) with up to three newest
   drawings on magnets and a "View all artwork" Post-it, then the newest-first gallery on cream mats and the artwork
@@ -100,6 +127,9 @@ that points back here.
   art as a faint background. Every action, the PDF report and the attention dot are unchanged.
   - [ ] Owner check on Development: overview, an agreed fund, a proposal from the co-parent, a Child Support record
     and the empty state, on phone and desktop, in both themes and in English and Spanish.
+  - [ ] Retest the phone record page after the December 1 fix: it starts at "All shared records" with no overview
+    hero, New request or transaction report above it (Figma 2060:1761, 2060:1507).
+  - [ ] Owner: the agreed record's vertical thermometer vs Figma's horizontal progress bar (deviation in PR #722).
 - [ ] **Desktop shell fills the laptop window (#727, M5).** Owner check on Development: on a laptop window in both
   themes, Home, Records and Calendar keep the sidebar and content to the window's bottom with no empty strip.
 - [x] **Short desktop window with Messages open (#727 follow-up).** At 1024×600 the open Messages panel covers all but
@@ -112,6 +142,8 @@ that points back here.
   window, and with reduced motion. Review the Figma deviations listed in the PR.
 - [ ] **Messages background leaves (#724, M5).** Faint theme leaves behind the Messages conversation and the phone
   Transcripts screen (the compact chat stays plain). Owner check on Development in both themes on phone and desktop.
+  - [ ] Retest phone Transcripts after the December 1 fix: the leaves now sit as in Figma 2123:406 / 2123:430 (top right
+    by the heading, mirrored left behind Saved transcripts), measured from the top instead of the screen bottom.
 - [ ] Verify the Family Memories artwork and cards on Development at phone and desktop widths in both themes (#520).
 - [ ] **Family Memories timeline redesign (#717, M5).** Month headings on a thin rail, album-style covers, and a coral
   time-left bar with "Open to save photos" in each memory's final week; an album-sheet empty state; the memory
@@ -390,6 +422,10 @@ that points back here.
     date, discontinued medications shown in the PDF only when there are any, and Noto Sans Bold for the PDF wordmark
     (the frame's Segoe UI isn't embeddable).
   - [ ] Medication records have no "Updated" cue: the frames show none. Ask the owner whether they should.
+  - [ ] Owner retest of the December 1 acceptance fixes (branch `feat/659-medical-acceptance-fixes`): on 390px and
+    320px phones the artwork is centered in a box 10px from each edge; in the all-children PDF a medication table that
+    runs onto a new page repeats its heading ("Discontinued medications (continued)") and column labels, and a heading
+    never ends a page without its first row.
 - [ ] **VoiceOver: calendar save toast announced after focus settles (#650).** On the owner's Mac
   (`docs/runbooks/voiceover-macos.md`), run `calendar-voiceover` and `dates-voiceover` several times. The transcripts
   must never fall back to reading the toast with the VoiceOver cursor. Then make `toastHeardOrRead` a hard assertion.
@@ -440,22 +476,40 @@ that points back here.
 - [ ] **Child Essentials What Helps redesign (#667, M5, owner-approved Figma page 878:194).** What Helps only; the
   cleaned bunny is `art/child-essentials/what-helps-cutout.webp` (the tile keeps `what-helps.webp`).
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
+  - [ ] Owner retest of the December 1 fix (branch `feat/essentials-state-panels`): initial loading shows two 44px
+    placeholder bars under "Loading What Helps…" (frame 882:3725).
 - [ ] **Child Essentials Shared Caregivers redesign (#664, M5, owner-approved Figma page 626:194).** Role, Notes and
   the Children choice added (owner decision, November 18, 2026).
   - [x] Address promotion #674 review findings: require a child selection before adding a caregiver and use
     12px outlined management buttons (November 18, 2026). Local checks are recorded in the fix PR;
     integrated browser and owner acceptance remain pending below.
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
-  - [ ] Owner decision: the frames show "Archive caregiver … can be restored later", but caregivers are removed
-    permanently today. Decide whether to build a recoverable archive (with restore) or keep permanent removal.
+  - [x] Owner decision (December 1, 2026): Remove archives with restore, as the frames show. Built on
+    `feat/essentials-state-panels`: archived caregivers keep their record (newest 30) and either parent restores them.
+  - [ ] Figma shows only the archive confirmation (635:1763). The "Archived caregivers" list with Restore uses the
+    section's existing styles; it needs a Figma design, then an owner check on the dev site.
   - [ ] School pickup isn't in the approved sheet; it stays as a checkbox so saved values aren't lost. Confirm with the owner.
+  - [ ] Owner retest of the December 1 state fixes (branch `feat/essentials-state-panels`): loading and the empty list on
+    the light state surface (frames 635:3500, 635:3423), and "Could not save. Your edits are preserved." (635:3246).
+  - [ ] The phone artwork `caregivers-portrait.webp` has a faint checkerboard baked in, and so does the approved Figma
+    frame's copy (617:475). Needs a clean version of the artwork in both places.
 - [ ] **Child Essentials Emergency Contacts redesign (#665, M5, owner-approved Figma page 715:194).**
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
-  - [ ] "Add to all children" isn't in the approved form; it stays as a checkbox so the existing workflow isn't lost.
-    Confirm with the owner.
+  - [x] "Add to all children" isn't in the approved form; it stays as a checkbox so the existing workflow isn't lost
+    (owner decision, December 1, 2026).
+  - [ ] Owner retest of the December 1 state fixes (branch `feat/essentials-state-panels`): field errors once a field is
+    left (729:9856), Keep editing / Discard on Cancel with a changed draft (729:10420), placeholder bars while loading
+    (729:15007), one tinted load-failed message (729:15482), and the empty list's help and Add inside its panel (729:14534).
+  - [ ] "Change Call first contact" panel (729:13542): built, opened from a Change button on the Call first card (owner
+    decision, December 1, 2026; the button isn't in Figma). Owner check on the dev site; it uses radios, not the frame's
+    checkboxes, because a child has one Call first contact.
 - [ ] **Child Essentials Routines redesign (#666, M5, owner-approved Figma page 811:194).**
   - [ ] Owner review of the PR and its Figma comparison, then a dev-site check in both themes and on a phone.
   - [ ] Dark-mode tab and subcard fills were matched from the dark frames' look, not read value by value; confirm.
+  - [ ] Owner retest of the December 1 fixes (branch `feat/666-routines-figma-states`): edit, save failed (Retry) and
+    conflict show only the form; history only, with Close history; the other parent's heading, explanation and filled
+    Use in both homes; "{name}'s shared routines" with its explanation; the empty Shared state; the My routines heading;
+    the Add form's "Routine name", plain checkboxes and Save.
 - [ ] **One shared photo per child for both parents (#653, owner decision November 16, 2026).** Either parent sets it;
   the picker shows the child's own photo, else the shared one.
   - [ ] Owner retest on the dev site: Dad, signed in on the shared device, sees the photo Mom chose for each child.
@@ -662,8 +716,57 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
 - [ ] #697 (Request #1 sign-up and profile picker designs): Owner checks the picker, PIN, pairing, Settings
   › Children/Devices and Approvals screens on the dev site in both themes; they need a signed-in family, so only
   sign-in, sign-up and /pair were screenshotted locally.
-- [ ] Fix the Google Calendar runbook's scope tier: it says the Calendar scope is sensitive, but the console reading in
-  the Photos tracker says non-sensitive; re-check in the console first (#643).
+  - [ ] Retest the December 1 acceptance fixes: the alert icon on a wrong PIN, Show/Hide PIN on the PIN and
+    new-PIN fields, the third profile centred on phones, the paused panel (soft surface, left-aligned actions,
+    outlined Try again), and the larger desktop photos and logo.
+  - [x] Owner: decide whether the desktop "Who's using Parenthesis" page keeps the language picker (Figma's
+    frame omits it). Decided December 1, 2026: keep it.
+- [x] Fix the Google Calendar runbook's scope tier: it now cites the November 5 console reading (non-sensitive) and
+  leaves the live re-check to the owner (#643, PR #792).
+- [ ] **Google integrations evidence (#643).** Record in the Calendar runbook's
+  [evidence table](docs/runbooks/google-calendar-sync.md#evidence-record-643) (December 2, 2026 check).
+  - [x] Owner, Data Access in `parenthesis-dev` (December 2, 2026): `calendar.app.created` non-sensitive,
+    `photoslibrary.appendonly` sensitive, no restricted scopes.
+  - [x] Owner, Audience in `parenthesis-dev` (December 2, 2026): publishing status Testing, 3 test users of 100.
+  - [x] Owner, Branding in `parenthesis-dev` (December 2, 2026): not verified (not required in Testing); app name,
+    logo and authorized domain set; home page, privacy policy and terms links empty.
+  - [x] Owner, Branding (December 2, 2026): home page `https://dev.parenthesisfamily.com` and privacy policy
+    `https://dev.parenthesisfamily.com/privacy` added for Testing.
+  - [ ] Owner, Branding: before submitting for brand verification, switch the links to the production home page
+    (`https://parenthesisfamily.com/`) and privacy policy (`https://parenthesisfamily.com/privacy`). Google needs a
+    public home page that describes the app and links the privacy policy; signed-out visitors to `/` get the public
+    landing page once #804 reaches the site (see below).
+    Submit before switching to In production. Re-read Data Access and Audience in the production project if
+    it isn't `parenthesis-dev`.
+  - [ ] Owner: decide whether Parenthesis needs a terms of service page (none exists; Google's terms link is optional).
+  - [ ] Owner: verify `parenthesisfamily.com` in Search Console (no `google-site-verification` TXT record on
+    December 2, 2026; #111).
+  - [ ] Production home page and `/privacy` reachable on `parenthesisfamily.com` (no A record on December 2, 2026)
+    before brand verification.
+  - [ ] Privacy notice: name Google Photos' disconnect under "Your choices and rights" (only Calendar's is there).
+  - [ ] With synthetic Google test accounts on the development site: Calendar and Photos connect, token expiry and
+    revoked access show the reconnect prompt with no silent failure; then the Photos demo video and submission.
+  - [ ] Maps keys per environment restricted by API, quota and budget alert confirmed; separate OAuth clients planned
+    for web, iOS and Android (#643 work list).
+
+- [ ] **Public landing page at `/` (#804).** Built from the approved Figma frames (Public landing page, 2386:2653) with
+  the silent explainer video at `/video/parenthesis-explainer-v1-720p.mp4`; `/` added to the production-only search
+  allowlist. Still open:
+  - [ ] Owner, development site: signed out in a normal browser tab, `/` shows the landing page in light and dark,
+    English and Spanish; signed in it still goes to Home, and a shared device or child tablet still shows the picker.
+  - [ ] Owner, real phones: the video starts inline and muted when the hero is on screen (iPhone Safari and Android
+    Chrome), Pause and Play work, Low Power Mode or blocked autoplay leaves the poster with "Watch explainer", and
+    reduced motion doesn't autoplay. The cloud check used Chromium with an emulated slow 4G connection only.
+  - [ ] Owner decision: the explainer's on-screen captions are too small to read at 320 px (the video is about 256 px
+    wide there); the page's "What the video shows" text alternative carries every caption. Keep this, or ask for a
+    phone cut of the video with larger captions?
+  - [ ] Owner decision: the Figma frames don't draw the Pause / Play control, the "What the video shows" text, or the
+    failed-video message; they were added from the issue's requirements. Confirm them, or add them to Figma.
+  - [ ] Production: after the first production deployment, confirm `/` and `/sitemap.xml` on
+    `parenthesisfamily.com` with `PublicSearch__Enabled=true` (Search Console runbook), then Google brand verification
+    (#643).
+  - [ ] Owner, #643: confirm whether the OAuth review needs any Google data-use wording on the home page itself; the
+    approved design keeps it in the Privacy Notice only.
 
 ## Sign in with Google (#642)
 Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and security review
@@ -1075,8 +1178,14 @@ and the Memories photo helpers (deletion dates, upload refusals, file problems).
   pending, so Approvals' pending list and Home's pending reviews weren't seen with data.
 - [x] Home's greeting opens with "¡" in Spanish (`fix/534-spanish-greeting`, found in that retest).
 - [ ] Retest Approvals' pending list and Home's pending reviews in Spanish with a real pending request.
-- [ ] Request summaries are still stored in English: summaries cut short at 200 characters, and approval emails, stay
-  English. Storing structured request details would remove the English-only server text.
+- [x] Repeating-request summaries no longer get cut short: the server shortens a long title instead of the repeat and
+  dates, so the app rebuilds every new summary in Spanish (`feat/534-recurring-summary-language`, December 1, 2026).
+  No approval email carries the summary (approvals are in-app only), so there's no email text to translate. Requests
+  saved before this fix keep their cut-short English summary.
+- [ ] Owner retest in Español on Development: a repeating Calendar request with a title of about 120 characters shows
+  in Spanish in Approvals and Home's pending reviews (title as typed, shortened with "…").
+- [ ] Later, optional: store structured request details instead of an English sentence, so no server text needs
+  rebuilding at all.
 - [x] Sweep the remaining hard-coded English built in code (`fix/534-english-sweep`): privacy notice storage list
   and contents, Google Photos export lines and progress, Memories download/final-week/export notes, calendar Month bar
   labels, date-rule and title validation, unavailable-time conflicts, proposed-change dates, approvals, Home

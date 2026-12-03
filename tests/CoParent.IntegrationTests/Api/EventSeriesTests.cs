@@ -402,6 +402,35 @@ public sealed class EventSeriesTests(ApiFactory api) : IAsyncLifetime
         Assert.All(dates, e => Assert.Equal("Confirmed", e.GetProperty("status").GetString()));
     }
 
+    [Fact]
+    public async Task A_long_title_is_shortened_so_the_repeat_and_dates_stay_whole_in_the_summary()
+    {
+        var f = await FamilyAsync();
+        using var _ = f;
+        // A 120-character title would push the summary past 200 characters. The title is shortened instead of the
+        // repeat and dates, so the app can rebuild the summary in Spanish (#534).
+        var title = "Weekend with Dad " + new string('x', 103);
+        var friday = new DateTimeOffset(2026, 10, 30, 0, 0, 0, TimeSpan.FromHours(-5));
+        await f.Dad.PostAsync(Events(f), new
+        {
+            category = "ParentingTime",
+            title,
+            startsAt = friday,
+            endsAt = friday.AddDays(1),
+            allDay = true,
+            childIds = new[] { f.KaiId },
+            caregiverMembershipId = f.DadMembershipId,
+            repeat = new { frequency = "Weekly", interval = 2, days = _weekend, count = 6 },
+        });
+        var request = Assert.Single((await JsonAsync(await f.Mom.GetAsync($"/api/families/{f.FamilyId}/approvals"))).EnumerateArray());
+        var summary = request.GetProperty("summary").GetString()!;
+
+        Assert.Equal(120, title.Length);
+        Assert.True(summary.Length <= 200, summary);
+        Assert.StartsWith("Add: Weekend with Dad xxx", summary);
+        Assert.EndsWith("…, every 2 weeks on Fri, Sat and Sun, 6 dates: Oct 30, Oct 31, Nov 1 … Nov 15", summary);
+    }
+
     [Theory]
     [InlineData("activity-timed-weekly-until")]
     [InlineData("activity-all-day-weekly-until")]

@@ -169,7 +169,7 @@ test.describe('Profile photos', { tag: ['@m3', '@mobile'] }, () => {
     expect(sharedTile).toMatch(/^\/api\/device\/photos\//);
 
     await activate(kaiTile, info);
-    await page.getByLabel('PIN').fill(KAI_PIN);
+    await page.getByLabel('PIN', { exact: true }).fill(KAI_PIN);
     await activate(page.getByRole('button', { name: 'Go' }), info);
     await expect(page).toHaveURL(/\/kid$/);
 

@@ -66,7 +66,51 @@ baseline before using workflow deltas or proposing pass/fail thresholds.
 All public samples had zero observed layout shift. Lighthouse recorded zero image transfer on mobile
 and about 11 kB per desktop route. Mobile unused JavaScript was the main reported performance
 opportunity and is tracked in [#763](https://github.com/esaldivar/parenthesis/issues/763).
-Authenticated measurements and actual Discord delivery are still pending.
+The [synthetic Discord run](https://github.com/esaldivar/parenthesis/actions/runs/46635772293) completed
+its send step. Authenticated measurements are still pending.
+
+### Public-page bundle investigation (#763)
+
+At release revision `5498a2b`, a production build with Node 24.15.0 reported **726.69 kB raw** and
+**181.73 kB estimated transfer** for the initial CSS and JavaScript together. The initial bundle exceeded
+the existing 500 kB warning by 226.69 kB. The dashboard calendar stylesheet also exceeded its independent
+10 kB warning by 1.07 kB. These are build measurements. The earlier Lighthouse script transfer uses
+browser requests, includes route chunks, and was measured on a different revision.
+
+From `src/frontend`, run `npm ci --ignore-scripts`, then `npm run build -- --stats-json`.
+In `dist/parenthesis/browser-stats.json`, find the initial files printed by the build. Their
+`outputs[filename].inputs` entries show `bytesInOutput` by source file.
+
+The four translation source files in the initial main chunk contributed about 239 kB raw: feature
+translations (126 kB), the shared catalog (83 kB), Child Essentials (18 kB), and Google integrations
+(12 kB). The shared catalog imports the feature catalogs eagerly, so this content is in the initial
+bundle even though the feature routes load lazily. Angular Router and CDK overlays were also among the
+largest inputs. Build attribution measures shipped bytes. It cannot establish which code was executed
+on a given page.
+
+On December 2, three fresh headless Chrome 157 sessions per page with Pixel 7 emulation captured
+JavaScript execution through network idle and a visible page heading on Development. The latest
+[successful Development deploy](https://github.com/esaldivar/parenthesis/actions/runs/46678679197)
+recorded revision `ef29fc8`.
+
+| Route | Script source bytes | Unexecuted range (median) | Unexecuted share |
+| --- | ---: | ---: | ---: |
+| Sign in | 902,940 | 300,421 (300,421–300,444) | 33.3% |
+| Privacy | 715,805 | 259,443 (259,407–259,443) | 36.2% |
+
+The main chunk was the largest source of unexecuted bytes on both routes (135–139 kB). These are
+uncompressed source bytes at startup. Later interactions may execute some of those ranges.
+
+From `tests/e2e`, install the locked dependencies with `npm ci --ignore-scripts` and run
+`node scripts/public-coverage.cjs`. Set `CHROME_PATH` to Chrome, or install Playwright Chromium with
+`npx --no-install playwright install chromium`. The script prints bytes for same-origin JavaScript
+only and uses a new unauthenticated browser context for each sample.
+
+Use the same Ubuntu runner for the next before-and-after Lighthouse comparison. Test deferring
+authenticated feature catalogs while preserving
+instant English and Spanish labels when navigating, switching language, or showing a global message.
+Compare initial script transfer, LCP and TBT on both public routes and verify the authenticated routes
+that consume the deferred text before proposing a new budget.
 
 Raw Lighthouse results can contain page content and URLs. The runner uses temporary directories, removes
 raw results and only uploads a numeric and known-label summary for 14 days. The workflow never uploads data

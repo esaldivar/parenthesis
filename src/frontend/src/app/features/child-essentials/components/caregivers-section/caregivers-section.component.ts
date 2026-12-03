@@ -7,13 +7,14 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { OnScreen, sectionUpdates } from '../../essentials-updates';
 import { Icon } from '../../../../shared/components/icon/icon';
+import { LoadingPlaceholders } from '../../../../shared/components/loading-placeholders/loading-placeholders';
 import { dashedPhone } from '../../phone-display';
 import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../../../core/api/api';
 
 @Component({
   selector: 'app-caregivers-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, AppCurrencyPipe, ReactiveFormsModule, OnScreen, Icon],
+  imports: [TranslatePipe, AppCurrencyPipe, ReactiveFormsModule, OnScreen, Icon, LoadingPlaceholders],
   styleUrl: './caregivers-section.component.css',
   template: `
     <!-- The approved artworks behind the content (#664): the full landscape on desktop, the mirrored portrait on phones. -->
@@ -24,7 +25,14 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
       @if (error() && !sheetOpen()) { <p role="alert" class="message">{{ error() }}</p> }
       <p role="status" class="message">{{ notice() }}</p>
       @if (list(); as current) {
-        @if (!current.caregivers.length) { <p class="empty">{{ 'feature.no.shared.caregivers.yet' | tr }}</p> }
+        @if (!current.caregivers.length) {
+          <!-- Empty list (frame 635:3423): on the light state surface, with what to do and Add caregiver. -->
+          <div class="state-surface">
+            <p>{{ 'essentials.caregiver.emptyTitle' | tr }}</p>
+            <p>{{ 'essentials.caregiver.emptyHelp' | tr }}</p>
+            <button type="button" class="action primary add" [disabled]="busy()" (click)="edit(null)">{{ 'feature.add.caregiver' | tr }}</button>
+          </div>
+        }
         @for (caregiver of current.caregivers; track caregiver.id) {
           <article class="card" [class.row--updated]="marks.updated(caregiver.id)" (appOnScreen)="marks.rowOnScreen(caregiver.id)">
             <h4 class="heading">
@@ -76,11 +84,33 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
             }
           </article>
         }
-        <button #addButton type="button" class="action primary add" [disabled]="busy() || current.caregivers.length >= 30" (click)="edit(null)">{{ 'feature.add.caregiver' | tr }}</button>
+        <!-- Archived caregivers (#664, owner decision 2026-12-01). Figma shows only the archive confirmation, so this
+             restore list uses the section's existing button styles until it has a design. -->
+        @if (current.archived?.length) {
+          <details class="archived">
+            <summary>{{ 'essentials.caregiver.archivedList' | tr: { count: current.archived!.length } }}</summary>
+            <ul>
+              @for (item of current.archived; track item.id) {
+                <li>
+                  <span>{{ item.name }}</span>
+                  <button type="button" [disabled]="busy() || current.caregivers.length >= 30" (click)="restore(item.id)"
+                    [attr.aria-label]="'essentials.caregiver.restoreName' | tr: { name: item.name }">{{ 'essentials.caregiver.restore' | tr }}</button>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+        @if (current.caregivers.length) {
+          <button #addButton type="button" class="action primary add" [disabled]="busy() || current.caregivers.length >= 30" (click)="edit(null)">{{ 'feature.add.caregiver' | tr }}</button>
+        }
       } @else if (error()) {
         <button type="button" class="action primary add" (click)="load()">{{ 'feature.retry' | tr }}</button>
       } @else {
-        <p role="status" class="empty">{{ 'feature.loading.caregivers' | tr }}</p>
+        <!-- Loading (frame 635:3500): on the light state surface, over four placeholder bars. -->
+        <div class="state-surface">
+          <p role="status">{{ 'essentials.caregiver.loading' | tr }}</p>
+          <app-loading-placeholders class="sheet-bars" [heights]="[44, 44, 44, 44]" />
+        </div>
       }
     </section>
 
@@ -89,10 +119,12 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
       @if (removingCaregiver(); as caregiver) {
         <div class="sheet-body">
           <h4 id="caregiver-sheet-title" class="sheet-title">{{ 'essentials.caregiver.removeTitle' | tr }}</h4>
-          <p class="sheet-text">{{ 'feature.remove' | tr }} {{ caregiver.details.name }} {{ 'feature.from.this.child.s.caregiver.list' | tr }}</p>
+          <!-- Frame 635:1763: archive, not delete; the record can be restored later. -->
+          <p class="sheet-text"><strong>{{ caregiver.details.name }}</strong></p>
+          <p class="sheet-text">{{ 'essentials.caregiver.archiveQuestion' | tr }}</p>
           @if (error()) { <p role="alert" class="sheet-text">{{ error() }}</p> }
-          <button type="button" class="action primary block" [disabled]="busy()" (click)="remove(caregiver.id)">{{ 'feature.confirm.removal' | tr }}</button>
-          <button type="button" class="text-button" [disabled]="busy()" (click)="closeSheet()">{{ 'feature.cancel.removal' | tr }}</button>
+          <button type="button" class="action primary block" [disabled]="busy()" (click)="remove(caregiver.id)">{{ 'essentials.caregiver.archive' | tr }}</button>
+          <button type="button" class="text-button" [disabled]="busy()" (click)="closeSheet()">{{ 'feature.cancel' | tr }}</button>
         </div>
       } @else if (editing()) {
         <form class="sheet-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -301,7 +333,17 @@ export class CaregiversSection {
 
   protected async remove(id: string): Promise<void> {
     const version = this.list()?.version ?? 0;
-    if (await this.change(() => this.api.removeCaregiver(this.familyId(), this.childId(), id, version))) this.removing.set(null);
+    if (await this.change(() => this.api.removeCaregiver(this.familyId(), this.childId(), id, version))) {
+      this.removing.set(null);
+      this.notice.set('essentials.caregiver.archived');
+    }
+  }
+
+  protected async restore(id: string): Promise<void> {
+    const version = this.list()?.version ?? 0;
+    if (await this.change(() => this.api.restoreCaregiver(this.familyId(), this.childId(), id, version))) {
+      this.notice.set('essentials.caregiver.restored');
+    }
   }
 
   protected toggleChild(id: string): void {
@@ -359,7 +401,8 @@ export class CaregiversSection {
       } else {
         const errors = error instanceof HttpErrorResponse && error.status === 400
           ? error.error?.errors as Record<string, string[]> | undefined : undefined;
-        this.error.set(errors ? 'essentials.copy.validation' : 'essentials.caregiver.error');
+        // A failed add or edit keeps the sheet's values (frame 635:3246); other changes have nothing to keep.
+        this.error.set(errors ? 'essentials.copy.validation' : this.editing() ? 'essentials.caregiver.saveFailed' : 'essentials.caregiver.error');
         this.failed.set(!errors);
       }
       return false;

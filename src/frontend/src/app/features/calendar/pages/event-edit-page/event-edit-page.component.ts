@@ -14,7 +14,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api, CalendarCategory, CalendarEvent, CalendarEventChange, EditScope, FamilyMember } from '../../../../core/api/api';
 import { generalMessage, toProblem, localizeMessage } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
-import { FORM_STYLES } from '../../../auth/form-styles';
+import { FORM_STYLES } from '../../../../shared/styles/form-styles';
 import { addDays, dayLong, todayIn } from '../../../../core/dates/dates';
 import { warningText } from '../add-event-page/add-event-page.component';
 import { repeatText } from '../../series';
@@ -26,7 +26,7 @@ import { LocationField } from '../../components/location-field/location-field.co
 import { DateField } from '../../components/date-field/date-field.component';
 import { canManageEvent } from '../../event-permissions';
 import { providePlainDates, typedValues } from '../../plain-dates';
-import { fromFamilyLocal, lastDate, toFamilyLocal } from '../../time';
+import { fromFamilyLocal, lastDate, toFamilyLocal } from '../../../../core/dates/family-time';
 
 /** The categories that change only with both parents' agreement (the server decides; this only explains it). */
 const NEEDS_BOTH: readonly CalendarCategory[] = ['ParentingTime', 'Holiday', 'Joint'];

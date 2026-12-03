@@ -66,6 +66,7 @@ app.UseTraceIdHeader();
 app.UseServerTiming();
 app.UseHttpLogging();
 app.UseResponseCompression();
+app.UsePublicSearchIndexing();
 app.UseSpaStaticFiles();
 app.UseMessagingHubOriginCheck();
 app.UseAuthentication();
@@ -79,6 +80,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapPlatformHealthChecks();
+app.MapPublicSearchIndexing();
 
 // Every /api endpoint requires a signed-in user unless it opts out, and every unsafe request needs an antiforgery token.
 var api = app.MapGroup("/api")

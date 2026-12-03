@@ -1,6 +1,6 @@
 @if (isParent()) {
   <div class="workspace" [class.composing]="composer() !== null">
-    <section class="records" aria-labelledby="shared-records-title">
+    <section class="records" [class.has-record]="!!selected()" aria-labelledby="shared-records-title">
       <header class="records-hero">
         <div class="records-hero__copy">
           <h1 id="shared-records-title"><a class="mobile-back" routerLink="/more" aria-label="{{ 'feature.back.to.more' | tr }}"><app-icon name="chevron-left" /></a> {{ 'feature.shared.records' | tr }}</h1>

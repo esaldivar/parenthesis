@@ -119,6 +119,20 @@ input:not([type='checkbox']), .field select {
 .help { margin-block-start: -0.5rem; color: var(--color-state-muted); font-size: 0.75rem; line-height: 1.125rem; }
 .inset { padding: 0.75rem; border-radius: 0.5rem; background: var(--color-state-inset); font-size: 0.875rem; line-height: 1.25rem; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.state.empty > p:first-child { font-size: 1rem; line-height: 1.5rem; }
+.state.empty > .muted { font-size: 1rem; line-height: 1.5rem; }
+.state .action.wide { min-inline-size: 15rem; }
+/* Validation errors (frame 729:9856). */
+input[aria-invalid='true'] { border-color: var(--color-state-invalid); }
+.field-error { color: var(--color-state-invalid-text); font-size: 0.875rem; line-height: 1.25rem; }
+/* The tinted load-failed notice (frame 729:15482). */
+.error-notice {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-state-error-notice);
+  color: var(--color-state-error-notice-text);
+}
 .action:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 
 /* Phones: the card stacks; Call, Edit and Remove share a row, then the copy choice full width (frame 715:540). */
@@ -140,3 +154,7 @@ input:not([type='checkbox']), .field select {
   .art { display: none; }
   .card, .action, select, input, .state { border-color: CanvasText; }
 }
+/* Change Call first contact (frame 729:13542): the prompt, then one choice per contact, 16px apart. Radios, not the
+   frame's checkboxes, because a child has exactly one Call first contact. */
+.choices legend { margin-block-end: 1rem; padding: 0; font-size: 1rem; line-height: 1.5rem; }
+.choices .check { min-block-size: 2.75rem; overflow-wrap: anywhere; }

@@ -5,7 +5,7 @@ import { Api } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
 import { LocaleService } from '../../../../core/i18n/locale.service';
-import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 @Component({
   selector: 'app-check-email-page',

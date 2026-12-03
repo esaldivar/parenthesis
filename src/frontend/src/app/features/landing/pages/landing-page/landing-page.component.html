@@ -1,0 +1,61 @@
+<a class="skip-link" href="#landing-main">{{ t().skip }}</a>
+<div class="column">
+  <header class="header">
+    <app-logo class="brand" layout="responsive" />
+    <div class="header__tools">
+      <div class="language">
+        <label for="landing-language">{{ t().language }}</label>
+        <select id="landing-language" [value]="locale.locale()" (change)="changeLanguage($event)">
+          <option value="en">English</option>
+          <option value="es-419">Español</option>
+        </select>
+      </div>
+      <nav class="account" [attr.aria-label]="t().accountNav">
+        <a mat-stroked-button class="secondary" routerLink="/sign-in">{{ t().signIn }}</a>
+        <a mat-flat-button routerLink="/register">{{ t().createAccount }}</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="landing-main" tabindex="-1">
+    <section class="hero" aria-labelledby="landing-heading">
+      <div class="hero__copy">
+        <h1 id="landing-heading">{{ t().heading }}</h1>
+        <p class="hero__intro">{{ t().intro }}</p>
+        <div class="hero__actions">
+          <a mat-flat-button routerLink="/register">{{ t().createAccount }}</a>
+          <a mat-stroked-button class="secondary" routerLink="/sign-in">{{ t().signIn }}</a>
+        </div>
+      </div>
+      <app-explainer-video class="hero__video" />
+    </section>
+
+    <section class="helps" aria-labelledby="helps-heading">
+      <h2 id="helps-heading">{{ t().helpsHeading }}</h2>
+      <p class="helps__context">{{ t().helpsContext }}</p>
+      <ul class="previews" role="list">
+        @for (preview of previews(); track preview.id) {
+          <li class="preview" [attr.data-preview]="preview.id">
+            <h3>{{ preview.heading }}</h3>
+            <p>{{ preview.example }}</p>
+            <img
+              [src]="preview.src"
+              [alt]="preview.alt"
+              [attr.width]="preview.width"
+              [attr.height]="preview.height"
+              loading="lazy"
+              decoding="async"
+            />
+          </li>
+        }
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <nav [attr.aria-label]="t().footerNav">
+      <a routerLink="/privacy">{{ t().privacy }}</a>
+    </nav>
+    <p>© Parenthesis</p>
+  </footer>
+</div>

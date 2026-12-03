@@ -50,7 +50,7 @@ for (const theme of ['light', 'dark'] as const) {
     // A failed save keeps the draft and offers Retry, which saves it.
     await page.route(caregivers, (route) => route.request().method() === 'POST' ? route.fulfill({ status: 500 }) : route.fallback());
     await activate(sheet.getByRole('button', { name: 'Save' }), info);
-    await expect(sheet.getByRole('alert')).toHaveText('The caregiver update couldn’t be saved.');
+    await expect(sheet.getByRole('alert')).toHaveText('Could not save. Your edits are preserved.');
     await expect(sheet.getByRole('textbox', { name: 'Role' })).toHaveValue('Family friend');
     await evidence(page, info, `caregivers-save-failure-${theme}`);
     await page.unroute(caregivers);
@@ -73,17 +73,22 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(edit).toBeHidden();
     await expect(jordan).toContainText('City: Not provided');
 
-    // Removal is confirmed in the sheet.
+    // Remove archives after the Figma confirmation (#664), and the archived caregiver can be restored.
     await activate(jordan.getByRole('button', { name: 'Remove' }), info);
-    const remove = page.getByRole('dialog', { name: 'Remove caregiver' });
+    const remove = page.getByRole('dialog', { name: 'Archive confirmation' });
     await expect(remove).toContainText('Jordan Lee');
+    await expect(remove).toContainText('Archive this caregiver? The record can be restored later.');
     await fitsPage(page);
     await evidence(page, info, `caregivers-remove-${theme}`);
-    await activate(remove.getByRole('button', { name: 'Confirm removal' }), info);
+    await activate(remove.getByRole('button', { name: 'Archive caregiver' }), info);
     await expect(remove).toBeHidden();
     await expect(section.locator('.card').filter({ hasText: 'Jordan Lee' })).toHaveCount(0);
-    const saved = await dad.json<{ caregivers: { details: { name: string; role: string | null } }[] }>(dad.get(caregivers));
+    const saved = await dad.json<{ caregivers: { details: { name: string; role: string | null } }[]; archived: { name: string }[] }>(dad.get(caregivers));
     expect(saved.caregivers.map((item) => item.details.name)).toEqual(['Riley Moreno']);
     expect(saved.caregivers[0]?.details.role).toBe('Sitter');
+    expect(saved.archived.map((item) => item.name)).toEqual(['Jordan Lee']);
+    await activate(section.getByText('Archived caregivers (1)'), info);
+    await activate(section.getByRole('button', { name: 'Restore Jordan Lee' }), info);
+    await expect(section.locator('.card').filter({ hasText: 'Jordan Lee' })).toHaveCount(1);
   });
 }

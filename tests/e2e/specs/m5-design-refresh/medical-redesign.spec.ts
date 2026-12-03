@@ -33,6 +33,15 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(card.getByRole('link', { name: /^Directions to Dr. Synthetic Reed/ })).toHaveAttribute('target', '_blank');
     // The chosen child is shown by the highlighted row alone (hidden on phones), still exposed as pressed.
     await expect(page.locator('.children app-icon')).toHaveCount(0);
+    // Phones: the artwork sits in a box 10px in from each side (Figma 195:1265: 370x430 at x=10 on a 390px screen),
+    // centered and never cut off at the screen edge.
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width < 768) {
+      const art = await page.locator('.medical-art').boundingBox();
+      expect(art).not.toBeNull();
+      expect(Math.round(art!.x)).toBe(10);
+      expect(Math.round(art!.width)).toBe(viewport.width - 20);
+    }
     await fitsPage(page);
     await scan(page, info, `medical-${theme}`);
     await evidence(page, info, `medical-${theme}`);

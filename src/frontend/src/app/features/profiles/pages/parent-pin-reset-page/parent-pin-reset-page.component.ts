@@ -9,7 +9,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
-import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../auth/form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 import { PARENT_PIN_PATTERN, isTrivialPin } from '../../pin-rules';
 
 /** Where the link's token waits, in this tab only, while the parent signs in. */

@@ -6,6 +6,7 @@ import { TranslationKey, translate } from '../i18n/translations';
 
 const parentRouteTitles = new Map<string, TranslationKey>([
   ['Home', 'nav.home'],
+  ['Co-parenting, organized together', 'route.landing'],
   ['Add to calendar', 'feature.add.to.calendar'],
   ['Edit reminder', 'feature.edit.reminder'],
   ['Edit task', 'feature.edit.task'],

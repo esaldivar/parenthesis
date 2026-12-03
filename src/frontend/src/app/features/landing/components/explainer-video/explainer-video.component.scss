@@ -1,0 +1,116 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.explainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+// The 16:9 slot (Figma "16:9 poster"): the poster and the video share it, so nothing shifts when playback starts.
+.slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-soft);
+}
+
+.video,
+.poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+// The poster's centred "Watch explainer": Figma Button / Secondary, 48 px.
+.watch,
+.control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding-inline: var(--space-6);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-action);
+  font: var(--type-button-weight) var(--type-button-size) / var(--type-button-line-height)
+    var(--font-family-body);
+  cursor: pointer;
+}
+
+// Pause / Play while the video is on screen: the same secondary button, smaller, in the top corner so it never covers
+// the video's own captions, which sit at the bottom.
+.control {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  min-height: var(--target-min);
+  padding-inline: var(--space-3);
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.watch:hover,
+.control:hover {
+  background: var(--color-surface-soft);
+}
+
+.caption {
+  font: var(--type-button-weight) var(--type-body-size) / var(--type-body-line-height)
+    var(--font-family-body);
+  color: var(--color-text);
+}
+
+.failed {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.scenes {
+  color: var(--color-text);
+
+  summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    color: var(--color-action);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  ol {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-inline-start: var(--space-6);
+  }
+
+  .shows {
+    display: block;
+    color: var(--color-text-secondary);
+  }
+}
+
+@media (forced-colors: active) {
+  .watch,
+  .control {
+    border-color: ButtonText;
+  }
+}

@@ -28,6 +28,9 @@ const PATHS = {
   swap: 'M5 8h13 M15 5l3 3-3 3 M19 16H6 M9 13l-3 3 3 3',
   alert: 'M12 3.5l9 16H3z M12 10v4 M12 16.8v.4',
   minus: 'M5 12h14',
+  // Show or hide a PIN (#697).
+  eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6z',
+  'eye-off': 'M2.5 12S6 5.5 12 5.5c2 0 3.7.7 5.1 1.7 M21.5 12s-1.2 2.2-3.4 4 M14.1 18.1c-.7.3-1.4.4-2.1.4C6 18.5 2.5 12 2.5 12 M9.9 9.9a3 3 0 0 0 4.2 4.2 M4 4l16 16',
   // Two arrows pointing out: open the compact chat as the full page.
   expand: 'M14 4h6v6 M20 4l-7 7 M10 20H4v-6 M4 20l7-7',
   send: 'M21 3 3 10.5l7 3 3 7.5z M21 3 10 13.5',

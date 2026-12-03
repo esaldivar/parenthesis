@@ -1,6 +1,6 @@
 import { Type } from '@angular/core';
 import { CanMatchFn, Route, Routes } from '@angular/router';
-import { hasFamily, kidSpace, needsFamily, pickerAvailable, registerPage, signedIn, signedOut } from './core/auth/guards';
+import { hasFamily, kidSpace, landingPage, needsFamily, pickerAvailable, registerPage, signedIn, signedOut } from './core/auth/guards';
 
 /** A page inside the auth layout, under its own top-level path so nothing competes with the app at "/". */
 function authPage(
@@ -23,6 +23,7 @@ function authPage(
 export const routes: Routes = [
   // The Privacy Notice (#416): public, for anyone signed in or out, a child included.
   authPage('privacy', 'Privacy notice', () => import('./features/privacy/pages/privacy-page/privacy-page.component').then((m) => m.PrivacyPage), [], { wide: true }),
+  authPage('terms', 'Terms of Service', () => import('./features/terms/pages/terms-page/terms-page.component').then((m) => m.TermsPage), [], { wide: true, documentLayout: true }),
   // Where Google sends a person back after "Continue with Google" or "Link Google" (#642). Works signed in or out, so it comes before
   // the signed-out-only sign-in page.
   authPage('sign-in/google', 'Signing in with Google', () =>
@@ -75,10 +76,19 @@ export const routes: Routes = [
     loadComponent: () => import('./core/layout/kid-shell/kid-shell').then((m) => m.KidShell),
     loadChildren: () => import('./features/kid/kid.routes').then((m) => m.KID_ROUTES),
   },
+  // The public home page (#804): signed-out visitors in a browser. Everyone else falls through to the parent app's
+  // guards below, which send them home, to new-family setup, the picker, the kids' space or sign-in as before.
+  {
+    path: '',
+    pathMatch: 'full',
+    canMatch: [landingPage],
+    title: 'Co-parenting, organized together',
+    loadComponent: () => import('./features/landing/pages/landing-page/landing-page.component').then((m) => m.LandingPage),
+  },
   {
     path: '',
     canMatch: [signedIn, hasFamily],
-    loadComponent: () => import('./parent-app').then((m) => m.ParentApp),
+    loadComponent: () => import('./parent-app.component').then((m) => m.ParentApp),
     loadChildren: () => import('./features/parent.routes').then((m) => m.PARENT_ROUTES),
   },
   { path: '**', redirectTo: '' },
