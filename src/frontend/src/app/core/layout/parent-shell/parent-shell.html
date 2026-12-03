@@ -4,6 +4,10 @@
   <a mat-menu-item routerLink="/settings">
     <span>{{ 'settings.title' | tr }}</span>
   </a>
+  <!-- Help (#816 adds its Help & Support page here); the website walkthrough (#817) can be replayed any time. -->
+  <button mat-menu-item type="button" [matMenuTriggerFor]="helpMenu">
+    <span>{{ 'walkthrough.help' | tr }}</span>
+  </button>
   <button mat-menu-item type="button" (click)="feedback.open(accountButton)">
     <span>{{ 'feedback.menu' | tr }}</span>
   </button>
@@ -19,6 +23,12 @@
   </button>
 </mat-menu>
 
+<mat-menu #helpMenu="matMenu">
+  <button mat-menu-item type="button" (click)="walkthrough.replay()">
+    <span>{{ 'walkthrough.name' | tr }}</span>
+  </button>
+</mat-menu>
+
 <div class="shell" [class.shell--full-screen]="fullScreen()" [class.shell--chat-open]="chat.dock() === 'open'">
   <aside class="sidebar">
     <a class="brand" routerLink="/" aria-label="{{ 'feature.parenthesis.home' | tr }}">
@@ -31,6 +41,7 @@
           <li>
             <a
               [routerLink]="item.path"
+              [attr.data-tour]="tourTarget(item.path)"
               routerLinkActive="is-active"
               [routerLinkActiveOptions]="activeOptions(item.path)"
               ariaCurrentWhenActive="page"
@@ -108,6 +119,7 @@
         <li>
           <a
             [routerLink]="item.path"
+            [attr.data-tour]="tourTarget(item.path)"
             [class.is-active]="current !== null"
             [attr.aria-current]="current"
           >
