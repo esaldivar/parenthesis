@@ -88,13 +88,16 @@ for (const theme of ['light', 'dark'] as const) {
     await scan(page, info, `walkthrough-calendar-${theme}`);
     await evidence(page, info, `walkthrough-calendar-${theme}`);
 
-    // Keyboard: Tab stays in the dialog (Skip, then Next); Enter moves on.
-    await page.keyboard.press('Tab');
-    await expect(tour(page).getByRole('button', { name: 'Skip' })).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(tour(page).getByRole('button', { name: 'Next' })).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(tour(page).getByRole('button', { name: 'Skip' })).toBeFocused();
+    // Keyboard: Tab stays in the dialog (Skip, then Next); Enter moves on. Tab order is checked where a keyboard is the
+    // way around (as in issue-549-parent-navigation): WebKit's Tab, like Safari's default, skips buttons on touch phones.
+    if (!info.project.use.hasTouch) {
+      await page.keyboard.press('Tab');
+      await expect(tour(page).getByRole('button', { name: 'Skip' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(tour(page).getByRole('button', { name: 'Next' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(tour(page).getByRole('button', { name: 'Skip' })).toBeFocused();
+    }
 
     for (const [index, name] of STOPS.entries()) {
       if (index === 0) continue;
