@@ -33,6 +33,7 @@ export const LANDING_COPY = {
     'Si continúas con Google, usamos el identificador, el correo electrónico y el nombre de tu cuenta de Google para configurar tu cuenta de Parenthesis e iniciar sesión. Si conectas Google Calendar o Google Fotos por separado, exportamos los eventos familiares o las fotos que elijas.',
   ],
   privacy: ['Privacy Notice', 'Aviso de privacidad'],
+  help: ['Help & Support', 'Ayuda y soporte'],
   footerNav: ['Legal', 'Información legal'],
 } as const satisfies Record<string, Bilingual>;
 

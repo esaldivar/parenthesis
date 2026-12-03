@@ -9,6 +9,7 @@ something is a to-do, or work is left incomplete or deferred, it's added here, i
 that points back here.
 
 ## Big projects
+- [ ] **Help & Support (#816).** Verify inbox delivery before launch and add Website Walkthrough replay after #817 lands. Check the Help page on a phone in both themes and languages with keyboard and screen reader.
 
 - [ ] **Terms of Service (#803).** Owner and counsel to review both languages, confirm the operator,
   support contact, effective date, applicable consumer terms, and affirmative acceptance process.

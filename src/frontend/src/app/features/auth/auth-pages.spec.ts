@@ -33,6 +33,26 @@ describe('auth and onboarding routes', () => {
     harness.fixture.detectChanges();
   }
 
+  describe('help and support', () => {
+    it('links to public help from sign-in and lists FAQs and the support address', async () => {
+      const { harness, body, http } = await open('/sign-in');
+      expect(body.querySelector('main a[href="/help"]')?.textContent?.trim()).toBe('Get help');
+
+      await harness.navigateByUrl('/help');
+
+      expect(routerOf(harness).url).toBe('/help');
+      expect(body.querySelector('h1')?.textContent).toBe('Help & Support');
+      expect(Array.from(body.querySelectorAll('summary'), (item) => item.textContent?.trim())).toEqual([
+        'How do I sign in or recover my account?',
+        'How do I invite my co-parent?',
+        'How do I find a shared calendar event?',
+      ]);
+      const email = 'support@parenthesisfamily.com';
+      expect(body.querySelector(`a[href="mailto:${email}"]`)?.textContent?.trim()).toBe(email);
+      http.verify();
+    });
+  });
+
   describe('guards', () => {
     it('sends signed-out visitors to sign-in and remembers where they were going', async () => {
       const { harness, body } = await open('/settings');

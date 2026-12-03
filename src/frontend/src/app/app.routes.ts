@@ -21,6 +21,7 @@ function authPage(
 
 // Guards decide what to show; the API independently enforces authentication, membership and tenancy.
 export const routes: Routes = [
+  authPage('help', 'Help & Support', () => import('./features/help/pages/help-page.component').then((m) => m.HelpPage), [], { wide: true }),
   // The Privacy Notice (#416): public, for anyone signed in or out, a child included.
   authPage('privacy', 'Privacy notice', () => import('./features/privacy/pages/privacy-page/privacy-page.component').then((m) => m.PrivacyPage), [], { wide: true }),
   authPage('terms', 'Terms of Service', () => import('./features/terms/pages/terms-page/terms-page.component').then((m) => m.TermsPage), [], { wide: true, documentLayout: true }),
