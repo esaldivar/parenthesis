@@ -98,6 +98,7 @@ describe('Public landing page (#804)', () => {
     expect(links('Create account')).toEqual(['/register', '/register']);
     expect(body.querySelector('footer a')!.getAttribute('href')).toBe('/privacy');
     expect(body.querySelector('footer')!.textContent).toContain('Privacy Notice');
+    expect(body.querySelector('.google-data-use')?.textContent).toContain('Google account ID, email and name');
   });
 
   it('has a title, a localized description, landmarks and no axe violations', async () => {
@@ -125,6 +126,7 @@ describe('Public landing page (#804)', () => {
       'La crianza compartida, organizada en equipo.',
     );
     expect(body.querySelector('footer a')!.textContent!.trim()).toBe('Aviso de privacidad');
+    expect(body.querySelector('.google-data-use')?.textContent).toContain('Si continúas con Google');
     expect(document.title).toBe('La crianza compartida, organizada en equipo · Parenthesis');
     expect(body.querySelector('.preview img')!.getAttribute('alt')).toContain('Semana de ejemplo');
     TestBed.inject(LocaleService).setLocale('en');
