@@ -36,6 +36,7 @@ describe('auth and onboarding routes', () => {
   describe('help and support', () => {
     it('links to public help from sign-in and lists FAQs and the support address', async () => {
       const { harness, body, http } = await open('/sign-in');
+      http.expectOne('/api/auth/google/available').flush({ available: false });
       expect(body.querySelector('main a[href="/help"]')?.textContent?.trim()).toBe('Get help');
 
       await harness.navigateByUrl('/help');
