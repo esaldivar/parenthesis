@@ -28,6 +28,10 @@ export const LANDING_COPY = {
     'Product design previews with sample family details.',
     'Vistas del producto con datos de ejemplo.',
   ],
+  googleDataUse: [
+    'If you continue with Google, we use your Google account ID, email and name to set up your Parenthesis account and sign you in. If you connect Google Calendar or Google Photos separately, we export the family events or photos you choose.',
+    'Si continúas con Google, usamos el identificador, el correo electrónico y el nombre de tu cuenta de Google para configurar tu cuenta de Parenthesis e iniciar sesión. Si conectas Google Calendar o Google Fotos por separado, exportamos los eventos familiares o las fotos que elijas.',
+  ],
   privacy: ['Privacy Notice', 'Aviso de privacidad'],
   footerNav: ['Legal', 'Información legal'],
 } as const satisfies Record<string, Bilingual>;
