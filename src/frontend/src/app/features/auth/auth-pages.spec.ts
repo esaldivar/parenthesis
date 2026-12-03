@@ -34,7 +34,7 @@ describe('auth and onboarding routes', () => {
   }
 
   describe('help and support', () => {
-    it('links to public help from sign-in and lists FAQs and the support address', async () => {
+    it('offers public help, sends support requests, and confirms only after success', async () => {
       const { harness, body, http } = await open('/sign-in');
       http.expectOne('/api/auth/google/available').flush({ available: false });
       expect(body.querySelector('main a[href="/help"]')?.textContent?.trim()).toBe('Get help');
@@ -50,6 +50,32 @@ describe('auth and onboarding routes', () => {
       ]);
       const email = 'support@parenthesisfamily.com';
       expect(body.querySelector(`a[href="mailto:${email}"]`)?.textContent?.trim()).toBe(email);
+      const contact = Array.from(body.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Contact Support')!;
+      contact.click();
+      await settle(harness);
+      const dialog = body.querySelector('[role="dialog"]')!;
+      expect(dialog.querySelector('app-logo img')?.getAttribute('src')).toBe('/brand/parenthesis-icon.svg');
+
+      dialog.querySelector<HTMLInputElement>('#support-email')!.value = 'parent@example.test';
+      dialog.querySelector<HTMLTextAreaElement>('#support-message')!.value = 'I need help finding an event.';
+      const form = dialog.querySelector('form')!;
+      form.requestSubmit();
+      const failed = http.expectOne('/api/support');
+      expect(failed.request.body).toEqual({
+        replyEmail: 'parent@example.test',
+        message: 'I need help finding an event.',
+      });
+      failed.flush(null, { status: 500, statusText: 'Server Error' });
+      await settle(harness);
+      expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('Try again');
+      expect(form.querySelector('textarea')?.value).toBe('I need help finding an event.');
+
+      form.requestSubmit();
+      http.expectOne('/api/support').flush(null, { status: 204, statusText: 'No Content' });
+      await settle(harness);
+      expect(dialog.querySelector('[role="status"]')?.textContent).toContain('We received your support request.');
+      expect(dialog.querySelector('form')).toBeNull();
+      expect(dialog.querySelector('button')?.textContent?.trim()).toBe('Close');
       http.verify();
     });
   });

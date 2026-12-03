@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { SupportDialog } from './support-dialog.component';
 import { TranslatePipe } from '../../../core/i18n/translations';
 
 @Component({
   selector: 'app-help-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, MatButtonModule],
   template: `
     <h1>{{ 'help.title' | tr }}</h1>
 
@@ -19,9 +22,10 @@ import { TranslatePipe } from '../../../core/i18n/translations';
     </section>
 
     <section aria-labelledby="help-contact">
-      <h2 id="help-contact">{{ 'help.contact' | tr }}</h2>
+      <h2 id="help-contact">{{ 'help.contactHeading' | tr }}</h2>
       <p>{{ 'help.emailInstructions' | tr }}</p>
-      <a [href]="'mailto:' + email" [attr.aria-label]="('help.contact' | tr) + ' (' + email + ')'">{{ email }}</a>
+      <button mat-flat-button type="button" (click)="openSupport()">{{ 'help.contact' | tr }}</button>
+      <a [href]="'mailto:' + email">{{ email }}</a>
     </section>
   `,
   styles: `
@@ -41,7 +45,7 @@ import { TranslatePipe } from '../../../core/i18n/translations';
       margin-block: 0 var(--space-3);
     }
     a {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       min-block-size: var(--target-min);
       max-inline-size: 100%;
@@ -50,10 +54,20 @@ import { TranslatePipe } from '../../../core/i18n/translations';
   `,
 })
 export class HelpPage {
+  private readonly dialog = inject(Dialog);
   protected readonly topics = [
     { question: 'help.signInQuestion', answer: 'help.signInAnswer' },
     { question: 'help.inviteQuestion', answer: 'help.inviteAnswer' },
     { question: 'help.calendarQuestion', answer: 'help.calendarAnswer' },
   ] as const;
   protected readonly email = 'support@parenthesisfamily.com';
+
+  protected openSupport(): void {
+    this.dialog.open(SupportDialog, {
+      ariaLabelledBy: 'support-dialog-title',
+      ariaModal: true,
+      width: 'min(30rem, calc(100vw - 2rem))',
+      maxHeight: 'calc(100dvh - 2rem)',
+    });
+  }
 }

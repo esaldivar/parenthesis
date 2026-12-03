@@ -92,6 +92,7 @@ var family = api.MapFamilyScopedGroup();
 
 api.MapIdentityEndpoints();
 api.MapFeedbackEndpoints();
+api.MapSupportEndpoints();
 api.MapFamiliesEndpoints(family);
 family.MapApprovalsEndpoints();
 family.MapCalendarEndpoints();
