@@ -13,7 +13,8 @@ that points back here.
 
 - [ ] **Terms of Service (#803).** Owner and counsel to review both languages, confirm the operator,
   support contact, effective date, applicable consumer terms, and affirmative acceptance process.
-  Add discoverability and acceptance for the approved version before inviting external beta families.
+  Surface the draft in the public landing-page footer. Before inviting external beta families, link the
+  approved terms beside signup acceptance and from Settings, and decide how existing accounts receive updates.
   Automated checks (keyboard, accessibility tree, axe, 320/390/768/1280px, both themes and languages, 200% text) pass
   as of the #803 verification PR, which also fixed the skip link leaving the page. Still to do: a real NVDA or
   VoiceOver pass on a phone or desktop, and Eric's call on the two Figma differences (the Privacy Notice link is
