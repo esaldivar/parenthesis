@@ -41,6 +41,9 @@ export const routes: Routes = [
   authPage('link-google', 'Link Google to your account', () =>
     import('./features/auth/pages/link-google-page/link-google-page.component').then((m) => m.LinkGooglePage),
   ),
+  // No connection (#815): the saved pickups and drop-offs, read-only, or a simple offline screen. Anyone can reach it;
+  // it reads only what this device saved for the parent signed in last, and calls the API only to check the connection.
+  authPage('offline', 'Offline', () => import('./features/offline/pages/offline-page/offline-page.component').then((m) => m.OfflinePage), [], { wide: true }),
   authPage('sign-in', 'Sign in', () => import('./features/auth/pages/sign-in-page/sign-in-page.component').then((m) => m.SignInPage), [signedOut]),
   authPage('register', 'Create your account', () => import('./features/auth/pages/register-page/register-page.component').then((m) => m.RegisterPage), [registerPage]),
   authPage('check-email', 'Check your email', () => import('./features/auth/pages/check-email-page/check-email-page.component').then((m) => m.CheckEmailPage)),

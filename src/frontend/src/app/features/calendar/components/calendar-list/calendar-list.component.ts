@@ -31,20 +31,35 @@ import { ItemCard, cardPalette, cardTint } from '../item-card/item-card.componen
           <ul class="items">
             @for (item of day.items; track item.id) {
               <li>
-                <button
-                  [class.item--soft]="narrow()"
-                  type="button"
-                  class="item"
-                  [attr.data-kind]="item.kind"
-                  [attr.data-palette]="palette(item)"
-                  [style]="tint(item)"
-                  [attr.data-category]="item.category"
-                  [attr.data-status]="item.status"
-                  [attr.data-concealed]="item.concealed ? 'true' : null"
-                  (click)="selected.emit(item)"
-                >
-                  <app-item-card [item]="item" [layout]="narrow() ? 'agenda' : 'list'" />
-                </button>
+                @if (readOnly()) {
+                  <!-- The offline schedule (#815): the same card, with nothing to open or change. -->
+                  <div
+                    [class.item--soft]="narrow()"
+                    class="item item--static"
+                    [attr.data-kind]="item.kind"
+                    [attr.data-palette]="palette(item)"
+                    [style]="tint(item)"
+                    [attr.data-category]="item.category"
+                    [attr.data-status]="item.status"
+                  >
+                    <app-item-card [item]="item" [layout]="narrow() ? 'agenda' : 'list'" />
+                  </div>
+                } @else {
+                  <button
+                    [class.item--soft]="narrow()"
+                    type="button"
+                    class="item"
+                    [attr.data-kind]="item.kind"
+                    [attr.data-palette]="palette(item)"
+                    [style]="tint(item)"
+                    [attr.data-category]="item.category"
+                    [attr.data-status]="item.status"
+                    [attr.data-concealed]="item.concealed ? 'true' : null"
+                    (click)="selected.emit(item)"
+                  >
+                    <app-item-card [item]="item" [layout]="narrow() ? 'agenda' : 'list'" />
+                  </button>
+                }
               </li>
             }
           </ul>
@@ -61,6 +76,13 @@ export class CalendarList extends NarrowHost {
   readonly to = input.required<PlainDate>();
   readonly today = input.required<PlainDate>();
   readonly items = input.required<readonly CalendarItem[]>();
+  /** Cards to read, not buttons to open (the offline schedule, #815). */
+  readonly readOnly = input(false);
+  /**
+   * Each item once, under the date it starts (or the first date shown, if it started earlier), instead of on every
+   * date it covers: a list of pickups and drop-offs rather than a day-by-day agenda (the offline schedule, #815).
+   */
+  readonly onceEach = input(false);
   readonly selected = output<CalendarItem>();
   protected readonly palette = cardPalette;
   protected readonly tint = cardTint;
@@ -72,8 +94,12 @@ export class CalendarList extends NarrowHost {
         label: dayLong(date, this.locale.locale()),
         short: `${weekdayShort(date, this.locale.locale())}, ${monthDay(date, this.locale.locale())}`,
         isToday: date === this.today(),
-        items: onDate(this.items(), date).sort(byStart),
+        items: (this.onceEach() ? this.items().filter((item) => this.listedOn(item) === date) : onDate(this.items(), date)).sort(byStart),
       }))
       .filter((d) => d.items.length > 0),
   );
+
+  private listedOn(item: CalendarItem): PlainDate {
+    return item.firstDate < this.from() ? this.from() : item.firstDate;
+  }
 }

@@ -91,6 +91,10 @@ public sealed class ApiFactory(PostgresFixture postgres, AzuriteFixture azurite)
         var root = Directory.CreateTempSubdirectory("parenthesis-wwwroot-").FullName;
         File.WriteAllText(Path.Combine(root, "index.html"), $"<!doctype html><title>{SpaMarker}</title>");
         File.WriteAllText(Path.Combine(root, "main-ABC123.js"), "console.log('app');");
+        // The installed app's files (#815): fixed names, so they must never be cached long term.
+        File.WriteAllText(Path.Combine(root, "ngsw-worker.js"), "// worker");
+        File.WriteAllText(Path.Combine(root, "ngsw.json"), "{}");
+        File.WriteAllText(Path.Combine(root, "manifest.webmanifest"), "{}");
         Directory.CreateDirectory(Path.Combine(root, "video"));
         File.WriteAllBytes(Path.Combine(root, ExplainerVideoPath.TrimStart('/')), new byte[64]);
         return root;

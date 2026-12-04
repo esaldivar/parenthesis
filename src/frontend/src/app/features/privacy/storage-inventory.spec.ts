@@ -11,6 +11,7 @@ const REVIEWED = new Set([
   'app/core/auth/auth.store.ts',
   'app/core/i18n/locale.service.ts',
   'app/core/invitations/pending-invitation.ts',
+  'app/core/offline/offline-schedule.ts',
   'app/core/theme/appearance.service.ts',
   'app/core/theme/event-themes.service.ts',
   'app/features/calendar/pages/calendar-page/calendar-page.component.ts',
@@ -27,6 +28,7 @@ const KEY_PREFIXES = [
   'parenthesis.pendingInvitation',
   'parenthesis.parentPinReset',
   'parenthesis.pickerSetAside',
+  'parenthesis.offlineSchedule.',
 ];
 
 const STORAGE_USE = /\b(localStorage|sessionStorage|indexedDB|document\.cookie|cookieStore)\b/;

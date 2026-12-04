@@ -2,6 +2,7 @@ import { essentialsTranslations } from './essentials-translations';
 import { featureTranslations } from './feature-translations';
 import { googleTranslations } from './google-translations';
 import { walkthroughTranslations } from './walkthrough-translations';
+import { offlineTranslations } from './offline-translations';
 
 /**
  * The feature catalogs, in their own lazy chunk (#763). Signed-out Sign in, Privacy and the landing page don't
@@ -13,6 +14,7 @@ export const appTranslations = {
   ...essentialsTranslations,
   ...googleTranslations,
   ...walkthroughTranslations,
+  ...offlineTranslations,
 } as const;
 
 export type AppTranslations = typeof appTranslations;

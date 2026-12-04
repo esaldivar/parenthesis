@@ -83,6 +83,15 @@ export const STORED_ITEMS: readonly StoredItem[] = [
     lasts: ['Until you reset the filters or clear it.', 'Hasta que restablezcas los filtros o lo borres.'],
   },
   {
+    name: 'parenthesis.offlineSchedule.…',
+    kind: 'Browser storage',
+    purpose: [
+      'A copy of your family’s confirmed parenting time for the next four weeks (dates, times, locations, and parents’ and children’s first names), so you can check pickups and drop-offs without a connection. Saved only in a parent’s own browser, never on a shared family device or a child’s tablet.',
+      'Una copia del tiempo con los hijos confirmado de tu familia para las próximas cuatro semanas (fechas, horas, lugares y los nombres de los padres y de los hijos), para que puedas consultar las entregas y recogidas sin conexión. Solo se guarda en el navegador propio de un padre o madre, nunca en un dispositivo familiar compartido ni en la tableta de un niño.',
+    ],
+    lasts: ['Until you sign out. Each successful refresh replaces it.', 'Hasta que cierres sesión. Cada actualización correcta la reemplaza.'],
+  },
+  {
     name: 'parenthesis.sharedDevice.declined:…',
     kind: 'Browser storage',
     purpose: ['Remembers that you said this isn’t a shared family device, so we don’t ask at every sign-in.', 'Recuerda que indicaste que este no es un dispositivo familiar compartido, para no preguntarte cada vez que inicias sesión.'],
