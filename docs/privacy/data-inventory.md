@@ -57,6 +57,7 @@ No analytics, advertising, third-party scripts or third-party fonts are loaded i
 | Data | Who | Kept |
 |---|---|---|
 | Name, email, password hash, parent PIN hash, profile photo | Parent | Until account deletion |
+| Website walkthrough outcome (#817): "Completed" or "Skipped", in `identity.user_tokens` | Parent | Until account deletion |
 | Family name, time zone, memberships, invitations | Family | Until the family closes; invitations expire after 7 days |
 | Child first name, status, PIN hash, profile photo, settings | Child (set up by a parent) | Until the family closes or a parent asks |
 | Events, tasks, reminders, unavailable time, locations | Family | Until deleted or the family closes |

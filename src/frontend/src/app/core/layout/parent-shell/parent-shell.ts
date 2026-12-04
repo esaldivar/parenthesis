@@ -25,6 +25,16 @@ import { SharedRecordsAttentionStore } from '../../shared-records/shared-records
 
 import { Feedback } from '../../feedback/feedback';
 
+/** Where the website walkthrough (#817) points for each destination; More on a phone holds the last three. */
+const TOUR_TARGETS: Readonly<Record<string, string>> = {
+  '/calendar': 'calendar',
+  '/messages': 'messages',
+  '/shared-records': 'records',
+  '/child-essentials': 'essentials',
+  '/memories': 'memories',
+  '/more': 'records essentials memories',
+};
+
 const IGNORE_QUERY = { queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' } as const;
 const HOME_ACTIVE: IsActiveMatchOptions = { paths: 'exact', ...IGNORE_QUERY };
 const SECTION_ACTIVE: IsActiveMatchOptions = { paths: 'subset', ...IGNORE_QUERY };
@@ -50,6 +60,9 @@ export class ParentShell {
     return path === '/' ? HOME_ACTIVE : SECTION_ACTIVE;
   }
   protected readonly feedback = inject(Feedback);
+  protected tourTarget(path: string): string | null {
+    return TOUR_TARGETS[path] ?? null;
+  }
   protected readonly auth = inject(AuthStore);
   /** The account corner shows the parent's own photo on every screen size (#388). */
   protected readonly photos = inject(ProfilePhotos);

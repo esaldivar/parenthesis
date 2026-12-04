@@ -9,6 +9,7 @@ something is a to-do, or work is left incomplete or deferred, it's added here, i
 that points back here.
 
 ## Big projects
+- [ ] **Help & Support (#816).** Verify inbox delivery before launch and add Website Walkthrough replay after #817 lands. Check the Help page on a phone in both themes and languages with keyboard and screen reader.
 
 - [ ] **Terms of Service (#803).** Owner and counsel to review both languages, confirm the operator,
   support contact, effective date, applicable consumer terms, and affirmative acceptance process.
@@ -783,6 +784,17 @@ Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and 
 - [ ] Production: the same Google Cloud and Azure settings with the production base URL, after the development checks.
 - [ ] Native sign-in with Google (system browser, never an embedded web view) stays with the native-app issues (M6
   epic B), and Apple sign-in stays deferred, per #642.
+
+## Website walkthrough (#817)
+Spec: [website-walkthrough-817.md](docs/design/website-walkthrough-817.md). Screenshots in `docs/design/reviews/issue-817/`.
+- [x] #816: the Help & Support page has the **Website walkthrough** button; Help in the account menu opens the page
+  (merged into #818, December 4, 2026).
+- [ ] Owner: check the tour on the development site with a new synthetic parent: first sign-in, Skip, Finish, a later
+  sign-in on another device, and replay from Help, in both themes on a phone and a laptop.
+- [ ] Verify in the installed PWA (iOS Safari and Android Chrome) and with VoiceOver/TalkBack; CI covers WebKit at
+  phone sizes, but not an installed PWA or a real screen reader.
+- [ ] Native iOS and Android apps (M6 epic B): reuse the stop list and `/api/me` `walkthrough` state as described in
+  the spec.
 
 ## Calendar follow-ups
 

@@ -53,8 +53,10 @@
   </main>
 
   <footer class="footer">
+    <p class="google-data-use">{{ t().googleDataUse }}</p>
     <nav [attr.aria-label]="t().footerNav">
       <a routerLink="/privacy">{{ t().privacy }}</a>
+      <a routerLink="/help">{{ t().help }}</a>
     </nav>
     <p>© Parenthesis</p>
   </footer>

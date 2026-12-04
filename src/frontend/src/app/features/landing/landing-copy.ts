@@ -28,7 +28,12 @@ export const LANDING_COPY = {
     'Product design previews with sample family details.',
     'Vistas del producto con datos de ejemplo.',
   ],
+  googleDataUse: [
+    'If you continue with Google, we use your Google account ID, email and name to set up your Parenthesis account and sign you in. If you connect Google Calendar separately, we copy confirmed family events from the event categories you choose. If you connect Google Photos separately, we export the Family Memories photos you choose.',
+    'Si continúas con Google, usamos el identificador, el correo electrónico y el nombre de tu cuenta de Google para configurar tu cuenta de Parenthesis e iniciar sesión. Si conectas Google Calendar por separado, copiamos los eventos familiares confirmados de las categorías que elijas. Si conectas Google Fotos por separado, exportamos las fotos de Recuerdos familiares que elijas.',
+  ],
   privacy: ['Privacy Notice', 'Aviso de privacidad'],
+  help: ['Help & Support', 'Ayuda y soporte'],
   footerNav: ['Legal', 'Información legal'],
 } as const satisfies Record<string, Bilingual>;
 

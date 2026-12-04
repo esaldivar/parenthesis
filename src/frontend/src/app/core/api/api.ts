@@ -12,7 +12,12 @@ export interface Me {
   readonly email: string;
   readonly displayName: string;
   readonly language?: 'en' | 'es-419' | null;
+  /** The website walkthrough (#817): finished or skipped on this account, on any device; null until then. */
+  readonly walkthrough?: WalkthroughOutcome | null;
 }
+
+/** How a parent left the website walkthrough (#817). */
+export type WalkthroughOutcome = 'Completed' | 'Skipped';
 
 export type FamilyRole = 'Parent' | 'Child';
 
@@ -1086,6 +1091,8 @@ export class Api {
   antiforgery = () => this.call(this.http.get<void>('/api/antiforgery'));
   me = () => this.call(this.http.get<Me>('/api/me'));
   setLanguage = (language: 'en' | 'es-419') => this.call(this.http.put<Me>('/api/me/language', { language }));
+  /** Records that the parent finished or skipped the website walkthrough, for every device (#817). */
+  setWalkthrough = (outcome: WalkthroughOutcome) => this.call(this.http.put<Me>('/api/me/walkthrough', { outcome }));
 
   register = (body: { email: string; password: string; displayName: string; language?: 'en' | 'es-419' }) =>
     this.call(this.http.post<void>('/api/auth/register', body));

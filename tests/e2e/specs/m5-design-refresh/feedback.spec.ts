@@ -7,7 +7,7 @@ test('feedback opens from the Account menu and phone More page and restores focu
   const account = page.getByRole('button', { name: /account menu/i });
 
   await activate(account, info);
-  await activate(page.getByRole('menuitem', { name: 'Feedback', exact: true }), info);
+  await activate(page.getByRole('menuitem', { name: 'Send feedback', exact: true }), info);
   await expect(dialog).toBeVisible();
   await activate(dialog.getByRole('button', { name: 'Cancel' }), info);
   await expect(dialog).toBeHidden();
