@@ -31,8 +31,9 @@ Approvals are 2–3 times that.
 ### Observed inconsistencies
 
 - Width is decided page by page: Messages and Notifications constrain themselves, the others don't.
-- Child Essentials sections share `essentials-section.css` but each section adds its own breakpoints
-  (`47.99rem`, `21rem`), so cards and forms change shape at different widths.
+- Child Essentials sections shared `essentials-section.css` but each section added its own breakpoints
+  (`47.99rem`, `21rem`), so cards and forms changed shape at different widths. (Since then the approved Figma
+  section redesigns replaced most of it, and #636's PR #835 removes the unused file.)
 - Spacing tokens stop at `--space-8` (32 px); large-screen page gutters and section gaps have no token.
 - Empty, loading and error states are written per feature with different wording, spacing and icons.
 - Child Essentials does not have an insurance section today (the brief mentions one; see the roadmap's open
@@ -153,7 +154,7 @@ open in `TODO.md`; this section only records where each piece stands.
 | Issue | Status | What remains |
 |---|---|---|
 | #635 Layout system | Partly built (PR #799): `--layout-*` width tokens, `--space-10/12/16`, the `[appPageContainer]` page container and the shell gutter switch | The container is used only by Notifications and Child Essentials; the other 18 routed parent pages still set their own widths or none. Owner before/after check (TODO.md) |
-| #636 Child Essentials | Widths and category grid built (PR #799); being finished in a separate thread | Shared list row and "updated by the other parent" badge (#128), then viewport, theme, language, zoom and keyboard acceptance |
+| #636 Child Essentials | Widths and category grid built (PR #799). PR #835 (open) adds the shared list row and Updated cue, keeping each section's approved Figma look (owner's choice) | Merge #835 after its Playwright gate, owner check on Development, and Figma "Updated" frames for Medical providers and Clothing & Shoes |
 | #637 Settings, Shared Records, Approvals widths | Not started; no branch or PR | Put the three pages on the container (`default`, `wide`, `default`) with paragraphs at `--layout-reading` and forms at `--layout-form`. Shared Records already has its approved Figma redesign (#721); Settings and Approvals have no Figma redesign, so #637 should change widths only |
 | #638 Shared states | Blocked on design: the owner chose (December 2, 2026) to wait for ChatGPT's Figma frames. Page 04 · Components has no shared states section yet | Figma frames, owner approval, then adopt across the parent app. Code already has `empty-state` (4 features) and `loading-placeholders` (18 features) to build on |
 | #639 Form and card patterns | Not started | Figma has Button, Text field (text, password, select), Profile row and Chip components from Request #1 (section 1715:2), already built for sign-in, sign-up and the picker (#697). No Figma card component or parent-page form pattern exists yet. Depends on #635's container |
