@@ -23,6 +23,7 @@ export const publicTranslations = {
   "feature.clear.this.site.s.cookies.and.storage": ["Clear this site’s cookies and storage in your browser at any time. You’ll be signed out, and choices such as appearance go back to their defaults.", "Borra las cookies y los datos del sitio en tu navegador en cualquier momento. Se cerrará tu sesión y opciones como la apariencia volverán a sus valores iniciales."],
   "feature.co.parent.invitations.they.stop.working.after": ["Co-parent invitations: they stop working after 7 days.", "Invitaciones al otro padre o madre: dejan de funcionar después de 7 días."],
   "feature.connect.or.disconnect.google.calendar.in.settings": ["Connect or disconnect Google Calendar in Settings at any time.", "Conecta o desconecta Google Calendar en Configuración en cualquier momento."],
+  "feature.connect.or.disconnect.google.photos.in.settings": ["Connect or disconnect Google Photos in Settings at any time. Albums and photos already in your Google Photos stay there.", "Conecta o desconecta Google Fotos en Configuración en cualquier momento. Los álbumes y las fotos que ya están en Google Fotos se conservan."],
   "feature.contact": ["Contact", "Contacto"],
   "feature.cookies.and.browser.storage": ["Cookies and browser storage", "Cookies y almacenamiento del navegador"],
   "feature.create.your.account": ["Create your account", "Crea tu cuenta"],
@@ -102,7 +103,7 @@ export const publicTranslations = {
   "feature.your.ip.address.used.for.a.few": ["Your IP address, used for a few minutes to slow down repeated sign-in attempts. We don’t store it with your account.", "Tu dirección IP, que usamos unos minutos para limitar los intentos repetidos de iniciar sesión. No la guardamos con tu cuenta."],
   "feature.your.name.email.address.and.password.we": ["Your name, email address and password. We store your password and any parent PIN only as a secure hash, never as text.", "Tu nombre, correo electrónico y contraseña. Guardamos tu contraseña y tu PIN de adulto únicamente como hashes seguros, nunca como texto."],
   // From the Child Essentials catalog.
-  "privacy.lastUpdated": ["Last updated November 30, 2026", "Última actualización: 30 de noviembre de 2026"],
+  "privacy.lastUpdated": ["Last updated December 4, 2026", "Última actualización: 4 de diciembre de 2026"],
   "privacy.children.essentials": ["Parents can add Child Essentials for each child: school details, sizes, routines, what helps, caregivers, emergency contacts, allergies, medical providers and medication. Children never see them.", "Los padres pueden agregar Información esencial de cada niño o niña: datos escolares, tallas, rutinas, lo que le ayuda, cuidadores, contactos de emergencia, alergias, proveedores médicos y medicamentos. Los niños nunca la ven."],
   "privacy.health.title": ["Health information", "Información de salud"],
   "privacy.health.what": ["Allergies, medical providers and medication in Child Essentials are health information about your children. Parents enter it; we don’t collect it from children or from doctors.", "Las alergias, los proveedores médicos y los medicamentos de Información esencial son información de salud de tus hijos. Los padres la ingresan; no la obtenemos de los niños ni de los médicos."],
