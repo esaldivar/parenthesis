@@ -14,6 +14,7 @@ import { AppearanceService } from '../../../../core/theme/appearance.service';
 import { Logo } from '../../../../shared/components/brand/logo';
 import { ExplainerVideo } from '../../components/explainer-video/explainer-video.component';
 import { LANDING_COPY, PREVIEWS, pick } from '../../landing-copy';
+import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
 
 /**
  * The public home page at "/" for signed-out visitors in a browser (#804), from the approved Figma frames on
@@ -24,7 +25,7 @@ import { LANDING_COPY, PREVIEWS, pick } from '../../landing-copy';
 @Component({
   selector: 'app-landing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButton, Logo, ExplainerVideo],
+  imports: [RouterLink, MatButton, Logo, ExplainerVideo, SkipLink],
   templateUrl: './landing-page.component.html',
   styleUrl: './landing-page.component.scss',
 })

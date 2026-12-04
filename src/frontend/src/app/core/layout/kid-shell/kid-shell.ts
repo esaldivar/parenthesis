@@ -6,15 +6,16 @@ import { BottomNav } from '../../../shared/directives/overlay/bottom-nav-clearan
 import { focusMainOnNavigation } from '../focus-main-on-navigation';
 import { KID_NAV } from '../navigation';
 import { KidPresentationService } from './kid-presentation.service';
+import { SkipLink } from '../../../shared/directives/skip-link/skip-link';
 
 /** The children's space: only child-appropriate destinations, no adult content. */
 @Component({
   selector: 'app-kid-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, BottomNav],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, BottomNav, SkipLink],
   host: { '[attr.data-presentation]': 'presentation.presentation()' },
   template: `
-    <a class="skip-link" href="#kid-main">Skip to main content</a>
+    <a class="skip-link" appSkipLink href="#kid-main">Skip to main content</a>
     @if (auth.status() === 'signed-in') {
       <!-- A parent previewing the children's space (ADR-0006), from their own session. -->
       <aside class="preview" aria-label="Preview">

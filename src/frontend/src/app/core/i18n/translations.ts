@@ -238,6 +238,7 @@ export const translations = {
   'transcript.rangeTooLarge': ['That range has more than {count} messages. Choose a shorter range.', 'Ese rango tiene más de {count} mensajes. Elige un rango más corto.'],
   'transcript.saved': ['Saved {fileName}.', 'Se guardó {fileName}.'],
   'route.googlePhotos': ['Google Photos', 'Google Fotos'],
+  'route.terms': ['Terms of Service', 'Términos del servicio'],
   'route.joinFamily': ['Join your co-parent’s family', 'Únete a la familia del otro padre o madre'],
   'route.parentPin': ['Enter your parent PIN', 'Ingresa tu PIN de adulto'],
   'route.password': ['Enter your password', 'Ingresa tu contraseña'],
