@@ -87,7 +87,7 @@ describe('Public landing page (#804)', () => {
     http.verify();
   });
 
-  it('links Sign in, Create account and the Privacy Notice to the existing pages', async () => {
+  it('links account and footer navigation to the existing pages', async () => {
     const { body } = await open('/');
     const links = (name: string) =>
       [...body.querySelectorAll<HTMLAnchorElement>('a')]
@@ -96,8 +96,9 @@ describe('Public landing page (#804)', () => {
 
     expect(links('Sign in')).toEqual(['/sign-in', '/sign-in']);
     expect(links('Create account')).toEqual(['/register', '/register']);
-    expect(body.querySelector('footer a')!.getAttribute('href')).toBe('/privacy');
-    expect(body.querySelector('footer')!.textContent).toContain('Privacy Notice');
+    expect(links('Privacy Notice')).toEqual(['/privacy']);
+    expect(links('Terms of Service')).toEqual(['/terms']);
+    expect(links('Help & Support')).toEqual(['/help']);
     expect(body.querySelector('.google-data-use')?.textContent).toContain('Google account ID, email and name');
     expect(body.querySelector('.google-data-use')?.textContent).toContain(
       'copy confirmed family events from the event categories you choose',
@@ -128,7 +129,9 @@ describe('Public landing page (#804)', () => {
     expect(body.querySelector('h1')!.textContent).toBe(
       'La crianza compartida, organizada en equipo.',
     );
-    expect(body.querySelector('footer a')!.textContent!.trim()).toBe('Aviso de privacidad');
+    expect(
+      [...body.querySelectorAll('footer nav a')].map((link) => link.textContent!.trim()),
+    ).toEqual(['Aviso de privacidad', 'Términos del servicio', 'Ayuda y soporte']);
     expect(body.querySelector('.google-data-use')?.textContent).toContain('Si continúas con Google');
     expect(document.title).toBe('La crianza compartida, organizada en equipo · Parenthesis');
     expect(body.querySelector('.preview img')!.getAttribute('alt')).toContain('Semana de ejemplo');
