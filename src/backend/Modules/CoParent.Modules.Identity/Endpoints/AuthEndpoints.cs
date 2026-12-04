@@ -16,8 +16,14 @@ internal sealed record RegisterRequest(string? Email, string? Password, string? 
 
 internal sealed record LoginRequest(string? Email, string? Password);
 
-internal sealed record MeResponse(Guid Id, string Email, string DisplayName, string? Language);
+/// <param name="Id">The account id.</param>
+/// <param name="Email">The account's email.</param>
+/// <param name="DisplayName">The name shown to the family.</param>
+/// <param name="Language">The saved language, or null to follow the browser.</param>
+/// <param name="Walkthrough">"Completed" or "Skipped" once the parent has seen the website walkthrough (#817); null before.</param>
+internal sealed record MeResponse(Guid Id, string Email, string DisplayName, string? Language, string? Walkthrough = null);
 internal sealed record LanguageRequest(string? Language);
+internal sealed record WalkthroughRequest(string? Outcome);
 
 /// <summary>
 /// Cookie sign-in for the same-origin SPA (ADR-0004). Responses never reveal whether an email is registered:
@@ -33,10 +39,12 @@ internal static class AuthEndpoints
         anonymous.MapPost("/register", RegisterAsync);
         anonymous.MapPost("/login", LoginAsync);
         AccountRecoveryEndpoints.Map(anonymous);
+        GoogleSignInEndpoints.Map(anonymous, api);
 
         api.MapPost("/auth/logout", LogoutAsync).WithTags("Auth").WithMetadata(new ChildSessionAllowed());
         api.MapGet("/me", MeAsync).WithTags("Me");
         api.MapPut("/me/language", SetLanguageAsync).WithTags("Me");
+        api.MapPut("/me/walkthrough", SetWalkthroughAsync).WithTags("Me");
     }
 
     private static async Task<Results<Accepted, ValidationProblem, ProblemHttpResult>> RegisterAsync(
@@ -154,7 +162,23 @@ internal static class AuthEndpoints
         var result = await UserLanguage.SetAsync(users, user, request.Language!);
         if (!result.Succeeded)
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["language"] = ["Could not save your language preference."] });
-        return TypedResults.Ok(new MeResponse(user.Id, user.Email!, user.DisplayName, request.Language!));
+        return TypedResults.Ok(new MeResponse(user.Id, user.Email!, user.DisplayName, request.Language!, await UserWalkthrough.GetAsync(users, user)));
+    }
+
+    /// <summary>
+    /// The parent finished or skipped the website walkthrough (#817): it won't start by itself again, on any device.
+    /// Replaying it from Help is always possible and records the new outcome.
+    /// </summary>
+    private static async Task<Results<Ok<MeResponse>, UnauthorizedHttpResult, ValidationProblem>> SetWalkthroughAsync(
+        WalkthroughRequest request, ClaimsPrincipal principal, UserManager<AppUser> users)
+    {
+        if (await users.GetUserAsync(principal) is not { UserType: UserType.Adult } user) return TypedResults.Unauthorized();
+        if (!UserWalkthrough.IsOutcome(request.Outcome))
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["outcome"] = ["Choose Completed or Skipped."] });
+        var result = await UserWalkthrough.SetAsync(users, user, request.Outcome!);
+        if (!result.Succeeded)
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["outcome"] = ["Could not save the walkthrough."] });
+        return TypedResults.Ok(new MeResponse(user.Id, user.Email!, user.DisplayName, await UserLanguage.GetAsync(users, user), request.Outcome));
     }
 
     private static async Task<Results<Ok<MeResponse>, UnauthorizedHttpResult>> MeAsync(
@@ -163,7 +187,7 @@ internal static class AuthEndpoints
         var user = await users.GetUserAsync(principal);
         return user is null
             ? TypedResults.Unauthorized()
-            : TypedResults.Ok(new MeResponse(user.Id, user.Email!, user.DisplayName, await UserLanguage.GetAsync(users, user)));
+            : TypedResults.Ok(new MeResponse(user.Id, user.Email!, user.DisplayName, await UserLanguage.GetAsync(users, user), await UserWalkthrough.GetAsync(users, user)));
     }
 
     private static ProblemHttpResult InvalidCredentials() =>

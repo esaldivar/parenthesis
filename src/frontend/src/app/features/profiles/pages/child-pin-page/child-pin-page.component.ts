@@ -9,7 +9,9 @@ import { Router, RouterLink } from '@angular/router';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
-import { FORM_STYLES } from '../../../auth/form-styles';
+import { Icon } from '../../../../shared/components/icon/icon';
+import { RevealToggle } from '../../../../shared/components/reveal-toggle/reveal-toggle';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 /** A PIN is 4 to 6 digits; the parent chose its length when setting it (owner decision, October 18, 2026). */
 export const PIN_PATTERN = /^\d{4,6}$/;
@@ -23,7 +25,7 @@ export const PIN_PATTERN = /^\d{4,6}$/;
 @Component({
   selector: 'app-child-pin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, AppDatePipe, ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, Avatar],
+  imports: [TranslatePipe, AppDatePipe, ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, Avatar, Icon, RevealToggle],
   template: `
     <div class="who">
       <app-avatar [name]="name()" [size]="72" [src]="tile()?.photoUrl" />
@@ -46,20 +48,22 @@ export const PIN_PATTERN = /^\d{4,6}$/;
           {{ retryAt() | appDate: 'shortTime' }}.
         </p>
         <div class="actions">
-          <button mat-stroked-button type="button" (click)="tryAgain()">{{ 'feature.try.again' | tr }}</button>
+          <button type="button" class="secondary" (click)="tryAgain()">{{ 'feature.try.again' | tr }}</button>
         </div>
       </div>
     } @else {
       <p class="lead">{{ 'feature.type.your.pin' | tr }}</p>
 
       @if (error(); as error) {
-        <div class="alert" role="alert">{{ error }}</div>
+        <!-- Figma 1729:918: the danger outline with the alert icon. -->
+        <div class="alert" role="alert"><app-icon name="alert" [size]="24" /><span>{{ error }}</span></div>
       }
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>PIN</mat-label>
           <input
+            #pinInput
             matInput
             type="password"
             inputmode="numeric"
@@ -68,6 +72,7 @@ export const PIN_PATTERN = /^\d{4,6}$/;
             formControlName="pin"
             required
           />
+          <app-reveal-toggle matSuffix [input]="pinInput" />
           <mat-hint>{{ 'feature.4.to.6.numbers' | tr }}</mat-hint>
           @if (form.controls.pin.hasError('required')) {
             <mat-error>{{ 'feature.type.your.pin' | tr }}</mat-error>
@@ -90,6 +95,7 @@ export const PIN_PATTERN = /^\d{4,6}$/;
   `,
   styles: [
     FORM_STYLES,
+    AUTH_PAGE_STYLES,
     `
       .who {
         display: flex;
@@ -100,6 +106,47 @@ export const PIN_PATTERN = /^\d{4,6}$/;
       }
       .lead {
         text-align: center;
+      }
+      .alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .alert app-icon {
+        flex: none;
+      }
+      /* Paused and locked (Figma 1729:961, 1729:993): a soft sage panel with no outline, and a small left-aligned
+         secondary Try again. */
+      .status {
+        display: grid;
+        gap: var(--space-4);
+        padding: var(--space-4);
+        border: 0;
+        background: var(--color-surface-soft);
+      }
+      .status p + p {
+        margin-top: 0;
+      }
+      .status .actions {
+        display: flex;
+        margin: 0;
+      }
+      .secondary {
+        min-block-size: 56px;
+        padding: 0 var(--space-6);
+        border: 1px solid var(--color-outline);
+        border-radius: var(--radius-control);
+        background: var(--color-surface);
+        color: var(--color-action);
+        font: 600 1rem / 1.5rem var(--font-family-body);
+        cursor: pointer;
+      }
+      .secondary:hover {
+        background: var(--color-surface-soft);
+      }
+      .secondary:focus-visible {
+        outline: 3px solid var(--color-focus);
+        outline-offset: 2px;
       }
       .status__title {
         font-weight: 600;

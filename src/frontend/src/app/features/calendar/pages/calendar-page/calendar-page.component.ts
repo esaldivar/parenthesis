@@ -1,6 +1,6 @@
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe, TranslationKey, translate } from '../../../../core/i18n/translations';
-import { CalendarPalette } from '../../calendar-palette';
+import { parentPalette } from '../../calendar-palette';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,8 +28,9 @@ import { LoadingIndicator } from '../../../../shared/components/brand/loading-in
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { PlainDate } from '../../../../core/dates/plain-date';
-import { addDays, startOfWeek, todayIn, weekLabelLong } from '../../../../core/dates/dates';
+import { addDays, startOfWeek, todayIn, weekLabelLong, weekLabelShort } from '../../../../core/dates/dates';
 import { CalendarFilterPanel } from '../../components/calendar-filter-panel/calendar-filter-panel.component';
+import { PageArt } from '../../../../core/layout/page-art';
 import {
   ALL_FILTERS,
   CalendarFilters,
@@ -52,7 +53,7 @@ import { EventDetails } from '../../components/event-details/event-details.compo
 import { AddAt, addQuery } from '../../slot';
 import { ReminderDetails } from '../../components/reminder-details/reminder-details.component';
 import { TaskDetails } from '../../components/task-details/task-details.component';
-import { fromFamilyLocal } from '../../time';
+import { fromFamilyLocal } from '../../../../core/dates/family-time';
 import { Toasts } from '../../../../shared/components/toast/toasts';
 
 export type CalendarView = 'week' | 'month' | 'list';
@@ -60,6 +61,8 @@ type LoadState = 'loading' | 'error' | 'ready';
 
 /** After this long, the loading state explains that the app may be starting up after a quiet spell (#415). */
 export const SLOW_LOAD_MS = 4000;
+/** How long after arriving the handed-over confirmation is announced, so VoiceOver has spoken the focus move (#650). */
+export const NOTICE_DELAY_MS = 600;
 /** How long to wait before the one automatic retry of a load that failed while the app was starting. */
 export const COLD_START_RETRY_MS = 1500;
 /** Statuses a starting replica or its ingress can return for a moment: worth one quiet retry, never more. */
@@ -97,7 +100,7 @@ const previousMonth = (date: PlainDate): PlainDate => startOfMonth(addDays(start
 @Component({
   selector: 'app-calendar-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, CalendarPalette,
+  imports: [TranslatePipe,
     MatButtonModule,
     RouterLink,
     EmptyState,
@@ -112,6 +115,8 @@ const previousMonth = (date: PlainDate): PlainDate => startOfMonth(addDays(start
     CalendarSearch,
     LoadingIndicator,
   ],
+  // Week and List fill the window on desktop so their key stays pinned under them (#729).
+  host: { '[class.fills]': "current() !== 'month'" },
   templateUrl: './calendar-page.component.html',
   styleUrl: './calendar-page.component.scss',
 })
@@ -178,6 +183,10 @@ export class CalendarPage {
   protected readonly heading = computed(() =>
     this.current() === 'week' ? weekLabelLong(startOfWeek(this.anchor()), this.locale.locale()) : monthLabel(this.anchor(), this.locale.locale()),
   );
+  /** Phones show the week as "Nov 15–21" (#729); the full period stays the heading's name. */
+  protected readonly headingShort = computed(() =>
+    this.current() === 'week' ? weekLabelShort(startOfWeek(this.anchor()), this.locale.locale()) : this.heading(),
+  );
   protected readonly isCurrentPeriod = computed(() => {
     const { from, to } = this.range();
     const today = this.today();
@@ -226,6 +235,18 @@ export class CalendarPage {
     ...concealedUnavailable(this.childShown(), this.filters(), this.me()),
   ]);
   protected readonly activeChildren = computed(() => this.children().filter((c) => c.status === 'Active'));
+  /** The key's parenting-time entries (#729): each parent by name in their colour, or one plain entry without slots. */
+  protected readonly parentKeys = computed(() => {
+    const members = this.members();
+    const keys = members
+      .filter((m) => m.role === 'Parent')
+      .map((m) => ({ name: m.displayName, palette: parentPalette(m.membershipId, members) }))
+      .filter((k) => k.palette !== 'parenting')
+      .sort((a, b) => a.palette.localeCompare(b.palette));
+    return keys.length ? keys : [{ name: '', palette: 'parenting' as const }];
+  });
+  /** Kinds on screen, so the key explains reminders and tasks only when they show. */
+  protected readonly shownKinds = computed(() => new Set(this.shown().map((i) => i.kind)));
 
   protected readonly selected = signal<CalendarItem | null>(null);
   protected readonly selectedEvent = computed(() => this.events().find((e) => e.id === this.selected()?.id) ?? null);
@@ -253,11 +274,21 @@ export class CalendarPage {
   });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.slowTimer));
-    // A message handed over by the Add, Edit, Swap, Reminder and Task pages: shown as a toast (#226).
+    // The approved children-playing artwork above the calendar, desktop only (#729).
+    inject(PageArt).show('calendar');
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.slowTimer);
+      clearTimeout(this.noticeTimer);
+    });
+    // A message handed over by the Add, Edit, Swap, Reminder and Task pages: shown as a toast (#226). Arriving here
+    // moves focus to the main region and renders the week heading; VoiceOver speaks those and can drop a polite
+    // announcement made at the same moment (#650). So the message joins the live region once the page has rendered
+    // and that has settled: still one announcement, and focus never moves to it.
     const handed = this.router.currentNavigation()?.extras.state?.['calendarNotice'];
     if (typeof handed === 'string') {
-      this.toasts.show(handed);
+      afterNextRender(() => {
+        this.noticeTimer = setTimeout(() => this.toasts.show(handed), NOTICE_DELAY_MS);
+      });
     }
 
     effect(() => {
@@ -291,6 +322,7 @@ export class CalendarPage {
 
   private loadToken = 0;
   private slowTimer: ReturnType<typeof setTimeout> | undefined;
+  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * Shows a period at once when it was seen earlier in this tab (memory only, #415), and always fetches the server's

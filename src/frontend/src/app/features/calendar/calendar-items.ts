@@ -5,7 +5,7 @@ import { CalendarPaletteKey, parentPalette } from './calendar-palette';
 import { IconName } from '../../shared/components/icon/icon';
 import { LocalDateTime, PlainDate } from '../../core/dates/plain-date';
 import { addDays, daysBetween } from '../../core/dates/dates';
-import { lastDate, toFamilyLocal } from './time';
+import { lastDate, toFamilyLocal } from '../../core/dates/family-time';
 
 /**
  * How an item reads on the calendar. Activities cover school, medical, dental, birthdays and the rest. Reminders
@@ -68,6 +68,10 @@ export interface CalendarItem {
   readonly concealed?: boolean;
   /** Saved child IDs for tasks and reminders, including children no longer shown. */
   readonly childIds?: readonly string[];
+  /** Waiting on a Maybe answer (#757): why, and the decision deadline in the family's time zone. */
+  readonly maybe?: { readonly reason: string; readonly deadline: LocalDateTime } | null;
+  /** A Maybe that expired unanswered (#757), shown as "Expired — not confirmed" with status `declined`. */
+  readonly expired?: boolean;
 }
 
 export const CATEGORY_LABELS: Record<CalendarCategory | 'Reminder' | 'Task', TranslationKey> = {
@@ -129,7 +133,7 @@ function statusOf(event: CalendarEvent): ItemStatus {
 export function toItems(
   events: readonly CalendarEvent[],
   members: readonly FamilyMember[],
-  children: readonly Child[],
+  children: readonly Pick<Child, 'id' | 'firstName'>[],
   timeZone: string,
   locale: AppLocale = 'en',
 ): CalendarItem[] {
@@ -173,7 +177,7 @@ export function toItems(
       beforeCoParentJoined: event.confirmedBeforeCoParentJoined,
       children: event.childIds
         .map((id) => children.find((c) => c.id === id))
-        .filter((c): c is Child => !!c)
+        .filter((c): c is Pick<Child, 'id' | 'firstName'> => !!c)
         .map((c) => ({ id: c.id, name: c.firstName }))
         .sort((a, b) => a.name.localeCompare(b.name)),
       parents: shownParents,
@@ -182,6 +186,8 @@ export function toItems(
       location: hidden ? null : event.location,
       notes: hidden ? null : event.notes,
       warnings: event.warnings,
+      maybe: event.maybe ? { reason: event.maybe.reason, deadline: toFamilyLocal(event.maybe.deadline, timeZone) } : null,
+      expired: !!event.expiredUnconfirmed,
     } satisfies CalendarItem;
   });
 }

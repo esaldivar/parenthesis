@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { CHAT_CONNECTION, ChatStore } from '../chat/chat.store';
@@ -8,6 +8,7 @@ import { SharedRecordsAttentionStore } from '../shared-records/shared-records-at
 import { EssentialsUpdatesStore } from '../essentials/essentials-updates.store';
 import { axeViolations } from '../../../testing/axe';
 import { fakeAuth } from '../../../testing/fake-auth';
+import { Connectivity } from '../offline/connectivity';
 
 describe('application shells', () => {
   async function open(url: string) {
@@ -27,6 +28,15 @@ describe('application shells', () => {
     [...root.querySelectorAll('a')].map((a) => a.textContent!.replace(/\s+/g, ' ').trim());
 
   describe('parent shell', () => {
+    it('starts a newly opened section at the top of the main scrolling pane (#676)', async () => {
+      const body = await open('/more');
+      const main = body.querySelector('main')!;
+      main.scrollTop = 500;
+      await TestBed.inject(Router).navigateByUrl('/child-essentials');
+      TestBed.tick();
+      expect(main.scrollTop).toBe(0);
+    });
+
     it('offers the approved navigation, in its exact order, with Calendar as one standalone item', async () => {
       const body = await open('/');
       const sidenav = body.querySelector('nav.sidenav')!;
@@ -113,6 +123,22 @@ describe('application shells', () => {
       expect(body.querySelector('.dot')).toBeNull();
       expect(body.querySelector('a.bell')?.getAttribute('href')).toBe('/notifications');
       expect(body.querySelector('a.bell')!.getAttribute('aria-label')).toBe('Notifications');
+    });
+
+    it('says when the connection drops, and links to the saved schedule (#815)', async () => {
+      const body = await open('/');
+      const status = body.querySelector('app-offline-banner [role="status"]')!;
+      expect(status.textContent!.trim()).toBe('');
+
+      TestBed.inject(Connectivity).online.set(false);
+      TestBed.tick();
+      expect(status.textContent).toContain('You’re offline. Changes can’t be saved until you reconnect.');
+      expect(status.querySelector('a')?.getAttribute('href')).toBe('/offline');
+      expect(await axeViolations(body.querySelector('main')!)).toEqual([]);
+
+      TestBed.inject(Connectivity).online.set(true);
+      TestBed.tick();
+      expect(status.textContent!.trim()).toBe('');
     });
 
     it('shows placeholder counts only in the sample preview, labelled as sample data', async () => {

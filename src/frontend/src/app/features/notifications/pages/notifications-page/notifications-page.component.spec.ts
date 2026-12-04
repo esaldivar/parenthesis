@@ -32,6 +32,8 @@ describe('NotificationsPage (#178)', () => {
       ],
     });
     const fixture = TestBed.createComponent(NotificationsPage);
+    // The first load starts in ngOnInit, during the first change detection; then wait for it and render the result.
+    fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
@@ -69,6 +71,31 @@ describe('NotificationsPage (#178)', () => {
     expect(links[0].getAttribute('href')).toContain('event=event-1');
     await vi.waitFor(() => expect(api.markNotificationsSeen).toHaveBeenCalledWith('family-1', ['1']));
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it('says what each Maybe notice is about, in words (#757)', async () => {
+    api.notifications.mockResolvedValueOnce({
+      items: [
+        item('1', { kind: 'Maybe' }),
+        item('2', { kind: 'MaybeReminder' }),
+        item('3', { kind: 'MaybeAccepted' }),
+        item('4', { kind: 'MaybeDeclined' }),
+        item('5', { kind: 'MaybeExpired', eventId: null, eventDate: null }),
+      ],
+      hasMore: false,
+    });
+    const fixture = await render();
+
+    const labels = [...fixture.nativeElement.querySelectorAll('li strong')].map((s) => s.textContent?.trim());
+    expect(labels).toEqual([
+      'Your co-parent answered Maybe on an invitation',
+      'Your Maybe answer is due in 24 hours',
+      'Your co-parent accepted after answering Maybe',
+      'Your co-parent declined after answering Maybe',
+      'Expired — not confirmed: no answer by the deadline',
+    ]);
+    // The symbols are decoration; the words carry the meaning.
+    expect([...fixture.nativeElement.querySelectorAll('.icon')].every((i) => i.getAttribute('aria-hidden') === 'true')).toBe(true);
   });
 
   it('loads older notifications from the next offset without repeating any', async () => {

@@ -1,11 +1,48 @@
-import { essentialsTranslations } from './essentials-translations';
-import { featureTranslations } from './feature-translations';
-import { inject, Pipe, PipeTransform } from '@angular/core';
+import { inject, isDevMode, Pipe, PipeTransform, signal } from '@angular/core';
+import type { AppTranslations } from './app-translations';
 import { LocaleService } from './locale.service';
+import { publicTranslations } from './public-translations';
 
+/** The catalog in the initial bundle. The feature catalogs load on demand (#763); see loadAppTranslations. */
 export const translations = {
-  ...featureTranslations,
-  ...essentialsTranslations,
+  ...publicTranslations,
+  'help.menu': ['Help', 'Ayuda'],
+  'help.getHelp': ['Get help', 'Obtener ayuda'],
+  'help.title': ['Help & Support', 'Ayuda y soporte'],
+  'help.faq': ['Frequently asked questions', 'Preguntas frecuentes'],
+  'help.signInQuestion': ['How do I sign in or recover my account?', '¿Cómo inicio sesión o recupero mi cuenta?'],
+  'help.signInAnswer': ['Sign in with your email and password or continue with your linked Google account. To reset an email password, select “Forgot your password?” on the sign-in page and follow the link we send you.', 'Inicia sesión con tu correo y contraseña o continúa con tu cuenta de Google vinculada. Para restablecer tu contraseña, selecciona «¿Olvidaste tu contraseña?» en la página de inicio de sesión y sigue el enlace que te enviamos.'],
+  'help.inviteQuestion': ['How do I invite my co-parent?', '¿Cómo invito al otro padre o madre?'],
+  'help.inviteAnswer': ['Open Settings and find the Co-parent section. Enter their email address and send the invitation. They can accept it using the link in their email.', 'Abre Configuración y busca la sección «Otro padre o madre». Ingresa su correo electrónico y envía la invitación. Podrá aceptarla desde el enlace que reciba por correo.'],
+  'help.calendarQuestion': ['How do I find a shared calendar event?', '¿Cómo encuentro un evento compartido del calendario?'],
+  'help.calendarAnswer': ['Open Calendar and go to the date of the event. Select the event to see its details.', 'Abre el calendario y ve a la fecha del evento. Selecciona el evento para ver sus detalles.'],
+  'help.contact': ['Contact Support', 'Contactar a soporte'],
+  'help.contactHeading': ['Still need help?', '¿Necesitas más ayuda?'],
+  'help.supportTitle': ['Parenthesis Support', 'Soporte de Parenthesis'],
+  'help.replyEmail': ['Email for our reply', 'Correo para recibir nuestra respuesta'],
+  'help.supportMessage': ['How can we help?', '¿Cómo podemos ayudarte?'],
+  'help.sendRequest': ['Send support request', 'Enviar solicitud de soporte'],
+  'help.requestReceived': ['We received your support request.', 'Recibimos tu solicitud de soporte.'],
+  'help.replyConfirmation': ['We’ll reply to the email address you provided.', 'Te responderemos al correo electrónico que nos diste.'],
+  'help.requestFailed': ['We couldn’t send your request. Try again or use the email address on the Help page.', 'No pudimos enviar tu solicitud. Intenta de nuevo o usa el correo de la página de ayuda.'],
+  'help.close': ['Close', 'Cerrar'],
+  'help.emailInstructions': ['Tell us what happened and what you expected. Please leave out private family details.', 'Cuéntanos qué pasó y qué esperabas que pasara. Omite los datos familiares privados.'],
+  'feedback.menu': ['Feedback', 'Comentarios'],
+  'feedback.submit': ['Submit feedback', 'Enviar comentarios'],
+  'feedback.send': ['Send feedback', 'Enviar comentarios'],
+  'feedback.recipient': ['All feedback is submitted to', 'Todos los comentarios se envían a'],
+  'feedback.type': ['Feedback type', 'Tipo de comentario'],
+  'feedback.bug': ['Bug', 'Error'],
+  'feedback.suggestion': ['Suggestion', 'Sugerencia'],
+  'feedback.message': ['Message', 'Mensaje'],
+  'feedback.bugHint': ['What happened, and what did you expect?', '¿Qué pasó y qué esperabas que pasara?'],
+  'feedback.suggestionHint': ['What would you like to see improved?', '¿Qué te gustaría que mejoráramos?'],
+  'feedback.privacy': ['Please leave out names and private family details.', 'Omite nombres y datos familiares privados.'],
+  'feedback.cancel': ['Cancel', 'Cancelar'],
+  'feedback.sending': ['Sending…', 'Enviando…'],
+  'feedback.error': ['We couldn’t send your feedback. Please try again.', 'No pudimos enviar tus comentarios. Inténtalo de nuevo.'],
+  'feedback.thanks': ['Thanks for your feedback', 'Gracias por tus comentarios'],
+  'feedback.done': ['Done', 'Listo'],
   'signIn.title': ['Sign in', 'Iniciar sesión'],
   'signIn.welcome': ['Welcome back.', 'Te damos la bienvenida de nuevo.'],
   'signIn.deleted': ["Your account has been deleted. We've sent a confirmation to your email. You're welcome back any time.", 'Tu cuenta se eliminó. Enviamos una confirmación a tu correo electrónico. Puedes volver cuando quieras.'],
@@ -18,6 +55,7 @@ export const translations = {
   'signIn.forgot': ['Forgot your password?', '¿Olvidaste tu contraseña?'],
   'signIn.register': ['Create an account', 'Crear una cuenta'],
   'signIn.invalidCredentials': ["We couldn’t sign you in with that email and password. If you’ve just registered, confirm your email first.", 'No pudimos iniciar sesión con ese correo y contraseña. Si acabas de registrarte, primero confirma tu correo electrónico.'],
+  'route.landing': ['Co-parenting, organized together', 'La crianza compartida, organizada en equipo'],
   'auth.skip': ['Skip to main content', 'Ir al contenido principal'],
   'auth.privacy': ['Privacy', 'Privacidad'],
   'auth.language': ['Language', 'Idioma'],
@@ -196,6 +234,7 @@ export const translations = {
   'transcript.rangeTooLarge': ['That range has more than {count} messages. Choose a shorter range.', 'Ese rango tiene más de {count} mensajes. Elige un rango más corto.'],
   'transcript.saved': ['Saved {fileName}.', 'Se guardó {fileName}.'],
   'route.googlePhotos': ['Google Photos', 'Google Fotos'],
+  'route.terms': ['Terms of Service', 'Términos del servicio'],
   'route.joinFamily': ['Join your co-parent’s family', 'Únete a la familia del otro padre o madre'],
   'route.parentPin': ['Enter your parent PIN', 'Ingresa tu PIN de adulto'],
   'route.password': ['Enter your password', 'Ingresa tu contraseña'],
@@ -345,6 +384,19 @@ export const translations = {
   'records.payment.reporting': ["Reporting payment…", "Registrando pago…"],
   'records.fund.sending': ["Sending request…", "Enviando solicitud…"],
   'records.support.creating': ["Creating record…", "Creando registro…"],
+  'records.overview.needsOne': ['1 thing needs your response', '1 cosa necesita tu respuesta'],
+  'records.overview.needsMany': ['{count} things need your response', '{count} cosas necesitan tu respuesta'],
+  'records.overview.funds': ['Shared Funds', 'Fondos compartidos'],
+  'records.card.needsYou': ['Needs your response', 'Necesita tu respuesta'],
+  'records.card.nothingOwed': ['Nothing is owed until you both agree.', 'No se debe nada hasta que ambos estén de acuerdo.'],
+  'records.card.proposedTarget': ['Proposed target {amount}', 'Meta propuesta: {amount}'],
+  'records.card.acknowledgedOf': ['acknowledged of {target}', 'confirmado de {target}'],
+  'records.card.acknowledged': ['acknowledged', 'confirmado'],
+  'records.card.reviewProposal': ['Review proposal', 'Revisar propuesta'],
+  'records.card.reviewReport': ['Review report', 'Revisar registro'],
+  'records.card.open': ['Open record', 'Abrir registro'],
+  'records.empty.hint': ['Start a Shared Fund for something you both pay toward, or a Child Support record to keep a shared copy of payments.', 'Crea un fondo compartido para algo que ambos pagan, o un registro de manutención infantil para tener una copia compartida de los pagos.'],
+  'records.back.all': ['All shared records', 'Todos los registros compartidos'],
   'records.fund.pending': ["Awaiting agreement", "Pendiente de acuerdo"],
   'records.fund.ended': ["Proposal ended", "Propuesta finalizada"],
   'records.fund.sent': ["Shared Fund proposal sent for agreement.", "Se envió la propuesta del fondo compartido para su aprobación."],
@@ -371,7 +423,7 @@ export const translations = {
   'essentials.tile.school': ["Grade, teacher, parent concerns", "Grado escolar, docente e inquietudes"],
   'essentials.tile.allergies': ["Allergies and food preferences", "Alergias y preferencias alimentarias"],
   'essentials.tile.routines': ["Routines you add, shared and at each home", "Rutinas que agregas, compartidas y de cada hogar"],
-  'essentials.tile.clothing': ["Sizes and fit notes", "Tallas y notas sobre el ajuste"],
+  'essentials.tile.clothing': ["Sizes and clothing notes", "Tallas y notas sobre la ropa"],
   'essentials.tile.whatHelps': ["Comfort items and calming strategies", "Objetos de consuelo y estrategias para calmarse"],
   'essentials.tile.caregivers': ["Sitters and helpers, school pickup", "Cuidadores, personas de apoyo y recogida en la escuela"],
   'essentials.tile.emergency': ["Who to call, and who first", "A quién llamar y en qué orden"],
@@ -392,13 +444,15 @@ export const translations = {
   'essentials.routines.addError': ["The routine couldn’t be added. Try again.", "No se pudo agregar la rutina. Inténtalo de nuevo."],
   'essentials.routines.add': ["Add routine", "Agregar rutina"],
   'essentials.routines.edit': ["Edit routine", "Editar rutina"],
-  'essentials.routines.save': ["Save routine", "Guardar rutina"],
-  'essentials.routines.name': ["Routine", "Rutina"],
+  'essentials.routines.name': ["Routine name", "Nombre de la rutina"],
+  'essentials.routines.otherIntro': ["Routines used in the other home.", "Rutinas que se usan en el otro hogar."],
+  'essentials.routines.acceptHelp': ["Use this version of the routines in both homes.", "Usa esta versión de las rutinas en ambos hogares."],
+  'essentials.routines.agreedHelp': ["This agreed version is used in both homes.", "Esta versión acordada se usa en ambos hogares."],
+  'essentials.routines.sharedEmpty': ["No shared routines yet.", "Aún no hay rutinas compartidas."],
+  'essentials.routines.sharedEmptyHelp': ["Add a routine for both homes, or view the other parent’s routines.", "Agrega una rutina para ambos hogares o mira las rutinas del otro padre o madre."],
   'essentials.routines.details': ["Details (optional)", "Detalles (opcional)"],
   'essentials.routines.empty': ["No routines yet.", "Aún no hay rutinas."],
-  'essentials.routines.addShared': ["It’s added to the Shared routines both homes use.", "Se agrega a las rutinas compartidas que usan ambos hogares."],
-  'essentials.routines.addMine': ["It’s added to your routines at your home. Your co-parent can choose to use it in both homes.", "Se agrega a tus rutinas en tu hogar. El otro padre o madre puede elegir usarla en ambos hogares."],
-  'essentials.routines.mineIntro': ["Routines at your home. Your co-parent sees them and can choose to use them in both homes.", "Rutinas en tu hogar. El otro padre o madre las ve y puede elegir usarlas en ambos hogares."],
+  'essentials.routines.mineIntro': ["Routines for your home.", "Rutinas para tu hogar."],
   'essentials.routines.loadError': ["Household routines couldn’t be loaded.", "No se pudieron cargar las rutinas del hogar."],
   'essentials.routines.conflict': ["The routine was updated. Review the latest values before trying again.", "Se actualizó la rutina. Revisa los datos más recientes antes de volver a intentarlo."],
   'essentials.routines.saveError': ["The routine couldn’t be updated. Try again.", "No se pudo actualizar la rutina. Inténtalo de nuevo."],
@@ -406,11 +460,20 @@ export const translations = {
   'essentials.changes.error': ["Changes couldn’t be saved. Your draft is still here.", "No se pudieron guardar los cambios. Tu borrador sigue aquí."],
   'essentials.school.saved': ["School saved.", "Se guardó la información escolar."],
   'essentials.clothing.saved': ["Clothing and shoes saved.", "Se guardó la información de ropa y calzado."],
+  // Clothing & Shoes (#660): the notes field shows as Clothing notes; it is still saved as fitNotes.
+  'essentials.clothing.notes': ["Clothing notes", "Notas sobre la ropa"],
+  'essentials.clothing.notesOptional': ["Clothing notes (optional)", "Notas sobre la ropa (opcional)"],
+  'essentials.clothing.notesHelp': ["What’s needed, what fits, and any preferences.", "Lo que necesita, lo que le queda bien y cualquier preferencia."],
+  'essentials.clothing.legend': ["Sizes and clothing notes", "Tallas y notas sobre la ropa"],
   'essentials.medical.saved': ["Medical providers saved.", "Se guardaron los profesionales de salud."],
   'essentials.caregiver.savedAll': ["Shared caregiver saved for all children.", "Se guardó el cuidador compartido para todos los hijos."],
   'essentials.caregiver.updated': ["Shared caregivers updated.", "Se actualizaron los cuidadores compartidos."],
   'essentials.caregiver.conflict': ["The caregiver list was updated. Review the current list before trying again.", "Se actualizó la lista de cuidadores. Revísala antes de volver a intentarlo."],
   'essentials.caregiver.error': ["The caregiver update couldn’t be saved.", "No se pudo guardar el cambio del cuidador."],
+  'essentials.caregiver.saveFailed': ["Could not save. Your edits are preserved.", "No se pudo guardar. Tus cambios se conservan."],
+  'essentials.caregiver.loading': ["Loading caregiver information…", "Cargando la información de los cuidadores…"],
+  'essentials.caregiver.emptyTitle': ["No shared caregivers yet", "Aún no hay cuidadores compartidos"],
+  'essentials.caregiver.emptyHelp': ["Add a caregiver to share contact and care details.", "Agrega un cuidador para compartir sus datos de contacto y de cuidado."],
   'common.coParent': ['Your co-parent', 'El otro padre o madre'],
   'common.coParentLower': ['your co-parent', 'el otro padre o madre'],
   'common.otherParent': ['The other parent', 'El otro padre o madre'],
@@ -449,6 +512,9 @@ export const translations = {
   'profile.pin.tryMany': ['{count} tries left.', 'Quedan {count} intentos.'],
   'memory.onePhoto': ['1 photo', '1 foto'],
   'memory.photoCount': ["{count} photos", "{count} fotos"],
+  'memory.list.openToSave': ['Open to save photos', 'Abrir para guardar las fotos'],
+  'memory.list.savePhotos': ['Save photos', 'Guardar fotos'],
+  'memory.details.deletedSoon': ['{when} ({date})', '{when} ({date})'],
   'memory.list.loadError': ["Memories couldn’t load. {reason}", "No se pudieron cargar los recuerdos. {reason}"],
   'memory.event.cancelled': ["event cancelled", "evento cancelado"],
   'memory.details.noDownload': ["{name} hasn’t allowed downloads of their photos, so you can view them here but not download them.", "{name} no permite descargar sus fotos. Puedes verlas aquí."],
@@ -456,12 +522,12 @@ export const translations = {
   'memory.upload.unavailable': ["Adding photos isn’t available yet.", "Todavía no se pueden agregar fotos."],
   'memory.upload.limitReached': ["You’ve added all {limit} of your photos for this event. Delete one to add another.", "Ya agregaste el máximo de {limit} fotos para este evento. Elimina una para agregar otra."],
   'memory.upload.emptyWithCoParent': [
-    'No photos yet. Add up to {limit} of your own, {batch} at a time. Only you see them unless you share them.',
-    'Aún no hay fotos. Puedes agregar hasta {limit} fotos tuyas, {batch} a la vez. Solo tú puedes verlas hasta que las compartas.',
+    'No photos yet.\nAdd up to {limit} of your own, {batch} at a time. Only you can see them unless you share them.',
+    'Aún no hay fotos.\nPuedes agregar hasta {limit} fotos tuyas, {batch} a la vez. Solo tú puedes verlas hasta que las compartas.',
   ],
   'memory.upload.empty': [
-    'No photos yet. Add up to {limit} of your own, {batch} at a time. Only you see them.',
-    'Aún no hay fotos. Puedes agregar hasta {limit} fotos tuyas, {batch} a la vez. Solo tú puedes verlas.',
+    'No photos yet.\nAdd up to {limit} of your own, {batch} at a time. Only you can see them.',
+    'Aún no hay fotos.\nPuedes agregar hasta {limit} fotos tuyas, {batch} a la vez. Solo tú puedes verlas.',
   ],
   'memory.upload.quota': ["You can add {remaining} more ({used} of your {limit} used). Photos are deleted {days} days after upload.", "Puedes agregar {remaining} más ({used} de {limit} en uso). Las fotos se eliminan {days} días después de subirlas."],
   'memory.upload.roomOne': [
@@ -640,6 +706,19 @@ export const translations = {
   'calendar.unavailable.otherDates': ['{name} is unavailable then. Choose different dates.', '{name} no está disponible en ese horario. Elige otras fechas.'],
   'calendar.unavailable.otherTime': ['{name} is unavailable then. Choose another time, or another parent.', '{name} no está disponible en ese horario. Elige otro horario u otro padre o madre.'],
   'calendar.month.proposed': ['Proposed', 'Propuesto'],
+  // Quiet Planner calendar (#729).
+  'calendar.qp.sameTime': ['{time} · {count} events at the same time', '{time} · {count} eventos a la misma hora'],
+  'calendar.qp.sameTimeShort': ['{time} · {count} events', '{time} · {count} eventos'],
+  'calendar.qp.proposedCount': ['{count} proposed', '{count} propuestos'],
+  'calendar.qp.proposedShort': ['{count} prop.', '{count} prop.'],
+  'calendar.qp.hiddenCount': ['{count} hidden unavailable', '{count} no disponible oculto'],
+  'calendar.qp.parentingOf': ['{name}’s parenting time', 'Tiempo de crianza de {name}'],
+  'calendar.qp.showDay': ['{date}. Show this day.', '{date}. Mostrar este día.'],
+  'calendar.qp.showDayOne': ['{date}, {count} event. Show this day.', '{date}, {count} evento. Mostrar este día.'],
+  'calendar.qp.showDayMany': ['{date}, {count} events. Show this day.', '{date}, {count} eventos. Mostrar este día.'],
+  'calendar.qp.nothing': ['Nothing planned for this day.', 'No hay nada planeado para este día.'],
+  'calendar.qp.days': ['Days of this week', 'Días de esta semana'],
+  'calendar.qp.moreOn': ['+{count} more', '+{count} más'],
   'calendar.month.continuesBoth': ['Continues from last week and into next week.', 'Viene de la semana pasada y continúa la próxima semana.'],
   'calendar.month.continuesFrom': ['Continues from last week.', 'Viene de la semana pasada.'],
   'calendar.month.continuesInto': ['Continues into next week.', 'Continúa la próxima semana.'],
@@ -654,6 +733,53 @@ export const translations = {
   'kids.gallery.expired': ['Expired', 'Vencido'],
   'kids.gallery.expiresOne': ['Expires in 1 day', 'Vence en 1 día'],
   'kids.gallery.expiresMany': ['Expires in {days} days', 'Vence en {days} días'],
+  'kids.photos.boardLabel': ['{name}’s photo board', 'Tablero de fotos de {name}'],
+  'kids.photos.boardEmpty': ['No photos shared with you yet.', 'Aún no han compartido ninguna foto contigo.'],
+  'kids.photos.viewAll': ['View all photos', 'Ver todas las fotos'],
+  'kids.photos.open': ['Open photo: {alt}, shared {when}', 'Abrir foto: {alt}, compartida el {when}'],
+  'kids.photos.backToKids': ['Back to From Your Kids', 'Volver a De tus hijos'],
+  'kids.photos.backToGallery': ['Back to photos', 'Volver a las fotos'],
+  'kids.photos.title': ['Photos from your kids', 'Fotos de tus hijos'],
+  'kids.photos.latest': ['Latest photos', 'Fotos más recientes'],
+  'kids.photos.newestFirst': ['Newest first', 'Las más recientes primero'],
+  'kids.photos.hearted': ['You hearted this photo', 'Le diste un corazón a esta foto'],
+  'kids.photos.heart': ['Heart this photo', 'Darle un corazón a esta foto'],
+  'kids.photos.detail': ['Photo shared {when}', 'Foto compartida el {when}'],
+  'kids.photos.sharedOn': ['Shared {date}', 'Compartida el {date}'],
+  'kids.photos.sharedAt': ['at {time}', 'a las {time}'],
+  'kids.photos.yourComment': ['Your comment', 'Tu comentario'],
+  'kids.photos.commentPlaceholder': ['Write a comment for {name}…', 'Escribe un comentario para {name}…'],
+  'kids.photos.saveComment': ['Save comment', 'Guardar comentario'],
+  'kids.photos.saving': ['Saving…', 'Guardando…'],
+  'kids.photos.commentSaved': ['Comment saved.', 'Comentario guardado.'],
+  'kids.photos.commentKeptPreview': ['Kept on this page for the preview. Nothing was sent to {name}.', 'Se quedó en esta página para la vista previa. No se envió nada a {name}.'],
+  'kids.photos.commentFailed': ['We couldn’t save your comment. Try again.', 'No pudimos guardar tu comentario. Inténtalo de nuevo.'],
+  'kids.photos.heartFailed': ['We couldn’t update the heart. Try again.', 'No pudimos actualizar el corazón. Inténtalo de nuevo.'],
+  'kids.photos.previewOnly': ['Sample content: hearts and comments stay on this page and aren’t sent to {name}.', 'Contenido de ejemplo: los corazones y comentarios se quedan en esta página y no se envían a {name}.'],
+  'kids.photos.missing': ['This photo isn’t available anymore.', 'Esta foto ya no está disponible.'],
+  'kids.artwork.boardLabel': ['{name}’s artwork fridge', 'Refrigerador de dibujos de {name}'],
+  'kids.artwork.boardEmpty': ['No artwork shared with you yet.', 'Aún no han compartido ningún dibujo contigo.'],
+  'kids.artwork.viewAll': ['View all artwork', 'Ver todos los dibujos'],
+  'kids.artwork.open': ['Open artwork: {alt}, shared {when}', 'Abrir dibujo: {alt}, compartido el {when}'],
+  'kids.artwork.backToGallery': ['Back to artwork', 'Volver a los dibujos'],
+  'kids.artwork.title': ['Artwork from your kids', 'Dibujos de tus hijos'],
+  'kids.artwork.latest': ['Latest artwork', 'Dibujos más recientes'],
+  'kids.artwork.newestFirst': ['Newest first', 'Los más recientes primero'],
+  'kids.artwork.hearted': ['You hearted this artwork', 'Le diste un corazón a este dibujo'],
+  'kids.artwork.heart': ['Heart this artwork', 'Darle un corazón a este dibujo'],
+  'kids.artwork.detail': ['Artwork shared {when}', 'Dibujo compartido el {when}'],
+  'kids.artwork.sharedOn': ['Shared {date}', 'Compartido el {date}'],
+  'kids.artwork.sharedAt': ['at {time}', 'a las {time}'],
+  'kids.artwork.yourComment': ['Your comment', 'Tu comentario'],
+  'kids.artwork.commentPlaceholder': ['Write a comment for {name}…', 'Escribe un comentario para {name}…'],
+  'kids.artwork.saveComment': ['Save comment', 'Guardar comentario'],
+  'kids.artwork.saving': ['Saving…', 'Guardando…'],
+  'kids.artwork.commentSaved': ['Comment saved.', 'Comentario guardado.'],
+  'kids.artwork.commentKeptPreview': ['Kept on this page for the preview. Nothing was sent to {name}.', 'Se quedó en esta página para la vista previa. No se envió nada a {name}.'],
+  'kids.artwork.commentFailed': ['We couldn’t save your comment. Try again.', 'No pudimos guardar tu comentario. Inténtalo de nuevo.'],
+  'kids.artwork.heartFailed': ['We couldn’t update the heart. Try again.', 'No pudimos actualizar el corazón. Inténtalo de nuevo.'],
+  'kids.artwork.previewOnly': ['Sample content: hearts and comments stay on this page and aren’t sent to {name}.', 'Contenido de ejemplo: los corazones y comentarios se quedan en esta página y no se envían a {name}.'],
+  'kids.artwork.missing': ['This artwork isn’t available anymore.', 'Este dibujo ya no está disponible.'],
   'welcome.childrenAddedOne': ['1 child was added.', 'Se agregó 1 hijo.'],
   'welcome.childrenAddedMany': ['{count} children were added.', 'Se agregaron {count} hijos.'],
   'settings.delete.enterPassword': ['Enter your password.', 'Ingresa tu contraseña.'],
@@ -661,12 +787,61 @@ export const translations = {
   'dash.unavailable.other': ['{name} is unavailable', '{name} no está disponible'],
 } as const;
 
-export type TranslationKey = keyof typeof translations;
+export type TranslationKey = keyof typeof translations | keyof AppTranslations;
 
 type TranslationParams = Readonly<Record<string, string | number>>;
+type Entry = readonly [string, string];
+
+let appCatalog: Readonly<Record<string, Entry>> | null = null;
+let appCatalogRequest: Promise<void> | null = null;
+/** Bumped when the feature catalogs arrive, so pipes and computed text that missed a key render again. */
+const appCatalogRevision = signal(0);
+
+/**
+ * Loads the feature catalogs once. Routes outside the public pages wait for it together with their own code
+ * (withAppTranslations), so their text is there at first render and language switches stay instant. A failed
+ * download rejects the navigation, which shows the existing "This page couldn't load" recovery, and can be retried.
+ */
+export function loadAppTranslations(): Promise<void> {
+  appCatalogRequest ??= import('./app-translations').then(
+    (m) => {
+      appCatalog = m.appTranslations;
+      appCatalogRevision.update((revision) => revision + 1);
+    },
+    (error: unknown) => {
+      appCatalogRequest = null;
+      throw error;
+    },
+  );
+  return appCatalogRequest;
+}
+
+/** Wraps a lazy route loader so the route's code and the feature catalogs download in parallel. */
+export function withAppTranslations<T>(load: () => Promise<T>): () => Promise<T> {
+  return () => Promise.all([load(), loadAppTranslations()]).then(([loaded]) => loaded);
+}
+
+/** Tests only: forget the feature catalogs, to check what public pages render without them. */
+export function unloadAppTranslationsForTesting(): void {
+  appCatalog = null;
+  appCatalogRequest = null;
+  appCatalogRevision.update((revision) => revision + 1);
+}
+
+function lookup(key: TranslationKey): Entry | undefined {
+  return (translations as Readonly<Record<string, Entry>>)[key] ?? appCatalog?.[key];
+}
 
 export function translate(key: TranslationKey, locale: 'en' | 'es-419', params?: TranslationParams): string {
-  const entry = translations[key];
+  const entry = lookup(key);
+  if (!entry) {
+    // Only reachable if a page outside withAppTranslations uses feature text. Render nothing rather than a raw key,
+    // fetch the catalogs, and re-render through the revision signal when they arrive.
+    appCatalogRevision();
+    if (isDevMode()) console.error(`Translation "${key}" is not in the initial catalog. Load it with withAppTranslations.`);
+    void loadAppTranslations().catch(() => undefined);
+    return '';
+  }
   const template = (locale === 'es-419' ? entry[1] : entry[0]) || entry[0];
   return params ? template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
     Object.hasOwn(params, name) ? String(params[name]) : placeholder,

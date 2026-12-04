@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@ang
 import { LocaleService, AppLocale } from '../../../../core/i18n/locale.service';
 import { TranslatePipe } from '../../../../core/i18n/translations';
 import { Logo } from '../../../../shared/components/brand/logo';
+import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
 
 /**
  * A calm, single-column frame for signing in, registering and setting up a family. Provisional layout from the
@@ -11,12 +12,13 @@ import { Logo } from '../../../../shared/components/brand/logo';
 @Component({
   selector: 'app-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, TranslatePipe, SkipLink],
+  host: { '[class.document-layout]': 'documentLayout' },
   template: `
-    <a class="skip-link" href="#auth-main">{{ 'auth.skip' | tr }}</a>
+    <a class="skip-link" appSkipLink href="#auth-main">{{ 'auth.skip' | tr }}</a>
     <header class="auth-header">
       <a [routerLink]="wide ? '/' : '/sign-in'" aria-label="Parenthesis">
-        <app-logo [decorative]="true" />
+        <app-logo [decorative]="true" layout="responsive" />
       </a>
       <div class="language-picker">
         <label for="auth-language">{{ 'auth.language' | tr }}</label>
@@ -27,10 +29,11 @@ import { Logo } from '../../../../shared/components/brand/logo';
       </div>
     </header>
     <main id="auth-main" tabindex="-1">
-      <div class="card" [class.wide]="wide">
+      <div class="card" [class.wide]="wide" [class.bare]="bare">
         <router-outlet />
       </div>
     </main>
+    @if (!documentLayout) {
     <footer class="auth-footer">
       <a
         routerLink="/privacy"
@@ -40,6 +43,7 @@ import { Logo } from '../../../../shared/components/brand/logo';
         >{{ 'feature.privacy' | tr }}</a
       >
     </footer>
+    }
   `,
   styles: `
     :host {
@@ -47,9 +51,30 @@ import { Logo } from '../../../../shared/components/brand/logo';
       min-height: 100dvh;
       padding: var(--space-6) var(--space-4) var(--space-8);
     }
+    /* Decorative botanical art behind the card on wider screens (Figma Request #1, #697). */
+    @media (min-width: 768px) {
+      :host {
+        background: url('/art/auth/botanical-light.webp') center bottom / cover no-repeat;
+      }
+      :host-context(html[data-theme='dark']) {
+        background-image: url('/art/auth/botanical-dark.webp');
+      }
+    }
+    @media (min-width: 768px) and (prefers-color-scheme: dark) {
+      :host-context(html:not([data-theme])) {
+        background-image: url('/art/auth/botanical-dark.webp');
+      }
+    }
+    @media (forced-colors: active), print {
+      :host {
+        background-image: none !important;
+      }
+    }
     .auth-header {
       display: flex;
       flex-wrap: wrap;
+      flex-direction: column;
+      align-items: center;
       justify-content: center;
       gap: var(--space-2) var(--space-3);
       margin-bottom: var(--space-6);
@@ -79,16 +104,20 @@ import { Logo } from '../../../../shared/components/brand/logo';
     main:focus {
       outline: none;
     }
+    /* Phones show the page straight on the canvas; from 480 px it sits in a card (Figma Request #1). */
     .card {
       width: 100%;
       max-width: 28rem;
       margin-inline: auto;
-      padding: var(--space-6) var(--space-4);
-      background: var(--color-surface);
-      border: 1px solid var(--color-divider);
+      padding: 0;
+      border: 1px solid transparent;
       border-radius: var(--radius-card);
     }
     .card.wide {
+      max-width: 48rem;
+    }
+    /* The profile picker: photo circles straight on the page at every width, no card. */
+    .card.bare {
       max-width: 48rem;
     }
     .auth-footer {
@@ -102,8 +131,46 @@ import { Logo } from '../../../../shared/components/brand/logo';
       align-items: center;
       padding-inline: var(--space-2);
     }
+    /* Desktop: the larger inline lockup of the Figma desktop frames (about 314 x 68 px, icon 68 px tall), with the
+       language picker beside it at its usual size (#697). */
+    @media (min-width: 768px) {
+      .auth-header {
+        gap: var(--space-2) var(--space-6);
+      }
+      .auth-header app-logo {
+        font-size: 2.2rem;
+      }
+    }
     @media (min-width: 480px) {
-      .card {
+      .auth-header {
+        flex-direction: row;
+      }
+      .card:not(.bare) {
+        padding: var(--space-8);
+        background: var(--color-surface);
+        border-color: var(--color-divider);
+      }
+    }
+    :host(.document-layout) {
+      background-image: none;
+    }
+    :host(.document-layout) .auth-header {
+      gap: var(--space-3);
+    }
+    :host(.document-layout) .card {
+      max-width: 46.5rem;
+      padding: var(--space-6) var(--space-4);
+      background: var(--color-surface);
+      border-color: var(--color-divider);
+    }
+    @media (min-width: 768px) {
+      :host(.document-layout) {
+        padding-block-start: var(--space-8);
+      }
+      :host(.document-layout) .auth-header {
+        gap: var(--space-6);
+      }
+      :host(.document-layout) .card {
         padding: var(--space-8);
       }
     }
@@ -121,5 +188,9 @@ export class AuthLayout {
     if (value === 'en' || value === 'es-419') this.locale.setLocale(value as AppLocale);
   }
 
-  protected readonly wide = inject(ActivatedRoute).snapshot.data['wide'] === true;
+  private readonly pageData = inject(ActivatedRoute).snapshot.data;
+  protected readonly wide = this.pageData['wide'] === true;
+  protected readonly documentLayout = this.pageData['documentLayout'] === true;
+  /** Pages that draw their own layout straight on the page, without the card (the profile picker). */
+  protected readonly bare = this.pageData['bare'] === true;
 }

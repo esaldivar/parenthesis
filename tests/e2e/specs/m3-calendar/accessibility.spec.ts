@@ -187,6 +187,11 @@ test.describe('Calendar accessibility acceptance', { tag: ['@m3', '@a11y'] }, ()
         await page.keyboard.press('Enter');
         const dialog = page.getByRole('dialog');
         await expect(dialog.getByRole('heading', { name: 'Accessibility practice', exact: true })).toBeFocused();
+        // The heading takes focus while the panel is still sliding in from off-screen (80ms delay, then 320ms).
+        // Until it's on screen axe doesn't count the dialog as open, so it reports the CDK focus trap's anchors
+        // (aria-hidden, tabindex 0 by design) as aria-hidden-focus. Scan the settled panel, as users see it.
+        await page.locator('app-event-details').evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+        await expect(dialog).toBeInViewport({ ratio: 1 });
         await scan(page, info, `${theme}-${view}-details`);
         await dialog.getByRole('button', { name: 'Close details' }).press('Enter');
         await expect(trigger).toBeFocused();

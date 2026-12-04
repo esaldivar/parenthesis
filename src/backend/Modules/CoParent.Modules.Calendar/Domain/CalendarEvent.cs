@@ -48,6 +48,7 @@ internal sealed class CalendarEvent : Entity, IFamilyScoped
     public const int TitleMaxLength = 120;
     public const int LocationMaxLength = 200;
     public const int NotesMaxLength = 1000;
+    public const int MaybeReasonMaxLength = 500;
 
     public Guid FamilyId { get; init; }
 
@@ -82,6 +83,23 @@ internal sealed class CalendarEvent : Entity, IFamilyScoped
     /// </summary>
     public bool DeclinedByParent { get; set; }
 
+    /// <summary>
+    /// A parent answered Maybe and the decision deadline passed unanswered (#757): it shows to both parents as
+    /// "Expired — not confirmed" until its dates pass or each removes it, like a declined request, and is never on the
+    /// schedule. Reopening it takes a new invitation.
+    /// </summary>
+    public bool ExpiredUnconfirmed { get; set; }
+
+    /// <summary>While the request waits on a Maybe answer (#757): why the other parent can't answer yet.</summary>
+    public string? MaybeReason { get; private set; }
+
+    /// <summary>While the request waits on a Maybe answer: when it's due. Both parents see it; children never do.</summary>
+    public DateTimeOffset? MaybeDeadline { get; private set; }
+
+    public void MarkMaybe(string reason, DateTimeOffset deadline) => (MaybeReason, MaybeDeadline) = (reason, deadline);
+
+    public void ClearMaybe() => (MaybeReason, MaybeDeadline) = (null, null);
+
     public DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>The repeating series this date belongs to (#193), if any. Each date is still its own event.</summary>
@@ -101,7 +119,11 @@ internal sealed class CalendarEvent : Entity, IFamilyScoped
 
     public void ProposeCancel() => (PendingChange, Proposed) = (PendingChange.Cancel, null);
 
-    public void ClearPendingChange() => (PendingChange, Proposed) = (PendingChange.None, null);
+    public void ClearPendingChange()
+    {
+        (PendingChange, Proposed) = (PendingChange.None, null);
+        ClearMaybe();
+    }
 
     /// <summary>Applies a change (directly, or once approved).</summary>
     public void Apply(ProposedTimes change)

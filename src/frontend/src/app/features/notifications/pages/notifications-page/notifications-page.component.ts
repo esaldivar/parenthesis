@@ -1,24 +1,25 @@
 import { AppDatePipe } from '../../../../core/i18n/locale-formatting';
 import { TranslatePipe } from '../../../../core/i18n/translations';
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, afterNextRender, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api, NotificationItem } from '../../../../core/api/api';
+import { Api, NotificationItem, NotificationKind } from '../../../../core/api/api';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { NotificationsStore } from '../../../../core/notifications/notifications.store';
+import { PageContainer } from '../../../../shared/components/page-container/page-container.component';
 
 @Component({
   selector: 'app-notifications-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, AppDatePipe, RouterLink],
+  imports: [TranslatePipe, AppDatePipe, RouterLink, PageContainer],
   template: `
-    <section aria-labelledby="notifications-title">
+    <section appPageContainer width="reading" aria-labelledby="notifications-title">
       <h1 id="notifications-title">{{ 'feature.notifications' | tr }}</h1>
       <p>{{ 'feature.updates.from.your.family' | tr }}</p>
 
       @if (items().length) {
         <ol role="list">
           @for (item of items(); track item.id) {
-            <li [class.cancelled]="item.kind === 'Cancelled'">
+            <li [class.cancelled]="item.kind === 'Cancelled' || item.kind === 'MaybeExpired' || item.kind === 'MaybeDeclined'" [class.maybe]="item.kind === 'Maybe' || item.kind === 'MaybeReminder'">
               <span class="icon" aria-hidden="true">{{ icons[item.kind] }}</span>
               <div>
                 <strong>{{ labels[item.kind] | tr }}</strong>
@@ -46,7 +47,7 @@ import { NotificationsStore } from '../../../../core/notifications/notifications
     </section>
   `,
   styles: `
-    section { max-width: 45rem; margin-inline: auto; padding: var(--space-4); }
+    section { padding-block: var(--space-4); }
     h1 { margin-block: 0 var(--space-2); }
     p, time { color: var(--color-text-secondary); }
     ol { display: grid; gap: var(--space-3); padding: 0; list-style: none; }
@@ -70,6 +71,7 @@ import { NotificationsStore } from '../../../../core/notifications/notifications
       font-weight: bold;
     }
     .cancelled .icon { background: var(--color-status-rejected-bg); }
+    .maybe .icon { background: var(--color-status-pending-bg); border: 1px dotted var(--color-outline); }
     time, a { display: block; }
     a, button { color: var(--color-action); min-height: var(--target-min); }
     a { display: inline-flex; align-items: center; }
@@ -82,7 +84,7 @@ import { NotificationsStore } from '../../../../core/notifications/notifications
     }
   `,
 })
-export class NotificationsPage {
+export class NotificationsPage implements OnInit {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthStore);
   private readonly store = inject(NotificationsStore);
@@ -93,14 +95,28 @@ export class NotificationsPage {
   protected readonly loading = signal(false);
   protected readonly error = signal(false);
   protected readonly hasMore = signal(false);
-  protected readonly icons = { Added: '+', Updated: '↻', Cancelled: '×' };
+  protected readonly icons: Record<NotificationKind, string> = {
+    Added: '+',
+    Updated: '↻',
+    Cancelled: '×',
+    Maybe: '?',
+    MaybeReminder: '!',
+    MaybeAccepted: '✓',
+    MaybeDeclined: '×',
+    MaybeExpired: '⌛',
+  };
   protected readonly labels = {
     Added: 'notification.added',
     Updated: 'notification.updated',
     Cancelled: 'notification.cancelled',
-  } as const;
+    Maybe: 'notification.maybe',
+    MaybeReminder: 'notification.maybeReminder',
+    MaybeAccepted: 'notification.maybeAccepted',
+    MaybeDeclined: 'notification.maybeDeclined',
+    MaybeExpired: 'notification.maybeExpired',
+  } as const satisfies Record<NotificationKind, string>;
 
-  constructor() {
+  ngOnInit(): void {
     void this.load(false);
   }
 

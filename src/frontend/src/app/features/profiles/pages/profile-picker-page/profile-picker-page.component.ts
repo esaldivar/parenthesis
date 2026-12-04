@@ -7,7 +7,7 @@ import { ProfileTile } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
-import { FORM_STYLES } from '../../../auth/form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 /**
  * "Who's using Parenthesis?" on a registered device (ADR-0006, #153). Names, and each person's own photo or initial
@@ -78,6 +78,7 @@ import { FORM_STYLES } from '../../../auth/form-styles';
   `,
   styles: [
     FORM_STYLES,
+    AUTH_PAGE_STYLES,
     `
       h1 {
         text-align: center;
@@ -85,14 +86,22 @@ import { FORM_STYLES } from '../../../auth/form-styles';
       .lead {
         text-align: center;
       }
+      /* Two to a row on phones, with an odd last profile centered under them (Figma 1723:318); one row of up to
+         three on wider screens (1716:268). */
       .tiles {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
         gap: var(--space-4);
         margin: 0;
         padding: 0;
         list-style: none;
       }
+      .tiles > li {
+        flex: 0 0 calc((100% - var(--space-4)) / 2);
+        min-width: 0;
+      }
+      /* Photo circles with names, no tile box (Figma Request #1, owner's choice, #697). */
       .tile {
         display: flex;
         flex-direction: column;
@@ -100,19 +109,36 @@ import { FORM_STYLES } from '../../../auth/form-styles';
         gap: var(--space-2);
         min-height: 9.5rem;
         padding: var(--space-4) var(--space-2);
-        border: 1px solid var(--color-divider);
+        border: 1px solid transparent;
         border-radius: var(--radius-card);
-        background: var(--color-surface);
         color: var(--color-text);
         text-align: center;
         text-decoration: none;
       }
-      a.tile:hover {
-        border-color: var(--color-outline);
+      a.tile:hover .tile__name {
+        text-decoration: underline;
       }
       .tile__name {
         font-weight: 600;
         overflow-wrap: anywhere;
+      }
+      @media (min-width: 768px) {
+        .tiles {
+          gap: var(--space-4) 2.5rem;
+        }
+        .tiles > li {
+          flex: 0 1 14rem;
+        }
+        .tile app-avatar {
+          /* Overrides the 72 px phone size set on the element: 152 px photos at 1280 that grow with the window, as in
+             the Figma desktop frame (about 173 px at 1440). */
+          --size: clamp(152px, 11.875vw, 176px) !important;
+        }
+        .tile__name {
+          font-family: var(--font-family-heading);
+          font-size: var(--font-size-h2);
+          font-weight: 700;
+        }
       }
       .tile--off {
         color: var(--color-text-secondary);

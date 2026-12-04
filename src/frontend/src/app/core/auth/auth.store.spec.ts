@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { AppearanceService } from '../theme/appearance.service';
 import { ProfilePhotos } from '../profile-photos/profile-photos';
 import { AuthStore } from './auth.store';
+import { OfflineScheduleStore } from '../offline/offline-schedule';
+import { savedSchedule } from '../../../testing/offline-fixtures';
 
 /** Synthetic family only. */
 const PICKER = {
@@ -356,6 +358,101 @@ describe('AuthStore', () => {
       await done;
 
       expect(store.pickerOffered()).toBe(false);
+    });
+  });
+
+  describe('the saved offline schedule (#815)', () => {
+    let offline: OfflineScheduleStore;
+    beforeEach(() => {
+      localStorage.clear();
+      offline = TestBed.inject(OfflineScheduleStore);
+      offline.save(savedSchedule({ accountId: 'u1' }));
+    });
+    afterEach(() => localStorage.clear());
+
+    it('keeps it, and says the server is unreachable, when the app starts with no connection', async () => {
+      const init = store.initialize();
+      for (const url of ['/api/antiforgery', '/api/me', '/api/device/profiles']) {
+        (await vi.waitFor(() => http.expectOne(url))).error(new ProgressEvent('error'));
+      }
+      await init;
+
+      expect(store.unreachable()).toBe(true);
+      expect(store.status()).toBe('anonymous');
+      expect(offline.load()?.accountId).toBe('u1');
+    });
+
+    it('treats the service worker’s offline answer (504) as unreachable too', async () => {
+      const init = store.initialize();
+      await respond(['/api/antiforgery', 504], ['/api/me', 504], ['/api/device/profiles', 504]);
+      await init;
+
+      expect(store.unreachable()).toBe(true);
+      expect(offline.load()?.accountId).toBe('u1');
+    });
+
+    it('is not "unreachable" when the server answers with an error', async () => {
+      const init = store.initialize();
+      await respond(['/api/antiforgery', 500], ['/api/me', 500], ['/api/device/profiles', 500]);
+      await init;
+
+      expect(store.unreachable()).toBe(false);
+    });
+
+    it('removes it when the parent signs out, even if the server can’t be told', async () => {
+      const signOut = store.signOut();
+      await respond(['/api/auth/logout', 500], ['/api/antiforgery', 204], ['/api/device/profiles', 404]);
+      await expect(signOut).rejects.toThrow();
+
+      expect(offline.load()).toBeNull();
+    });
+
+    it('removes it when nobody is signed in any more', async () => {
+      const init = store.initialize();
+      await respond(['/api/antiforgery', 204], ['/api/me', 401], ['/api/device/profiles', 404]);
+      await init;
+
+      expect(offline.load()).toBeNull();
+    });
+
+    it('removes another parent’s copy when someone else signs in on this browser', async () => {
+      const init = store.initialize();
+      await respond(
+        ['/api/antiforgery', 204],
+        ['/api/me', 200, { id: 'u2', email: 'sam@example.test', displayName: 'Sam' }],
+        ['/api/me/families', 200, []],
+        ['/api/device/profiles', 404],
+      );
+      await init;
+
+      expect(offline.load()).toBeNull();
+    });
+
+    it('keeps it for the same parent coming back', async () => {
+      const init = store.initialize();
+      await respond(
+        ['/api/antiforgery', 204],
+        ['/api/me', 200, { id: 'u1', email: 'a@example.test', displayName: 'Alex' }],
+        ['/api/me/families', 200, []],
+        ['/api/device/profiles', 404],
+      );
+      await init;
+
+      expect(offline.load()?.accountId).toBe('u1');
+      expect(store.unreachable()).toBe(false);
+    });
+
+    it('removes it when a child signs in on this device', async () => {
+      const init = store.initialize();
+      await respond(
+        ['/api/antiforgery', 204],
+        ['/api/me', 403],
+        ['/api/session/child', 200, { childId: 'kai', firstName: 'Kai', familyId: 'f1' }],
+        ['/api/device/profiles', 404],
+      );
+      await init;
+
+      expect(offline.load()).toBeNull();
     });
   });
 });

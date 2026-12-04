@@ -9,6 +9,7 @@ import { RouterLink } from '@angular/router';
 import { Api, Child } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
+import { RevealToggle } from '../../../../shared/components/reveal-toggle/reveal-toggle';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { PIN_PATTERN } from '../../../profiles/pages/child-pin-page/child-pin-page.component';
 import { Toasts } from '../../../../shared/components/toast/toasts';
@@ -37,7 +38,7 @@ interface Panel {
 @Component({
   selector: 'app-children-access',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, Avatar],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, Avatar, RevealToggle],
   template: `
     @if (error(); as error) {
       <p class="alert" role="alert">{{ error }}</p>
@@ -80,7 +81,8 @@ interface Panel {
                     </p>
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>{{ 'feature.new.pin.for' | tr }} {{ child.firstName }}</mat-label>
-                      <input matInput type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" formControlName="pin" required />
+                      <input #newPin matInput type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" formControlName="pin" required />
+                      <app-reveal-toggle matSuffix [input]="newPin" />
                       <mat-hint>{{ 'feature.4.to.6.numbers' | tr }}</mat-hint>
                       @if (pinForm.controls.pin.hasError('required')) {
                         <mat-error>{{ 'feature.enter.a.pin' | tr }}</mat-error>
@@ -92,7 +94,8 @@ interface Panel {
                     </mat-form-field>
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>{{ 'feature.type.it.again' | tr }}</mat-label>
-                      <input matInput type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" formControlName="confirm" required />
+                      <input #againPin matInput type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" formControlName="confirm" required />
+                      <app-reveal-toggle matSuffix [input]="againPin" />
                       @if (pinForm.controls.confirm.hasError('required')) {
                         <mat-error>{{ 'feature.type.the.pin.again' | tr }}</mat-error>
                       } @else if (pinForm.controls.confirm.hasError('mismatch')) {
@@ -194,11 +197,13 @@ interface Panel {
     button {
       min-height: var(--target-min);
     }
+    /* Inline panels on the soft surface (Figma Request #1, #697); the transparent border keeps an edge in forced colours. */
     .panel {
       display: grid;
-      gap: var(--space-2);
-      padding: var(--space-3);
-      border: 1px solid var(--color-divider);
+      gap: var(--space-3);
+      padding: var(--space-4);
+      background: var(--color-surface-soft);
+      border: 1px solid transparent;
       border-radius: var(--radius-control);
     }
     .panel p {

@@ -408,6 +408,9 @@ describe('profile picker, parent PIN, parent password and child PIN (ADR-0006, #
       await submit(harness);
 
       expect(body.querySelector('[role="alert"]')!.textContent).toBe('That PIN didn’t work. 2 tries left.');
+      // Figma 1729:918: the alert carries its icon, and the PIN field has the show/hide eye.
+      expect(body.querySelector('[role="alert"] app-icon')).not.toBeNull();
+      expect(body.querySelector('app-reveal-toggle button')?.getAttribute('aria-label')).toBe('Show PIN');
       // The box is empty and ready for the next try, without a second error under it.
       expect(body.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!.value).toBe('');
       expect(body.querySelector('mat-error')).toBeNull();

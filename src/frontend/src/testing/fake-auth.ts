@@ -23,6 +23,8 @@ export function fakeAuth(
     child,
     device,
     pickerOffered: () => device() !== null && !pickerSetAside(),
+    /** No connection when the app started (#815). */
+    unreachable: signal(false),
     status: signal<AuthStatus>(user() ? 'signed-in' : child() ? 'child' : 'anonymous'),
     loadDevice: async () => device(),
     families,
@@ -40,6 +42,11 @@ export function fakeAuth(
     },
     // Resolve by default; a test replaces them (vi.spyOn) to simulate the API's answers.
     signIn: async () => {
+      user.set({ id: 'user-1', email: 'alex@example.test', displayName: 'Alex Rivera' });
+      fake.status.set('signed-in');
+    },
+    // The server signed a parent in another way (Google, #642).
+    adoptSignIn: async () => {
       user.set({ id: 'user-1', email: 'alex@example.test', displayName: 'Alex Rivera' });
       fake.status.set('signed-in');
     },

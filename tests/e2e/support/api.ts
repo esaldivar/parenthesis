@@ -18,7 +18,15 @@ export class ApiSession {
   }
 
   /** A confirmed, signed-in parent with a fresh synthetic email. */
-  static async parent(displayName: string, email = newEmail(displayName)): Promise<ApiSession & { email: string }> {
+  /**
+   * A confirmed, signed-in parent. Their website walkthrough (#817) is marked as skipped, so it doesn't open over the
+   * home page in specs about other things; `walkthrough: 'unseen'` keeps a first sign-in's tour.
+   */
+  static async parent(
+    displayName: string,
+    email = newEmail(displayName),
+    options: { walkthrough?: 'seen' | 'unseen' } = {},
+  ): Promise<ApiSession & { email: string }> {
     const session = await ApiSession.start();
     expect((await session.post('/api/auth/register', { email, password: PASSWORD, displayName })).status()).toBe(202);
     const link = await linkFromEmail(email, 'Confirm your email', '/confirm-email');
@@ -28,6 +36,9 @@ export class ApiSession {
     });
     expect(confirm.status()).toBe(204);
     await session.signIn(email);
+    if (options.walkthrough !== 'unseen') {
+      expect((await session.put('/api/me/walkthrough', { outcome: 'Skipped' })).status()).toBe(200);
+    }
     return Object.assign(session, { email });
   }
 

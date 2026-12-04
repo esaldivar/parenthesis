@@ -25,6 +25,7 @@ flowchart LR
   AI[Application Insights]
   BLOB[(Azure Blob Storage)]
   GCAL[Google Calendar API]
+  GSI[Google sign-in]
 
   User -- HTTPS --> SPA
   SPA -- "same-origin /api<br/>HttpOnly cookie" --> API
@@ -35,6 +36,7 @@ flowchart LR
   API -. "telemetry when the connection<br/>string is set (#86)" .-> AI
   MOD -- "private event photos and avatars" --> BLOB
   MOD -- "one-way copy to each parent's own<br/>calendar, when set up (#386)" --> GCAL
+  MOD -- "Continue with Google: code exchange and<br/>ID token check, when set up (#642)" --> GSI
 ```
 
 - **One origin.** The API container serves the Angular build, so cookies stay HttpOnly and `SameSite=Strict`

@@ -8,8 +8,9 @@ import { Api } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { PendingInvitation } from '../../../../core/invitations/pending-invitation';
 import { LocaleService } from '../../../../core/i18n/locale.service';
+import { GoogleSignInButton } from '../../components/google-sign-in-button/google-sign-in-button.component';
 import { TranslatePipe } from '../../../../core/i18n/translations';
-import { FORM_STYLES } from '../../form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 const MIN_PASSWORD = 12; // Matches the API's policy (NIST 800-63B: length, not composition rules).
 
@@ -21,7 +22,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-register-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe, GoogleSignInButton],
   template: `
     <h1>{{ 'register.title' | tr }}</h1>
     @if (invited()) {
@@ -89,12 +90,15 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
       </div>
     </form>
 
+    <app-google-sign-in-button />
+
     <div class="links">
       <a routerLink="/sign-in">{{ 'register.already' | tr }}</a>
     </div>
   `,
   styles: [
     FORM_STYLES,
+    AUTH_PAGE_STYLES,
     `
       .field-error {
         margin: 0;
