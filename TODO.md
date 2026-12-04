@@ -14,7 +14,10 @@ that points back here.
 - [ ] **Terms of Service (#803).** Owner and counsel to review both languages, confirm the operator,
   support contact, effective date, applicable consumer terms, and affirmative acceptance process.
   Add discoverability and acceptance for the approved version before inviting external beta families.
-  Verify the page on mobile in both themes with keyboard and a screen reader.
+  Automated checks (keyboard, accessibility tree, axe, 320/390/768/1280px, both themes and languages, 200% text) pass
+  as of the #803 verification PR, which also fixed the skip link leaving the page. Still to do: a real NVDA or
+  VoiceOver pass on a phone or desktop, and Eric's call on the two Figma differences (the Privacy Notice link is
+  underlined in code, and the language picker is the native select rather than Figma's chevron control).
 - [ ] **Parent page layout (#635).** Roll the shared container out beyond Notifications, starting with
   Child Essentials (#636). Review before/after at 320, 768, 1280 and 1920px in both themes, and check
   that 200% text zoom keeps actions reachable.

@@ -26,6 +26,7 @@ const parentRouteTitles = new Map<string, TranslationKey>([
   ['Google Photos', 'route.googlePhotos'],
   ['More', 'nav.more'],
   ['Privacy notice', 'feature.privacy.notice'],
+  ['Terms of Service', 'route.terms'],
   ['Sign in', 'signIn.title'],
   ['Create your account', 'feature.create.your.account'],
   ['Check your email', 'check.title'],

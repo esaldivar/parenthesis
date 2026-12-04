@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@ang
 import { LocaleService, AppLocale } from '../../../../core/i18n/locale.service';
 import { TranslatePipe } from '../../../../core/i18n/translations';
 import { Logo } from '../../../../shared/components/brand/logo';
+import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
 
 /**
  * A calm, single-column frame for signing in, registering and setting up a family. Provisional layout from the
@@ -11,10 +12,10 @@ import { Logo } from '../../../../shared/components/brand/logo';
 @Component({
   selector: 'app-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, TranslatePipe, SkipLink],
   host: { '[class.document-layout]': 'documentLayout' },
   template: `
-    <a class="skip-link" href="#auth-main">{{ 'auth.skip' | tr }}</a>
+    <a class="skip-link" appSkipLink href="#auth-main">{{ 'auth.skip' | tr }}</a>
     <header class="auth-header">
       <a [routerLink]="wide ? '/' : '/sign-in'" aria-label="Parenthesis">
         <app-logo [decorative]="true" layout="responsive" />
