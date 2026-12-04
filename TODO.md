@@ -26,8 +26,16 @@ that points back here.
   appears at the same size in all three sections.
 
 - [ ] **Public search launch (#110, #111).** Verify metadata and share previews, approve the public URL list,
-  and enable indexing on the production app when ready. Verify the domain, submit the production sitemap,
-  and inspect its URLs in Search Console. See [the launch runbook](docs/runbooks/google-search-console.md).
+  and enable indexing on the production app when ready. See [the launch runbook](docs/runbooks/google-search-console.md),
+  which has the exact owner steps and status.
+  - [ ] Owner: verify `parenthesisfamily.com` as a Domain property (TXT record; not verified on December 2, 2026).
+    Can be done before launch.
+  - [ ] Run the Development checks in the runbook from a network that reaches the site (not possible from the
+    cloud sandbox on December 4, 2026).
+  - [ ] Owner: approve the public URL list (`/`, `/privacy`) and set `PublicSearch__Enabled=true` on production
+    after launch approval; then check `robots.txt`, `sitemap.xml` and `noindex` there.
+  - [ ] Owner authorizes submission; submit `https://parenthesisfamily.com/sitemap.xml`, inspect each URL and record
+    the outcome in #111.
 
 - [ ] **Lighthouse audits (#109).** Configure the dedicated synthetic Development parent, run Calendar and the
   isolated release candidate on GitHub Actions, confirm Discord delivery with a synthetic report, and collect
