@@ -10,7 +10,8 @@ import { GoogleCalendarStatus } from '../../../../core/api/api';
 import { Toasts } from '../../../../shared/components/toast/toasts';
 import { axeViolations } from '../../../../../testing/axe';
 import { fakeAuth } from '../../../../../testing/fake-auth';
-import { GoogleCalendarSettings, OPEN_EXTERNAL } from './google-calendar-settings.component';
+import { OPEN_EXTERNAL } from '../../../../core/navigation/open-external';
+import { GoogleCalendarSettings } from './google-calendar-settings.component';
 
 // Synthetic family only.
 const PATH = '/api/families/family-1/google-calendar';
@@ -336,5 +337,19 @@ describe('Google Calendar callback (#386)', () => {
       expect(harness.routeNativeElement?.querySelector('[role=alert]')).toBeTruthy(),
     );
     expect(harness.routeNativeElement!.textContent).toContain("has expired or isn't yours");
+  });
+
+  it('names the shared Google account when a different one was chosen (#642)', async () => {
+    const harness = await arrive('/settings/google-calendar?code=one-time-code&state=signed-state');
+    (await vi.waitFor(() => http.expectOne(`${PATH}/connect`))).flush(
+      {
+        title: 'Use the same Google account as your other Google services.',
+        detail: 'Connect with the account your other Google services use, or change the account for all of them in Settings.',
+        accountEmail: 'alex.google@example.test',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await vi.waitFor(() => expect(harness.routeNativeElement?.querySelector('[role=alert]')).toBeTruthy());
+    expect(harness.routeNativeElement!.textContent).toContain('Your Google services use alex.google@example.test.');
   });
 });

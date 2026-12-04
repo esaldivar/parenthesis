@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Parenthesis",
+  "short_name": "Parenthesis",
+  "description": "Parenthesis helps separated parents share schedules, decisions and family memories.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f5ed",
+  "theme_color": "#f7f5ed",
+  "icons": [
+    { "src": "/brand/parenthesis-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/brand/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

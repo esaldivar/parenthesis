@@ -1,0 +1,301 @@
+// Public landing page (#804), from the approved Figma frames: 390 / 320 px phones (one column, centred stacked
+// header), 768 px tablet (stacked hero, two preview columns) and 1440 px desktop (1100 px column, hero copy beside
+// the video). Colours, type and spacing are the Figma theme variables mirrored as tokens.
+:host {
+  display: block;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-family-body);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  color: var(--color-text);
+}
+
+p {
+  margin: 0;
+}
+
+// Buttons: Figma Button Primary / Secondary at 44 px in the header and 48 px in the hero.
+a[mat-flat-button],
+a[mat-stroked-button] {
+  --mat-button-filled-container-height: 48px;
+  --mat-button-outlined-container-height: 48px;
+  padding-inline: var(--space-6);
+}
+
+.secondary {
+  --mat-button-outlined-outline-color: var(--color-outline);
+  --mat-button-outlined-label-text-color: var(--color-action);
+  background: var(--color-surface);
+}
+
+a[mat-stroked-button]:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+// Header: centred and stacked on phones.
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brand {
+  font-size: 1.1rem;
+}
+
+.header__tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.language {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-body-small-size);
+  line-height: var(--type-body-small-line-height);
+
+  select {
+    min-height: var(--target-min);
+    padding-inline: var(--space-3) var(--space-2);
+    border: 1px solid var(--color-outline);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: inherit;
+    font: inherit;
+  }
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+
+  a {
+    --mat-button-filled-container-height: var(--target-min);
+    --mat-button-outlined-container-height: var(--target-min);
+  }
+}
+
+// Hero: the soft green panel.
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-soft);
+}
+
+.hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+h1 {
+  font-size: var(--type-h1-size);
+  line-height: var(--type-h1-line-height);
+  font-weight: var(--type-h1-weight);
+}
+
+.hero__intro {
+  max-width: 36rem;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line-height);
+}
+
+// Phones: full-width hero buttons, one above the other.
+.hero__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// "How Parenthesis helps your family".
+.helps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+h2 {
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-line-height);
+  font-weight: var(--type-h2-weight);
+}
+
+.helps__context,
+.preview p {
+  color: var(--color-text-secondary);
+  line-height: var(--type-body-line-height);
+}
+
+.previews {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+
+  h3 {
+    font-size: var(--type-h3-size);
+    line-height: var(--type-h3-line-height);
+    font-weight: var(--type-h3-weight);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-control);
+  }
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+
+  .google-data-use {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    color: var(--color-action);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  p {
+    color: var(--color-text-secondary);
+    font-size: var(--type-body-small-size);
+    line-height: var(--type-body-small-line-height);
+  }
+}
+
+// Tablet (Figma 768): logo left with the language picker and account buttons right; side-by-side hero buttons;
+// two preview columns.
+@media (min-width: 768px) {
+  :host {
+    padding-inline: var(--space-6);
+  }
+
+  .column,
+  main {
+    gap: var(--space-8);
+  }
+
+  .header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .brand {
+    font-size: 2.2rem;
+  }
+
+  .header__tools {
+    align-items: flex-end;
+    gap: var(--space-2);
+  }
+
+  .hero {
+    padding: var(--space-6);
+  }
+
+  .hero__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .previews {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Desktop (Figma 1440): one header row; hero copy beside a 480 px video.
+@media (min-width: 1100px) {
+  .header__tools {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .hero {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-8);
+  }
+
+  .hero__copy {
+    flex: 1 1 0;
+  }
+
+  h1 {
+    font-size: 3rem; // Figma desktop hero: 48 / 54 px
+    line-height: 1.125;
+  }
+
+  .hero__video {
+    flex: 0 0 480px;
+  }
+}

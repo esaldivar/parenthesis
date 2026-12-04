@@ -1,7 +1,7 @@
 import { PlainDate } from '../../core/dates/plain-date';
 import { addDays } from '../../core/dates/dates';
 import { isPlainDate } from './plain-dates';
-import { fromFamilyLocal } from './time';
+import { fromFamilyLocal } from '../../core/dates/family-time';
 
 /**
  * Date rules for the calendar's forms (#232, #248; owner decisions October 23, 2026). New dates are from today on in
@@ -57,7 +57,7 @@ export const TOO_LONG = `Choose an end within ${MAX_EVENT_DAYS} days of the star
  * measured as the server measures it, across a daylight-saving change too. NaN for an unreadable time.
  */
 function instantMinutes(date: PlainDate, time: string, timeZone: string): number {
-  return /^\d{2}:\d{2}$/.test(time) ? Date.parse(fromFamilyLocal(`${date}T${time}`, timeZone)) / 60_000 : NaN;
+  return /^\d{2}:\d{2}$/.test(time) ? Date.parse(fromFamilyLocal(`${date}T${time}`, timeZone)) / 60_000 : Number.NaN;
 }
 
 /**

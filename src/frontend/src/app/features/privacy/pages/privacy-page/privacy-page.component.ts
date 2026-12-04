@@ -38,6 +38,15 @@ export const STORED_ITEMS: readonly StoredItem[] = [
     lasts: ['Until you close the browser.', 'Hasta que cierres el navegador.'],
   },
   {
+    name: '__Host-parenthesis-google',
+    kind: 'Cookie',
+    purpose: [
+      'Ties a “Continue with Google” sign-in to this browser, so the link back from Google can’t be used anywhere else.',
+      'Vincula un inicio de sesión con “Continuar con Google” a este navegador, para que el enlace de regreso de Google no se pueda usar en otro lugar.',
+    ],
+    lasts: ['Up to 10 minutes.', 'Hasta 10 minutos.'],
+  },
+  {
     name: '__Host-parenthesis-device',
     kind: 'Cookie',
     purpose: ['Recognizes a shared family device or a child’s tablet that a parent registered.', 'Reconoce un dispositivo familiar compartido o la tableta de un niño que registró un padre o madre.'],
@@ -72,6 +81,15 @@ export const STORED_ITEMS: readonly StoredItem[] = [
     kind: 'Browser storage',
     purpose: ['The calendar filters you chose.', 'Los filtros del calendario que elegiste.'],
     lasts: ['Until you reset the filters or clear it.', 'Hasta que restablezcas los filtros o lo borres.'],
+  },
+  {
+    name: 'parenthesis.offlineSchedule.…',
+    kind: 'Browser storage',
+    purpose: [
+      'A copy of your family’s confirmed parenting time for the next four weeks (dates, times, locations, and parents’ and children’s first names), so you can check pickups and drop-offs without a connection. Saved only in a parent’s own browser, never on a shared family device or a child’s tablet.',
+      'Una copia del tiempo con los hijos confirmado de tu familia para las próximas cuatro semanas (fechas, horas, lugares y los nombres de los padres y de los hijos), para que puedas consultar las entregas y recogidas sin conexión. Solo se guarda en el navegador propio de un padre o madre, nunca en un dispositivo familiar compartido ni en la tableta de un niño.',
+    ],
+    lasts: ['Until you sign out. Each successful refresh replaces it.', 'Hasta que cierres sesión. Cada actualización correcta la reemplaza.'],
   },
   {
     name: 'parenthesis.sharedDevice.declined:…',
@@ -142,6 +160,7 @@ export const STORED_ITEMS: readonly StoredItem[] = [
           <li>
             {{ 'feature.your.name.email.address.and.password.we' | tr }}
           </li>
+          <li>{{ 'privacy.google.collect' | tr }}</li>
           <li>{{ 'feature.a.profile.photo.if.you.add.one' | tr }}</li>
           <li>
             {{ 'feature.your.family.its.name.and.time.zone' | tr }}
@@ -239,6 +258,9 @@ export const STORED_ITEMS: readonly StoredItem[] = [
             <strong>Google Places</strong>{{ 'feature.when.address.suggestions.are.switched.on.the' | tr }}
           </li>
           <li>
+            <strong>{{ 'privacy.google.signInName' | tr }}</strong>{{ 'privacy.google.signIn' | tr }}
+          </li>
+          <li>
             <strong>Google Calendar</strong>{{ 'feature.only.if.you.connect.it.in.settings' | tr }}
           </li>
           <li>
@@ -248,6 +270,7 @@ export const STORED_ITEMS: readonly StoredItem[] = [
             <strong>Google Maps</strong>{{ 'feature.only.when.you.open.a.map.link' | tr }}
           </li>
         </ul>
+        <p>{{ 'privacy.google.integrations' | tr }}</p>
         <p>
           {{ 'feature.parenthesis.s.use.of.information.received.from' | tr }}
           <a
@@ -306,6 +329,7 @@ export const STORED_ITEMS: readonly StoredItem[] = [
           <li>{{ 'feature.see.and.change.your.details.photo.devices' | tr }}</li>
           <li>{{ 'feature.delete.your.account.yourself.in.settings.delete' | tr }}</li>
           <li>{{ 'feature.connect.or.disconnect.google.calendar.in.settings' | tr }}</li>
+          <li>{{ 'feature.connect.or.disconnect.google.photos.in.settings' | tr }}</li>
           <li>
             {{ 'feature.clear.this.site.s.cookies.and.storage' | tr }}
           </li>

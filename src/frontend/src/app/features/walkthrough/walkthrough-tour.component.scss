@@ -1,0 +1,157 @@
+// The website walkthrough (#817). Above the shell, the chat dock and toasts; below Material's popups.
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+}
+
+// The page around the spotlight: dimmed and blurred. Each panel also stops clicks reaching the page.
+.tour__shade {
+  position: fixed;
+  background: var(--color-tour-scrim);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+// The destination itself stays clear, with a crayon-green ring; it can't be clicked during the tour.
+.tour__ring {
+  position: fixed;
+  box-sizing: border-box;
+  border: 3px solid var(--color-tour-crayon);
+  border-radius: var(--radius-control);
+  box-shadow: 0 0 0 3px var(--color-surface);
+}
+
+.tour__arrow {
+  position: fixed;
+  color: var(--color-tour-crayon);
+  pointer-events: none;
+}
+
+.tour__dialog {
+  position: fixed;
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--space-2);
+  width: min(26rem, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+
+  h2 {
+    margin: 0;
+    font-size: var(--font-size-h3);
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  p,
+  ul {
+    margin: 0;
+  }
+}
+
+.tour--center .tour__dialog {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+// Phones, when the centred dialog would cover the destination: a sheet on the far side.
+.tour--sheet-bottom .tour__dialog,
+.tour--sheet-top .tour__dialog {
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-height: 60dvh;
+}
+
+.tour--sheet-bottom .tour__dialog {
+  bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.tour--sheet-top .tour__dialog {
+  top: 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  padding-top: calc(var(--space-6) + env(safe-area-inset-top));
+}
+
+.tour__doodle {
+  justify-self: end;
+  margin-bottom: calc(-1 * var(--space-8));
+  color: var(--color-tour-crayon);
+}
+
+.tour__step {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tour__body {
+  display: grid;
+  gap: var(--space-2);
+
+  ul {
+    display: grid;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-6);
+  }
+}
+
+.tour__hint {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.tour__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+
+  button {
+    min-height: var(--target-min);
+  }
+}
+
+.tour__forward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour__dialog,
+  .tour__ring,
+  .tour__arrow {
+    transition:
+      top 0.2s ease,
+      left 0.2s ease,
+      width 0.2s ease,
+      height 0.2s ease;
+  }
+}
+
+@media (forced-colors: active) {
+  .tour__ring {
+    border-color: Highlight;
+  }
+
+  .tour__arrow,
+  .tour__doodle {
+    color: CanvasText;
+  }
+}

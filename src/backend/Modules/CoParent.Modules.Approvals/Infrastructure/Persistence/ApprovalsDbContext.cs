@@ -30,6 +30,7 @@ internal sealed class ApprovalsDbContext(DbContextOptions<ApprovalsDbContext> op
             request.Property(r => r.Summary).HasMaxLength(ChangeRequest.SummaryMaxLength);
             request.Property(r => r.Reason).HasMaxLength(ChangeRequest.ReasonMaxLength);
             request.Property(r => r.Status).HasConversion<string>().HasMaxLength(16);
+            request.Property(r => r.MaybeReason).HasMaxLength(ChangeRequest.MaybeReasonMaxLength);
             request.Property(r => r.Version).IsRowVersion();
             request.HasMany(r => r.Decisions).WithOne().HasForeignKey(d => d.ChangeRequestId);
             request.Navigation(r => r.Decisions).AutoInclude();
@@ -39,6 +40,8 @@ internal sealed class ApprovalsDbContext(DbContextOptions<ApprovalsDbContext> op
                 .IsUnique()
                 .HasFilter("status = 'Pending'");
             request.HasIndex(r => new { r.FamilyId, r.Status, r.CreatedAt });
+            // The worker finds Maybe answers that are due a reminder or past their deadline (#757).
+            request.HasIndex(r => r.DecisionDeadline).HasFilter("status = 'Pending' AND decision_deadline IS NOT NULL");
             request.HasQueryFilter(TenantContext.QueryFilterName, r => r.FamilyId == CurrentFamilyId);
         });
 

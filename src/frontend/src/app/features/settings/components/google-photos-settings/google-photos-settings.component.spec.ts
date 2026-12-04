@@ -9,7 +9,7 @@ import { LocaleService } from '../../../../core/i18n/locale.service';
 import { Toasts } from '../../../../shared/components/toast/toasts';
 import { axeViolations } from '../../../../../testing/axe';
 import { fakeAuth } from '../../../../../testing/fake-auth';
-import { OPEN_EXTERNAL } from '../google-calendar-settings/google-calendar-settings.component';
+import { OPEN_EXTERNAL } from '../../../../core/navigation/open-external';
 import { GooglePhotosSettings } from './google-photos-settings.component';
 
 // Synthetic family only: you are Alex, Sam is the co-parent.

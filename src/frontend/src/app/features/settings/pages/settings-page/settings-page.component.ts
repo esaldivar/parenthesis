@@ -2,8 +2,8 @@ import { AppLocale, LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe } from '../../../../core/i18n/translations';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { EventThemesService } from '../../../../core/theme/event-themes.service';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, Injector, OnInit, afterNextRender, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, FamilyDetails, InvitationSummary } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
@@ -14,6 +14,8 @@ import { ParentPinSettings } from '../../../family/components/parent-pin-setting
 import { InviteCoParent } from '../../../family/components/invite-co-parent/invite-co-parent.component';
 import { DeleteAccount } from '../../components/delete-account/delete-account.component';
 import { GoogleCalendarSettings } from '../../components/google-calendar-settings/google-calendar-settings.component';
+import { GoogleAccountSettings } from '../../components/google-account-settings/google-account-settings.component';
+import { SignInMethods } from '../../components/sign-in-methods/sign-in-methods.component';
 import { GooglePhotosSettings } from '../../components/google-photos-settings/google-photos-settings.component';
 import { ProfilePhotoSettings } from '../../components/profile-photo-settings/profile-photo-settings.component';
 import { MemorySettingsSection } from '../../components/memory-settings/memory-settings.component';
@@ -31,6 +33,8 @@ import { MemorySettingsSection } from '../../components/memory-settings/memory-s
     ParentPinSettings,
     GoogleCalendarSettings,
     GooglePhotosSettings,
+    GoogleAccountSettings,
+    SignInMethods,
     DeleteAccount,
     ProfilePhotoSettings,
     MemorySettingsSection,
@@ -57,7 +61,7 @@ import { MemorySettingsSection } from '../../components/memory-settings/memory-s
     @if (auth.currentFamily(); as current) {
       @if (current.role === 'Parent') {
         <section class="card" aria-labelledby="co-parent-heading">
-          <h2 id="co-parent-heading">{{ 'settings.coParent' | tr }}</h2>
+          <h2 id="co-parent-heading" tabindex="-1">{{ 'settings.coParent' | tr }}</h2>
           @if (error(); as error) {
             <p role="alert">{{ error }}</p>
           } @else if (details(); as details) {
@@ -92,14 +96,23 @@ import { MemorySettingsSection } from '../../components/memory-settings/memory-s
           <app-parent-pin-settings [familyId]="current.id" />
         </section>
 
-        <section class="card" aria-labelledby="google-calendar-heading">
-          <h2 id="google-calendar-heading">Google Calendar</h2>
-          <app-google-calendar-settings [familyId]="current.id" />
-        </section>
-
-        <section class="card" aria-labelledby="google-photos-heading">
-          <h2 id="google-photos-heading">Google Photos</h2>
-          <app-google-photos-settings [familyId]="current.id" [coParent]="details() ? coParent(details()!) : null" />
+        <!-- One Google account for every integration, chosen apart from how the parent signs in (#642). -->
+        <section class="card integrations" aria-labelledby="integrations-heading">
+          <h2 id="integrations-heading">{{ 'google.integrations.heading' | tr }}</h2>
+          @for (revision of [integrationsRevision()]; track revision) {
+            <section aria-labelledby="google-account-heading">
+              <h3 id="google-account-heading">{{ 'google.integrations.accountHeading' | tr }}</h3>
+              <app-google-account-settings [familyId]="current.id" (changed)="integrationsRevision.set(revision + 1)" />
+            </section>
+            <section class="service" aria-labelledby="google-calendar-heading">
+              <h3 id="google-calendar-heading">Google Calendar</h3>
+              <app-google-calendar-settings [familyId]="current.id" />
+            </section>
+            <section class="service" aria-labelledby="google-photos-heading">
+              <h3 id="google-photos-heading">Google Photos</h3>
+              <app-google-photos-settings [familyId]="current.id" [coParent]="details() ? coParent(details()!) : null" />
+            </section>
+          }
         </section>
 
         <section class="card" aria-labelledby="devices-heading">
@@ -107,6 +120,13 @@ import { MemorySettingsSection } from '../../components/memory-settings/memory-s
           <app-device-list [familyId]="current.id" />
         </section>
       }
+    }
+
+    @if (auth.status() === 'signed-in') {
+      <section class="card" aria-labelledby="sign-in-methods-heading">
+        <h2 id="sign-in-methods-heading">{{ 'google.methods.heading' | tr }}</h2>
+        <app-sign-in-methods />
+      </section>
     }
 
     <section class="card" aria-labelledby="privacy-heading">
@@ -157,6 +177,21 @@ import { MemorySettingsSection } from '../../components/memory-settings/memory-s
     .muted {
       color: var(--color-text-secondary);
     }
+    .integrations {
+      display: grid;
+      gap: var(--space-4);
+    }
+    .integrations h2 {
+      margin-bottom: 0;
+    }
+    .integrations h3 {
+      font-size: var(--font-size-body);
+      margin: 0 0 var(--space-2);
+    }
+    .service {
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-divider);
+    }
   `,
 })
 export class SettingsPage implements OnInit {
@@ -197,8 +232,12 @@ export class SettingsPage implements OnInit {
   protected readonly eventThemes = inject(EventThemesService);
   protected readonly auth = inject(AuthStore);
   private readonly api = inject(Api);
+  private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
 
   protected readonly details = signal<FamilyDetails | null>(null);
+  /** Bumped when the shared Google account changes, so each service shows its new state. */
+  protected readonly integrationsRevision = signal(0);
   protected readonly pending = signal<InvitationSummary | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly deletionError = signal<string | null>(null);
@@ -234,6 +273,14 @@ export class SettingsPage implements OnInit {
       const [details, invitations] = await Promise.all([this.api.family(family.id), this.api.invitations(family.id)]);
       this.pending.set(invitations.at(-1) ?? null);
       this.details.set(details);
+      // "Invite a co-parent" from the website walkthrough (#817) lands here, on the invitation.
+      if (this.route.snapshot.fragment === 'co-parent') {
+        afterNextRender(() => {
+          const heading = document.getElementById('co-parent-heading');
+          heading?.scrollIntoView({ block: 'start' });
+          heading?.focus();
+        }, { injector: this.injector });
+      }
     } catch (error) {
       this.error.set(generalMessage(toProblem(error)));
     }

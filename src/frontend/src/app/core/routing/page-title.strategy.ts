@@ -6,6 +6,7 @@ import { TranslationKey, translate } from '../i18n/translations';
 
 const parentRouteTitles = new Map<string, TranslationKey>([
   ['Home', 'nav.home'],
+  ['Co-parenting, organized together', 'route.landing'],
   ['Add to calendar', 'feature.add.to.calendar'],
   ['Edit reminder', 'feature.edit.reminder'],
   ['Edit task', 'feature.edit.task'],
@@ -25,12 +26,15 @@ const parentRouteTitles = new Map<string, TranslationKey>([
   ['Google Photos', 'route.googlePhotos'],
   ['More', 'nav.more'],
   ['Privacy notice', 'feature.privacy.notice'],
+  ['Terms of Service', 'route.terms'],
   ['Sign in', 'signIn.title'],
   ['Create your account', 'feature.create.your.account'],
   ['Check your email', 'check.title'],
   ['Confirm your email', 'confirm.title'],
   ['Reset your password', 'forgot.title'],
   ['Choose a new password', 'reset.title'],
+  ['Signing in with Google', 'google.callback.title'],
+  ['Link Google to your account', 'google.link.title'],
   ['Join your co-parent’s family', 'route.joinFamily'],
   ['Is this a shared family device?', 'feature.is.this.a.shared.family.device'],
   ['Who’s using Parenthesis?', 'feature.who.s.using.parenthesis'],

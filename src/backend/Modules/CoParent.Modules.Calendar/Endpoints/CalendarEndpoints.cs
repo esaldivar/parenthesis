@@ -99,7 +99,15 @@ internal sealed record EventView(
     ProposedTimes? Proposed,
     IReadOnlyList<string> Warnings,
     Guid? SeriesId = null,
-    SeriesView? Repeat = null);
+    SeriesView? Repeat = null,
+    EventMaybeView? Maybe = null,
+    bool ExpiredUnconfirmed = false);
+
+/// <summary>
+/// The request waits on a Maybe answer (#757): why the other parent can't answer yet, and when they'll decide by. Both
+/// parents see it; children never do.
+/// </summary>
+internal sealed record EventMaybeView(string Reason, DateTimeOffset Deadline);
 
 /// <summary>The shared calendar (C-01, AP-03; docs/design/CALENDAR_DECISIONS.md).</summary>
 internal static class CalendarEndpoints
@@ -418,15 +426,15 @@ internal static class CalendarEndpoints
 
     /// <summary>One event, for a parent: the same view the list gives (an Unavailable event's notes only to its owner).</summary>
     /// <summary>
-    /// A parent's list: pending and confirmed events, plus declined requests (owner decisions, October 22, 2026) that
-    /// haven't ended yet and that this parent hasn't removed from their calendar.
+    /// A parent's list: pending and confirmed events, plus declined requests (owner decisions, October 22, 2026) and
+    /// Maybe answers that expired (#757) that haven't ended yet and that this parent hasn't removed from their calendar.
     /// </summary>
     internal static IQueryable<CalendarEvent> DeclinedStillShown(
         IQueryable<CalendarEvent> query, CalendarDbContext db, Guid membershipId, DateTimeOffset now) =>
         query.Where(e => e.Status == EventStatus.Confirmed
             || e.Status == EventStatus.PendingApproval
             || (e.Status == EventStatus.Rejected
-                && e.DeclinedByParent
+                && (e.DeclinedByParent || e.ExpiredUnconfirmed)
                 && e.EndsAt > now
                 && !db.Dismissals.Any(d => d.EventId == e.Id && d.MembershipId == membershipId)));
 
@@ -442,7 +450,8 @@ internal static class CalendarEndpoints
             return TypedResults.Forbid();
         }
 
-        if (!await db.Events.AnyAsync(e => e.Id == eventId && e.Status == EventStatus.Rejected && e.DeclinedByParent, cancellationToken))
+        if (!await db.Events.AnyAsync(
+            e => e.Id == eventId && e.Status == EventStatus.Rejected && (e.DeclinedByParent || e.ExpiredUnconfirmed), cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -1002,9 +1011,10 @@ internal static class CalendarEndpoints
     private const int SeriesFirstShown = 3;
 
     /// <summary>
-    /// What the approvals inbox and its email say about a repeating request (#239): how it repeats, on which days, how
-    /// many dates, and the first ones. "Add: Time with Dad, every 2 weeks on Tue and Thu, 6 dates: Oct 27, Oct 29,
-    /// Nov 10 … Dec 10". Kept within the request summary's 200 characters.
+    /// What the approvals inbox says about a repeating request (#239): how it repeats, on which days, how many dates,
+    /// and the first ones. "Add: Time with Dad, every 2 weeks on Tue and Thu, 6 dates: Oct 27, Oct 29, Nov 10 … Dec 10".
+    /// Kept within the request summary's 200 characters by shortening the title, never the repeat or the dates, so
+    /// the app can always rebuild it in the viewer's language (#534).
     /// </summary>
     internal static string SeriesSummary(List<CalendarEvent> events, CalendarSeries series, string zone)
     {
@@ -1019,7 +1029,16 @@ internal static class CalendarEndpoints
         };
         var first = string.Join(", ", dates.Take(shown).Select(d => d.ToString("MMM d", CultureInfo.InvariantCulture)));
         var rest = dates.Count > shown ? $" … {dates[^1].ToString("MMM d", CultureInfo.InvariantCulture)}" : "";
-        var summary = $"Add: {events[0].Title}, {every}, {dates.Count} dates: {first}{rest}";
+        var tail = $", {every}, {dates.Count} dates: {first}{rest}";
+        const string lead = "Add: ";
+        var room = SummaryMaxLength - lead.Length - tail.Length;
+        var title = events[0].Title;
+        if (title.Length > room)
+        {
+            title = $"{title[..Math.Max(room - 1, 0)].TrimEnd()}…";
+        }
+
+        var summary = lead + title + tail;
         return summary.Length <= SummaryMaxLength ? summary : $"{summary[..(SummaryMaxLength - 1)]}…";
     }
 
@@ -1582,5 +1601,10 @@ internal static class CalendarEndpoints
             ? new SeriesView(
                 EventSchedule.FromFlags(r.Series.Days), r.Series.Until, r.Series.Count, r.Series.Frequency, r.Series.Interval,
                 r.Starts.Count, r.Starts.Take(SeriesFirstShown).ToList())
-            : null);
+            : null,
+        // Children never see a Maybe, as they never see approvals.
+        tenant.Role != FamilyRole.Child && e.MaybeReason is { } reason && e.MaybeDeadline is { } deadline
+            ? new EventMaybeView(reason, deadline)
+            : null,
+        e.ExpiredUnconfirmed);
 }
