@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Api, Child } from '../../core/api/api';
 import { LocaleService } from '../../core/i18n/locale.service';
-import { translations } from '../../core/i18n/translations';
+import { translate } from '../../core/i18n/translations';
 import { essentialsTranslations } from '../../core/i18n/essentials-translations';
 import { fakeAuth } from '../../../testing/fake-auth';
 import { ChildEssentialsPage } from './pages/child-essentials-page/child-essentials-page.component';
@@ -61,7 +61,7 @@ describe('Child Essentials Spanish (#577)', () => {
     expect(host.textContent).toContain('Información esencial de Sam');
     for (const [section, copy] of Object.entries(ESSENTIALS_SECTIONS)) {
       if (section !== 'householdRoutines' && section !== 'medical' && section !== 'medication') {
-        expect(host.querySelector(`[data-section="${section}"] summary`)?.textContent).toContain(translations[copy.name][1]);
+        expect(host.querySelector(`[data-section="${section}"] summary`)?.textContent).toContain(translate(copy.name, 'es-419'));
       }
     }
     expect(host.textContent).toContain('Se actualizó talla de calzado de Sam');
