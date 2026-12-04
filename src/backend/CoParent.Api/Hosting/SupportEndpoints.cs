@@ -7,13 +7,14 @@ namespace CoParent.Api.Hosting;
 internal static class SupportEndpoints
 {
     private const string Recipient = "support@parenthesisfamily.com";
+    internal const string RateLimitPolicy = "support";
 
     // Signed-out users need support for account recovery. The API group still validates antiforgery tokens,
-    // and the existing email rate limiter shares one budget across anonymous requests.
+    // and the support rate limiter partitions signed-in callers by user and signed-out callers by client address.
     public static void MapSupportEndpoints(this IEndpointRouteBuilder api) =>
         api.MapPost("/support", SendAsync)
             .AllowAnonymous()
-            .RequireRateLimiting(FeedbackEndpoints.RateLimitPolicy);
+            .RequireRateLimiting(RateLimitPolicy);
 
     private static async Task<IResult> SendAsync(
         SupportSubmission submission, IEmailSender sender, CancellationToken cancellationToken)

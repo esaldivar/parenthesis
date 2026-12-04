@@ -99,6 +99,9 @@ describe('Public landing page (#804)', () => {
     expect(body.querySelector('footer a')!.getAttribute('href')).toBe('/privacy');
     expect(body.querySelector('footer')!.textContent).toContain('Privacy Notice');
     expect(body.querySelector('.google-data-use')?.textContent).toContain('Google account ID, email and name');
+    expect(body.querySelector('.google-data-use')?.textContent).toContain(
+      'copy confirmed family events from the event categories you choose',
+    );
   });
 
   it('has a title, a localized description, landmarks and no axe violations', async () => {

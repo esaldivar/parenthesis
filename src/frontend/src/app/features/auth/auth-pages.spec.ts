@@ -80,14 +80,21 @@ describe('auth and onboarding routes', () => {
       http.verify();
     });
 
-    it('offers the website walkthrough to a signed-in parent only, and replays it from Help (#817)', async () => {
+    it('offers the website walkthrough to a signed-in parent with a family only, and replays it from Help (#817)', async () => {
       const { harness, body } = await open('/help');
       const walkthroughButton = () =>
         Array.from(body.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Website walkthrough');
       expect(walkthroughButton()).toBeUndefined();
 
-      TestBed.inject(AuthStore).user.set({ id: 'user-1', email: 'alex@example.test', displayName: 'Alex Rivera', walkthrough: 'Completed' });
-      TestBed.inject(AuthStore).status.set('signed-in');
+      const auth = TestBed.inject(AuthStore);
+      auth.user.set({ id: 'user-1', email: 'alex@example.test', displayName: 'Alex Rivera', walkthrough: 'Completed' });
+      auth.status.set('signed-in');
+      auth.families.set([]);
+      await settle(harness);
+      // Still setting up a family: the tour only runs inside one, so there is nothing to replay yet.
+      expect(walkthroughButton()).toBeUndefined();
+
+      auth.families.set([{ id: 'family-1', name: 'Rivera Family', timeZone: 'America/Chicago', role: 'Parent' }]);
       await settle(harness);
       const replay = vi.spyOn(TestBed.inject(Walkthrough), 'replay').mockResolvedValue();
       expect(body.querySelector('#help-walkthrough')?.textContent).toBe('Tour the website');
