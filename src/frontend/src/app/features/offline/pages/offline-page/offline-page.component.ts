@@ -1,6 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
+import { Api } from '../../../../core/api/api';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { nowIn, todayIn } from '../../../../core/dates/dates';
 import { LocaleService } from '../../../../core/i18n/locale.service';
@@ -90,6 +92,7 @@ type Check = 'idle' | 'checking' | 'still-offline';
   ],
 })
 export class OfflinePage {
+  private readonly api = inject(Api);
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
   private readonly locale = inject(LocaleService);
@@ -129,12 +132,27 @@ export class OfflinePage {
     if (this.check() === 'checking') return;
     if (!this.connectivity.online() && automatic) return;
     this.check.set('checking');
-    if (this.auth.status() === 'signed-in' || this.auth.status() === 'child') {
-      // Opened from the offline banner while signed in: the session is still there.
+    const status = this.auth.status();
+    if (status === 'signed-in' || status === 'child') {
       if (this.connectivity.online()) {
-        this.check.set('idle');
-        if (!this.destroyed()) await this.router.navigateByUrl('/');
-        return;
+        try {
+          const reachable = status === 'child' ? !!(await this.api.childSession()).childId : !!(await this.api.me()).id;
+          if (reachable) {
+            this.check.set('idle');
+            if (!this.destroyed()) await this.router.navigateByUrl('/');
+            return;
+          }
+        } catch (error) {
+          // A session can expire while the screen is open. Recheck it only after the API answers.
+          if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
+            await this.auth.initialize();
+            if (!this.auth.unreachable() && !this.destroyed()) {
+              this.check.set('idle');
+              await this.router.navigateByUrl('/');
+              return;
+            }
+          }
+        }
       }
     } else {
       await this.auth.initialize();

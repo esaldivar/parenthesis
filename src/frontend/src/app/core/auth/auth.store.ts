@@ -52,6 +52,9 @@ export class AuthStore {
   readonly currentFamily = computed(() => this.families()?.[0] ?? null);
   /** "Who's using Parenthesis?" for this browser, when it's a registered device; null otherwise. */
   readonly device = signal<DeviceProfiles | null>(null);
+  private readonly unregisteredDevice = signal(false);
+  readonly deviceConfirmedUnregistered = this.unregisteredDevice.asReadonly();
+  private deviceLookup = 0;
   /**
    * The server couldn't be reached when the app started (no connection, #815): the app then shows the offline screen,
    * with this device's saved schedule if there is one, instead of sign-in.
@@ -91,7 +94,7 @@ export class AuthStore {
   async initialize(): Promise<void> {
     // These don't depend on each other, so they go together: after a cold start each round trip is slow (#415). The
     // signed-in parent's families are fetched as soon as they're known, ready for the first page's guard.
-    // Without the picker, sign-in still works; the device is simply treated as unregistered.
+    // Without the picker, sign-in still works, but offline caching requires a confirmed unregistered device.
     const device = this.loadDevice().catch(() => this.device.set(null));
     try {
       await Promise.all([
@@ -195,6 +198,9 @@ export class AuthStore {
   /** "Yes, this is a shared family device." The parent stays signed in: no second password prompt (#153). */
   async setUpSharedDevice(familyId: string, name: string, pin: string | null): Promise<void> {
     await this.api.setUpSharedDevice(familyId, name, pin);
+    this.deviceLookup++;
+    this.unregisteredDevice.set(false);
+    this.offlineSchedule.clear();
     this.setPickerAside(false);
     const key = this.declinedKey();
     try {
@@ -228,6 +234,8 @@ export class AuthStore {
   /** Makes this browser a child's own tablet. Any session on it ends, so it starts at the picker. */
   async pairDevice(code: string, deviceName: string): Promise<{ childId: string; childFirstName: string }> {
     const paired = await this.api.pairDevice(code, deviceName);
+    this.deviceLookup++;
+    this.unregisteredDevice.set(false);
     this.offlineSchedule.clear();
     this.setUser(null);
     this.setPickerAside(false);
@@ -276,13 +284,21 @@ export class AuthStore {
 
   /** Refreshes this device's picker, for example after a parent sets it up or resets a child's PIN. */
   async loadDevice(): Promise<DeviceProfiles | null> {
+    const lookup = ++this.deviceLookup;
     try {
-      this.device.set(await this.api.deviceProfiles());
-    } catch (error) {
-      if (!(error instanceof HttpErrorResponse && error.status === 404)) {
-        throw error;
+      const device = await this.api.deviceProfiles();
+      if (lookup === this.deviceLookup) {
+        this.unregisteredDevice.set(false);
+        this.device.set(device);
+        this.offlineSchedule.clear();
       }
-      this.device.set(null); // Not a registered device.
+    } catch (error) {
+      const unregistered = error instanceof HttpErrorResponse && error.status === 404;
+      if (lookup === this.deviceLookup) {
+        this.unregisteredDevice.set(unregistered);
+        if (unregistered) this.device.set(null);
+      }
+      if (!unregistered) throw error;
     }
     return this.device();
   }

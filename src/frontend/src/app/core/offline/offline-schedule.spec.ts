@@ -17,7 +17,10 @@ describe('offline schedule (#815)', () => {
     const kept = offlineEvents([
       event({ id: 'handoff', category: 'ParentingTime', notes: 'Gate code', warnings: ['Overlap' as never] }),
       event({ id: 'holiday', category: 'Holiday' }),
-      event({ id: 'changing', category: 'ParentingTime', pendingChange: 'Modify' }),
+      event({ id: 'changing', category: 'ParentingTime', pendingChange: 'Modify', proposed: {
+        title: 'Proposed handoff', startsAt: '2026-10-21T14:00:00Z', endsAt: '2026-10-21T22:00:00Z',
+        allDay: false, location: 'Proposed location', caregiverMembershipId: null,
+      } }),
       event({ id: 'proposal', category: 'ParentingTime', status: 'PendingApproval' }),
       event({ id: 'declined', category: 'ParentingTime', status: 'Rejected' }),
       event({ id: 'cancelled', category: 'ParentingTime', status: 'Cancelled' }),
@@ -30,6 +33,7 @@ describe('offline schedule (#815)', () => {
     expect(kept[0].warnings).toEqual([]);
     // A confirmed event with a change waiting keeps saying so offline.
     expect(kept[2].pendingChange).toBe('Modify');
+    expect(kept[2].proposed).toBeNull();
   });
 
   it('saves and loads the signed-in parent’s schedule', () => {
@@ -72,6 +76,18 @@ describe('offline schedule (#815)', () => {
     localStorage.setItem('parenthesis.offlineSchedule.v1:user-1', JSON.stringify(savedSchedule({ accountId: 'user-2' })));
 
     expect(store.load()).toBeNull();
+  });
+
+  it('preserves the previous copy when a same-account replacement exceeds the storage quota', () => {
+    const previous = savedSchedule();
+    expect(store.save(previous)).toBe(true);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+
+    expect(store.save(savedSchedule({ events: [] }))).toBe(false);
+    setItem.mockRestore();
+    expect(store.load()).toEqual(previous);
   });
 
   it('reports a device that won’t keep it, and keeps nothing half-saved', () => {

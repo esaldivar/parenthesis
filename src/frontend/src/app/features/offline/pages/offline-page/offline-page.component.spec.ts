@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -107,6 +107,19 @@ describe('Offline screen (#815)', () => {
 
     expect(initialize).toHaveBeenCalled();
     expect(body.querySelector('[aria-live="polite"]')?.textContent).toContain('Still offline.');
+  });
+
+  it('keeps the offline schedule visible when an existing session cannot reach the API', async () => {
+    const { router } = await open('/offline', { signedIn: true });
+    const http = TestBed.inject(HttpTestingController);
+
+    TestBed.inject(Connectivity).online.set(true);
+    const probe = await vi.waitFor(() => http.expectOne('/api/me'));
+    probe.flush(null, { status: 504, statusText: 'Gateway Timeout' });
+
+    expect(router.url).toBe('/offline');
+    expect(document.querySelector('app-calendar-list')).not.toBeNull();
+    http.verify();
   });
 
   it('returns to the app as soon as the connection comes back and the server answers', async () => {
