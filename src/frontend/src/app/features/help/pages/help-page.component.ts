@@ -71,8 +71,13 @@ export class HelpPage {
   private readonly dialog = inject(Dialog);
   private readonly auth = inject(AuthStore);
   protected readonly walkthrough = inject(Walkthrough);
-  /** A signed-in parent (not a child, not signed out): the walkthrough is theirs to replay. */
-  protected readonly parent = computed(() => this.auth.status() === 'signed-in' && this.auth.user() !== null);
+  /**
+   * A signed-in parent with a family (not a child, not signed out, not still setting up a family): the walkthrough
+   * only runs inside a family, so only they can replay it.
+   */
+  protected readonly parent = computed(
+    () => this.auth.status() === 'signed-in' && this.auth.currentFamily()?.role === 'Parent',
+  );
   protected readonly topics = [
     { question: 'help.signInQuestion', answer: 'help.signInAnswer' },
     { question: 'help.inviteQuestion', answer: 'help.inviteAnswer' },

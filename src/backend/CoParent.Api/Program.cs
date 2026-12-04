@@ -42,6 +42,7 @@ builder.Services
     .AddSharedRecordsModule();
 
 builder.Services.AddRateLimiter(options =>
+{
     options.AddPolicy(FeedbackEndpoints.RateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
@@ -49,7 +50,20 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(10),
-            })));
+            }));
+    // Support is open to signed-out visitors (account recovery), so anonymous callers are partitioned by client
+    // address rather than sharing one budget that a single visitor could use up for everyone.
+    options.AddPolicy(SupportEndpoints.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
+            }));
+});
 
 var app = builder.Build();
 
