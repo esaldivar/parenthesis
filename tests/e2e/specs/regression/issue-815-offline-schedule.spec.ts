@@ -37,17 +37,18 @@ async function goOffline(context: BrowserContext, page: Page) {
   await expect(page).toHaveURL(/\/offline$/);
 }
 
+// The release candidate serves a throwaway self-signed certificate. `ignoreHTTPSErrors` covers page requests, but
+// Chromium still refuses to register a service worker over it ("An SSL certificate error occurred when fetching the
+// script"), so this test browser also ignores certificate errors. Test only: the real sites have valid certificates.
+test.use({
+  launchOptions: {
+    args: ['--ignore-certificate-errors'],
+    ...(process.env['E2E_CHROMIUM_PATH'] ? { executablePath: process.env['E2E_CHROMIUM_PATH'] } : {}),
+  },
+});
+
 test.describe('Offline schedule', { tag: ['@m5'] }, () => {
   test.setTimeout(180_000);
-  // The release candidate serves a throwaway self-signed certificate. `ignoreHTTPSErrors` covers page requests, but
-  // Chromium still refuses to register a service worker over it ("An SSL certificate error occurred when fetching the
-  // script"), so this test browser also ignores certificate errors. Test only: the real sites have valid certificates.
-  test.use({
-    launchOptions: {
-      args: ['--ignore-certificate-errors'],
-      ...(process.env['E2E_CHROMIUM_PATH'] ? { executablePath: process.env['E2E_CHROMIUM_PATH'] } : {}),
-    },
-  });
 
   test('a parent sees the saved pickups and drop-offs offline, and the app refreshes them on reconnect #815', async ({ page, context, family }, info) => {
     const path = `/api/families/${family.familyId}/calendar/events`;

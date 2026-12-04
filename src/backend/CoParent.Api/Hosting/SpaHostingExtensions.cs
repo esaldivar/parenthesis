@@ -16,7 +16,7 @@ internal static class SpaHostingExtensions
     // Files whose names never change between deployments, so a browser must check them every time: the page itself, the
     // service worker and its manifest of files (#815), and the web app manifest. Anything else is content-hashed or
     // versioned by name.
-    private static readonly HashSet<string> RevalidatedFiles = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> _revalidatedFiles = new(StringComparer.OrdinalIgnoreCase)
     {
         "index.html",
         "ngsw-worker.js",
@@ -37,7 +37,7 @@ internal static class SpaHostingExtensions
                 // Angular's built files have content hashes in their names, so they can be cached for a long time.
                 // index.html, the service worker files and the web app manifest must always be revalidated so a new
                 // deployment is picked up (a year-long cache would pin the installed app to an old version).
-                var cacheControl = RevalidatedFiles.Contains(context.File.Name)
+                var cacheControl = _revalidatedFiles.Contains(context.File.Name)
                     ? "no-cache"
                     : "public, max-age=31536000, immutable";
                 context.Context.Response.Headers[HeaderNames.CacheControl] = cacheControl;
