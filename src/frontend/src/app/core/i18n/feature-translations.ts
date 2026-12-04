@@ -214,6 +214,7 @@ export const featureTranslations = {
   "feature.connect.google.calendar": ["Connect Google Calendar", "Conectar Google Calendar"],
   "feature.connect.google.photos": ["Connect Google Photos", "Conectar Google Fotos"],
   "feature.connect.or.disconnect.google.calendar.in.settings": ["Connect or disconnect Google Calendar in Settings at any time.", "Conecta o desconecta Google Calendar en Configuración en cualquier momento."],
+  "feature.connect.or.disconnect.google.photos.in.settings": ["Connect or disconnect Google Photos in Settings at any time. Albums and photos already in your Google Photos stay there.", "Conecta o desconecta Google Fotos en Configuración en cualquier momento. Los álbumes y las fotos que ya están en Google Fotos se conservan."],
   "feature.connect.your.google.photos.first.you.ll": ["Connect your Google Photos first. You’ll come back here to export.", "Primero conecta Google Fotos. Después volverás aquí para exportar."],
   "feature.connected": ["Connected.", "Conectado."],
   "feature.connecting.changes.nothing.for": ["Connecting changes nothing for", "La conexión no cambia nada para"],
