@@ -138,6 +138,8 @@ describe('Child Essentials updates (#128)', () => {
     expect(text(el.querySelector('[data-section=clothing] summary'))).toBe('Clothing & Shoes, Sizes and clothing notes, updated');
     expect(shoeRow(el).classList).toContain('row--updated');
     expect(text(shoeRow(el))).toContain('Updated');
+    // #636: a field row's cue is the small field size.
+    expect(shoeRow(el).querySelector('.updated')?.classList).toContain('updated--field');
     const top = [...el.querySelectorAll('.row')].find((row) => text(row).startsWith('Top size'))!;
     expect(top.classList).not.toContain('row--updated');
     expect(await axeViolations(el)).toEqual([]);
@@ -334,6 +336,9 @@ describe('Child Essentials updates (#128)', () => {
     expect(ava.classList).toContain('row--updated');
     expect(text(ava.querySelector('.caregiver-name'))).toBe('Ava Park');
     expect(text(ava.querySelector('.updated'))).toBe('· Updated');
+    // #636: the shared list row, and the caregiver's inline cue in the title's own text style.
+    expect(ava.classList).toContain('list-row');
+    expect(ava.querySelector('.updated')?.classList).toContain('updated--inline');
     expect(ava.querySelector('h4 [role="img"]')?.getAttribute('aria-label')).toBe('Unrated');
     expect(text(ava.querySelector('.contact-line > span'))).toBe('512-555-0100');
     expect(text(ava.querySelector('.call'))).toBe('Call');
@@ -349,6 +354,8 @@ describe('Child Essentials updates (#128)', () => {
     expect(text(tab)).toBe('Jamie’s routines');
     const lightsOut = [...el.querySelectorAll('app-routines-section .row')].find((row) => text(row).startsWith('Lights out'))!;
     expect(lightsOut.classList).toContain('row--updated');
+    expect(lightsOut.classList).toContain('list-row');
+    expect(lightsOut.querySelector('.updated')?.classList.length).toBe(1);
     expect(await axeViolations(el)).toEqual([]);
 
     FakeObserver.show((element) => element === ava);

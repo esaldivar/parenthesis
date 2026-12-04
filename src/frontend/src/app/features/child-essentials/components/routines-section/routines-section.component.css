@@ -8,7 +8,6 @@
 :host {
   position: relative;
   display: block;
-  max-inline-size: 40rem;
   color: var(--color-text);
   font: 400 1rem / 1.5 var(--font-family-body);
   --line: color-mix(in srgb, var(--color-outline) 70%, transparent);
@@ -80,21 +79,20 @@ p[role='status']:empty { display: none; }
 /* Routine subcards: 12px corners, 16px padding, a bold title over its details, Edit at the end. */
 .routines { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .row {
+  --list-row-gap: 0.75rem;
+  --list-row-padding: 1rem;
+  --list-row-border: var(--color-state-panel-border);
+  --list-row-radius: 0.75rem;
+  --list-row-fill: var(--color-routine-card);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
   min-block-size: 5.8125rem;
-  padding: 1rem;
-  box-sizing: border-box;
-  border: 1px solid var(--color-state-panel-border);
-  border-radius: 0.75rem;
-  background: var(--color-routine-card);
 }
 .routine { flex: 1 1 12rem; min-inline-size: 0; }
 .routine strong { font-weight: 600; }
 .routine p { margin-block-start: 0.25rem; white-space: pre-wrap; }
-.updated { margin-inline-start: 0.625rem; color: var(--color-action); font-size: 0.875rem; font-weight: 400; }
+.updated { margin-inline-start: 0.625rem; }
 .empty { padding: 1rem; border-radius: 0.75rem; background: var(--color-routine-card); }
 
 /* Actions: compact, centered labels; filled for Save and Add routine, soft outlined for the rest. */
@@ -158,7 +156,6 @@ textarea { min-block-size: 7rem; field-sizing: content; resize: vertical; }
 
 /* Phones: the artwork held mid-screen behind the panel; tabs share the row and wrap their labels. */
 @media (max-width: 47.999rem) {
-  :host { max-inline-size: none; }
   .art { position: fixed; inset-block-start: 50%; inset-inline-start: calc(50% - 9.375rem); inline-size: 18.75rem; block-size: 19.5rem; transform: translateY(-50%); }
   .tabs { flex-wrap: nowrap; }
   .tab { flex: 1 1 0; min-inline-size: 0; padding: 0.25rem; }

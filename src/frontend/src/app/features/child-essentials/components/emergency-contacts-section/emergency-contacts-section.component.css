@@ -8,7 +8,6 @@
 :host {
   position: relative;
   display: block;
-  max-inline-size: 40rem;
   color: var(--color-text);
   font: 400 1rem / 1.5 var(--font-family-body);
 }
@@ -35,22 +34,18 @@ p[role='status']:empty { display: none; }
 .message { font-size: 0.875rem; font-weight: 600; line-height: 1.3125rem; }
 .muted { color: var(--color-state-muted); }
 
-/* Cards: 12px corners, 20/24 padding, 16px between the two rows (frame 715:407). */
+/* Cards (shared list row, #636): 12px corners, 20/24 padding, 16px between the two rows (frame 715:407). */
 .card {
-  display: grid;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem;
-  border: 1px solid var(--color-outline);
-  border-radius: 0.75rem;
-  background: var(--color-caregiver-card);
+  --list-row-gap: 1rem;
+  --list-row-padding: 1.25rem 1.5rem;
+  --list-row-radius: 0.75rem;
+  --list-row-fill: var(--color-caregiver-card);
 }
-.card:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .identity { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .who { display: grid; flex: 1 1 14rem; gap: 0.25rem; min-inline-size: 0; }
 h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; font-size: 1rem; line-height: 1.5rem; }
 .name { font-weight: 600; }
 .call-first { color: var(--color-action); font-size: 0.875rem; font-weight: 600; }
-.updated { color: var(--color-action); font-size: 0.875rem; font-weight: 400; }
 .address { font-size: 0.875rem; white-space: pre-wrap; }
 .contact-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-block-start: 0.75rem; }
@@ -137,7 +132,6 @@ input[aria-invalid='true'] { border-color: var(--color-state-invalid); }
 
 /* Phones: the card stacks; Call, Edit and Remove share a row, then the copy choice full width (frame 715:540). */
 @media (max-width: 47.999rem) {
-  :host { max-inline-size: none; }
   .art { position: fixed; inset-block-start: 50%; inset-inline-start: calc(50% - 10rem); inline-size: 20rem; block-size: 19rem; transform: translateY(-50%); }
   .card { padding: 1rem; gap: 0.5rem; }
   .identity { display: contents; }
@@ -148,6 +142,8 @@ input[aria-invalid='true'] { border-color: var(--color-state-invalid); }
   .copy select.centered { inline-size: 100%; }
   .copy-label { justify-self: start; }
   .card > .contact-actions, .card > .manage { display: inline-flex; }
+  /* 44px touch targets on phones, as the phone frames draw them (715:540); desktop keeps its 40px (#636). */
+  .action.small, select { min-block-size: 2.75rem; }
 }
 
 @media (forced-colors: active) {

@@ -155,6 +155,9 @@ describe('Medical provider contacts', () => {
     expect(first.querySelector('.type .badge + .visually-hidden + .updated')).not.toBeNull();
     expect(first.querySelector('.updated')?.classList.contains('badge')).toBe(false);
     expect(second.querySelector('.updated')).toBeNull();
+    // #636: providers use the shared list row and the record-size cue, like contacts and routines.
+    expect(first.classList).toContain('list-row');
+    expect(first.querySelector('.updated')?.classList.length).toBe(1);
     // Display only: the saved value and the dialled number are unchanged; other countries' numbers show as typed.
     expect(first.textContent).toContain('(512) 555-0142');
     expect(first.querySelector('a[href^="tel:"]')?.getAttribute('href')).toBe('tel:5125550142');
