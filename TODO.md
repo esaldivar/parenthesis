@@ -720,6 +720,11 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
 - [ ] Owner: resolve the child-experience rule conflicts in #647 before M8 design approval.
 - [ ] Owner: add Gwenny's approved reference photo, with provenance, under `docs/design/companions/` before concept
   art starts (#646).
+- [ ] **M5 epic #641 remaining work** (status in [the M5 plan](docs/design/m5-design-refresh.md#8-status-december-4-2026)):
+  roll the page container out to the remaining parent pages (#635), finish Child Essentials rows and badges (#636),
+  Settings, Shared Records and Approvals widths (#637), shared states once ChatGPT's Figma frames are approved (#638),
+  form and card patterns (#639), then the light/dark, motion and accessibility pass (#640). Home, Settings,
+  Approvals, Notifications and Calendar add/edit need Figma redesigns before any visual change beyond widths and states.
 - [ ] Owner: decide whether Child Essentials needs an **insurance information** section (named in the M5 brief; it
   doesn't exist today, so it would be a new feature with its own issue).
 - [ ] #697 (Request #1 sign-up and profile picker designs): Owner checks the picker, PIN, pairing, Settings
