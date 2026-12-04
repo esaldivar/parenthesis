@@ -34,6 +34,7 @@
           <li>
             <a
               [routerLink]="item.path"
+              [attr.data-tour]="tourTarget(item.path)"
               routerLinkActive="is-active"
               [routerLinkActiveOptions]="activeOptions(item.path)"
               ariaCurrentWhenActive="page"
@@ -111,6 +112,7 @@
         <li>
           <a
             [routerLink]="item.path"
+            [attr.data-tour]="tourTarget(item.path)"
             [class.is-active]="current !== null"
             [attr.aria-current]="current"
           >

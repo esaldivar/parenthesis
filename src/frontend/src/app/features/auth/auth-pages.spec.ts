@@ -7,6 +7,7 @@ import { routes } from '../../app.routes';
 import { axeViolations } from '../../../testing/axe';
 import { fakeAuth } from '../../../testing/fake-auth';
 import { AuthStore } from '../../core/auth/auth.store';
+import { Walkthrough } from '../../core/walkthrough/walkthrough.service';
 
 describe('auth and onboarding routes', () => {
   async function open(url: string, auth = fakeAuth({ signedIn: false })) {
@@ -77,6 +78,22 @@ describe('auth and onboarding routes', () => {
       expect(dialog.querySelector('form')).toBeNull();
       expect(dialog.querySelector('button')?.textContent?.trim()).toBe('Close');
       http.verify();
+    });
+
+    it('offers the website walkthrough to a signed-in parent only, and replays it from Help (#817)', async () => {
+      const { harness, body } = await open('/help');
+      const walkthroughButton = () =>
+        Array.from(body.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Website walkthrough');
+      expect(walkthroughButton()).toBeUndefined();
+
+      TestBed.inject(AuthStore).user.set({ id: 'user-1', email: 'alex@example.test', displayName: 'Alex Rivera', walkthrough: 'Completed' });
+      TestBed.inject(AuthStore).status.set('signed-in');
+      await settle(harness);
+      const replay = vi.spyOn(TestBed.inject(Walkthrough), 'replay').mockResolvedValue();
+      expect(body.querySelector('#help-walkthrough')?.textContent).toBe('Tour the website');
+      walkthroughButton()!.click();
+      expect(replay).toHaveBeenCalled();
+      expect(await axeViolations(harness.routeNativeElement!)).toEqual([]);
     });
   });
 

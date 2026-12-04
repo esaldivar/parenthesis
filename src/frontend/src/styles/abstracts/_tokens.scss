@@ -24,6 +24,10 @@
   --color-calendar-date-bg: #e3e9da;
   --color-calendar-week-band: #f1f4ec;
   color-scheme: light;
+  // Website walkthrough (#817): the dimmed page around the spotlight, and the crayon arrow, ring and doodle, which use
+  // the brand's darker green in light mode and its mint in dark mode.
+  --color-tour-scrim: rgb(16 37 30 / 45%);
+  --color-tour-crayon: #176b67;
   --color-canvas: #f7f5ed;
   --color-surface: #ffffff;
   --color-surface-soft: #e4ebdd;
@@ -158,6 +162,8 @@
   --color-calendar-date-bg: #2a4536;
   --color-calendar-week-band: #20382b;
   color-scheme: dark;
+  --color-tour-scrim: rgb(3 10 8 / 62%);
+  --color-tour-crayon: #91d2c5;
   --color-canvas: #10251e;
   --color-surface: #19372d;
   --color-surface-soft: #24483a;

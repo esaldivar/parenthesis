@@ -1,8 +1,10 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { MatButtonModule } from '@angular/material/button';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { SupportDialog } from './support-dialog.component';
 import { TranslatePipe } from '../../../core/i18n/translations';
+import { AuthStore } from '../../../core/auth/auth.store';
+import { Walkthrough } from '../../../core/walkthrough/walkthrough.service';
 
 @Component({
   selector: 'app-help-page',
@@ -20,6 +22,15 @@ import { TranslatePipe } from '../../../core/i18n/translations';
         </details>
       }
     </section>
+
+    <!-- Replays the website walkthrough (#817) on the home page, finished or skipped. Signed-in parents only. -->
+    @if (parent()) {
+      <section aria-labelledby="help-walkthrough">
+        <h2 id="help-walkthrough">{{ 'walkthrough.helpHeading' | tr }}</h2>
+        <p>{{ 'walkthrough.helpIntro' | tr }}</p>
+        <button mat-stroked-button type="button" (click)="walkthrough.replay()">{{ 'walkthrough.name' | tr }}</button>
+      </section>
+    }
 
     <section aria-labelledby="help-contact">
       <h2 id="help-contact">{{ 'help.contactHeading' | tr }}</h2>
@@ -44,6 +55,9 @@ import { TranslatePipe } from '../../../core/i18n/translations';
     details p {
       margin-block: 0 var(--space-3);
     }
+    section button {
+      min-block-size: var(--target-min);
+    }
     a {
       display: flex;
       align-items: center;
@@ -55,6 +69,10 @@ import { TranslatePipe } from '../../../core/i18n/translations';
 })
 export class HelpPage {
   private readonly dialog = inject(Dialog);
+  private readonly auth = inject(AuthStore);
+  protected readonly walkthrough = inject(Walkthrough);
+  /** A signed-in parent (not a child, not signed out): the walkthrough is theirs to replay. */
+  protected readonly parent = computed(() => this.auth.status() === 'signed-in' && this.auth.user() !== null);
   protected readonly topics = [
     { question: 'help.signInQuestion', answer: 'help.signInAnswer' },
     { question: 'help.inviteQuestion', answer: 'help.inviteAnswer' },

@@ -785,6 +785,17 @@ Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and 
 - [ ] Native sign-in with Google (system browser, never an embedded web view) stays with the native-app issues (M6
   epic B), and Apple sign-in stays deferred, per #642.
 
+## Website walkthrough (#817)
+Spec: [website-walkthrough-817.md](docs/design/website-walkthrough-817.md). Screenshots in `docs/design/reviews/issue-817/`.
+- [x] #816: the Help & Support page has the **Website walkthrough** button; Help in the account menu opens the page
+  (merged into #818, December 4, 2026).
+- [ ] Owner: check the tour on the development site with a new synthetic parent: first sign-in, Skip, Finish, a later
+  sign-in on another device, and replay from Help, in both themes on a phone and a laptop.
+- [ ] Verify in the installed PWA (iOS Safari and Android Chrome) and with VoiceOver/TalkBack; CI covers WebKit at
+  phone sizes, but not an installed PWA or a real screen reader.
+- [ ] Native iOS and Android apps (M6 epic B): reuse the stop list and `/api/me` `walkthrough` state as described in
+  the spec.
+
 ## Calendar follow-ups
 
 - [ ] #547: verify the desktop Calendar legend in Week, Month and List on Development at 125% browser zoom with Messages minimized and expanded.
