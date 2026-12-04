@@ -145,7 +145,7 @@ export const essentialsTranslations = {
   "medication.pdf.currentOnly": ["Current medications only", "Solo medicamentos actuales"],
   "medication.pdf.ready": ["Medication PDF downloaded.", "PDF de medicamentos descargado."],
   "medication.pdf.error": ["The medication PDF couldn’t be made. Try again.", "No se pudo generar el PDF de medicamentos. Inténtalo de nuevo."],
-  "privacy.lastUpdated": ["Last updated November 30, 2026", "Última actualización: 30 de noviembre de 2026"],
+  "privacy.lastUpdated": ["Last updated December 4, 2026", "Última actualización: 4 de diciembre de 2026"],
   "privacy.children.essentials": ["Parents can add Child Essentials for each child: school details, sizes, routines, what helps, caregivers, emergency contacts, allergies, medical providers and medication. Children never see them.", "Los padres pueden agregar Información esencial de cada niño o niña: datos escolares, tallas, rutinas, lo que le ayuda, cuidadores, contactos de emergencia, alergias, proveedores médicos y medicamentos. Los niños nunca la ven."],
   "privacy.health.title": ["Health information", "Información de salud"],
   "privacy.health.what": ["Allergies, medical providers and medication in Child Essentials are health information about your children. Parents enter it; we don’t collect it from children or from doctors.", "Las alergias, los proveedores médicos y los medicamentos de Información esencial son información de salud de tus hijos. Los padres la ingresan; no la obtenemos de los niños ni de los médicos."],

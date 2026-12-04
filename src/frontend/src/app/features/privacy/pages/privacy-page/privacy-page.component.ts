@@ -320,6 +320,7 @@ export const STORED_ITEMS: readonly StoredItem[] = [
           <li>{{ 'feature.see.and.change.your.details.photo.devices' | tr }}</li>
           <li>{{ 'feature.delete.your.account.yourself.in.settings.delete' | tr }}</li>
           <li>{{ 'feature.connect.or.disconnect.google.calendar.in.settings' | tr }}</li>
+          <li>{{ 'feature.connect.or.disconnect.google.photos.in.settings' | tr }}</li>
           <li>
             {{ 'feature.clear.this.site.s.cookies.and.storage' | tr }}
           </li>

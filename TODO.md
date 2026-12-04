@@ -725,7 +725,8 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
 - [x] Fix the Google Calendar runbook's scope tier: it now cites the November 5 console reading (non-sensitive) and
   leaves the live re-check to the owner (#643, PR #792).
 - [ ] **Google integrations evidence (#643).** Record in the Calendar runbook's
-  [evidence table](docs/runbooks/google-calendar-sync.md#evidence-record-643) (December 2, 2026 check).
+  [evidence table](docs/runbooks/google-calendar-sync.md#evidence-record-643) (December 2, 2026 check; re-checked
+  December 4, 2026).
   - [x] Owner, Data Access in `parenthesis-dev` (December 2, 2026): `calendar.app.created` non-sensitive,
     `photoslibrary.appendonly` sensitive, no restricted scopes.
   - [x] Owner, Audience in `parenthesis-dev` (December 2, 2026): publishing status Testing, 3 test users of 100.
@@ -739,12 +740,18 @@ See [the roadmap](docs/planning/roadmap.md). Milestones renamed and created, iss
     landing page once #804 reaches the site (see below).
     Submit before switching to In production. Re-read Data Access and Audience in the production project if
     it isn't `parenthesis-dev`.
-  - [ ] Owner: decide whether Parenthesis needs a terms of service page (none exists; Google's terms link is optional).
+  - [ ] Owner, Branding: leave the terms of service link empty while `/terms` says it's a draft not in effect
+    (#803, PR #807); add `https://parenthesisfamily.com/terms` only once owner and counsel finalise it.
+  - [ ] Owner, Data Access: the sign-in runbook asks for `openid`, `email` and `profile` on the consent screen, and
+    the December 2 screenshot listed none of them. Add them, or confirm where Google lists them, and record it in the
+    evidence table (#642 sign-in asks for `openid email profile`; Calendar and Photos add `openid email`).
   - [ ] Owner: verify `parenthesisfamily.com` in Search Console (no `google-site-verification` TXT record on
-    December 2, 2026; #111).
-  - [ ] Production home page and `/privacy` reachable on `parenthesisfamily.com` (no A record on December 2, 2026)
+    December 2 or December 4, 2026; #111).
+  - [ ] Production home page and `/privacy` reachable on `parenthesisfamily.com` (no A record on December 2 or
+    December 4, 2026)
     before brand verification.
-  - [ ] Privacy notice: name Google Photos' disconnect under "Your choices and rights" (only Calendar's is there).
+  - [x] Privacy notice: name Google Photos' disconnect under "Your choices and rights" (#643 re-check PR, December 4,
+    2026; notice dated December 4, 2026).
   - [ ] With synthetic Google test accounts on the development site: Calendar and Photos connect, token expiry and
     revoked access show the reconnect prompt with no silent failure; then the Photos demo video and submission.
   - [ ] Maps keys per environment restricted by API, quota and budget alert confirmed; separate OAuth clients planned
