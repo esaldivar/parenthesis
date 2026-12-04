@@ -131,11 +131,12 @@ for (const theme of ['light', 'dark'] as const) {
     await homeSettled(other.page);
     await expect(tour(other.page)).toHaveCount(0);
 
-    // Help → Website walkthrough replays it, even after finishing, from any page.
+    // Help → Website walkthrough replays it, even after finishing: the account menu's Help page (#816) starts it again.
     await other.page.goto('/calendar');
     await other.page.getByRole('button', { name: /account menu/ }).click();
     await other.page.getByRole('menuitem', { name: 'Help' }).click();
-    await other.page.getByRole('menuitem', { name: 'Website walkthrough' }).click();
+    await expect(other.page).toHaveURL(/\/help$/);
+    await other.page.getByRole('button', { name: 'Website walkthrough' }).click();
     await expect(other.page).toHaveURL(/\/$/);
     await expect(tour(other.page).getByRole('heading', { level: 2 })).toHaveText('Calendar');
     await other.page.keyboard.press('Escape');

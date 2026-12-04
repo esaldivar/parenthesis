@@ -1,7 +1,8 @@
 /** The parents' website walkthrough (#817). One short sentence per stop; Calendar has one example of each kind. */
 export const walkthroughTranslations = {
   'walkthrough.name': ['Website walkthrough', 'Recorrido del sitio'],
-  'walkthrough.help': ['Help', 'Ayuda'],
+  'walkthrough.helpHeading': ['Tour the website', 'Recorre el sitio'],
+  'walkthrough.helpIntro': ['A short tour of Calendar, Chat, Shared records, Child Essentials and Family Memories.', 'Un recorrido breve por Calendario, Chat, Registros compartidos, Información esencial de tus hijos y Recuerdos familiares.'],
   'walkthrough.step': ['Step {current} of {total}', 'Paso {current} de {total}'],
   'walkthrough.skip': ['Skip', 'Omitir'],
   'walkthrough.next': ['Next', 'Siguiente'],

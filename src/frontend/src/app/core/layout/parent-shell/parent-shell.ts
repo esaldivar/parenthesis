@@ -24,7 +24,6 @@ import { BottomNav } from '../../../shared/directives/overlay/bottom-nav-clearan
 import { SharedRecordsAttentionStore } from '../../shared-records/shared-records-attention.store';
 
 import { Feedback } from '../../feedback/feedback';
-import { Walkthrough } from '../../walkthrough/walkthrough.service';
 
 /** Where the website walkthrough (#817) points for each destination; More on a phone holds the last three. */
 const TOUR_TARGETS: Readonly<Record<string, string>> = {
@@ -61,7 +60,6 @@ export class ParentShell {
     return path === '/' ? HOME_ACTIVE : SECTION_ACTIVE;
   }
   protected readonly feedback = inject(Feedback);
-  protected readonly walkthrough = inject(Walkthrough);
   protected tourTarget(path: string): string | null {
     return TOUR_TARGETS[path] ?? null;
   }

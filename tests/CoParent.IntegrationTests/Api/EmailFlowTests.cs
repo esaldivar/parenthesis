@@ -45,6 +45,27 @@ public sealed class EmailFlowTests(ApiFactory api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Support_accepts_anonymous_requests_with_antiforgery_and_emails_the_support_inbox()
+    {
+        const string recipient = "support@parenthesisfamily.com";
+        const string replyEmail = "parent@example.test";
+        var marker = $"Calendar support {Guid.NewGuid()} <example>";
+        var payload = new { replyEmail, message = marker };
+
+        using var requestWithoutToken = await _session.Client.PostAsJsonAsync(
+            "/api/support", payload, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, requestWithoutToken.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _session.PostAsync("/api/support", new { replyEmail = "invalid", message = marker })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _session.PostAsync("/api/support", payload)).StatusCode);
+
+        var email = Assert.Single(_session.Emails.SentTo(recipient), email => email.TextBody.Contains(marker));
+        Assert.Equal("Parenthesis support request", email.Subject);
+        Assert.Contains(replyEmail, email.TextBody);
+        Assert.Contains("&lt;example&gt;", email.HtmlBody);
+    }
+
+    [Fact]
     public async Task Sign_in_is_refused_until_the_email_is_confirmed()
     {
         var email = ApiSession.NewEmail();

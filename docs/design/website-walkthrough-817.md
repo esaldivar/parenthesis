@@ -1,7 +1,8 @@
 # Website walkthrough (#817)
 
 A short, skippable tour of the parent app's main areas. It starts by itself on a parent's first sign-in, once the
-signed-in home page has loaded, and can be replayed from **Help → Website walkthrough** in the account menu.
+signed-in home page has loaded, and can be replayed from **Help → Website walkthrough**: Help in the account menu opens
+the Help & Support page (#816), where a signed-in parent has a **Website walkthrough** button.
 
 ## Stops, in order
 
@@ -57,7 +58,4 @@ screen for the parent (a feature they can't use) is left out, and the tour carri
 
 ## Not yet done
 
-- **Help page:** the Help & Support page is #816. Until it lands, Help is a submenu in the account menu with
-  **Website walkthrough** as its only item. #816 should add its page link to that submenu (or move the walkthrough
-  action onto the page) and keep **Website walkthrough** reachable.
 - **Unverified platforms:** the installed PWA on iOS and Android, Safari/WebKit on a real phone, and native apps.

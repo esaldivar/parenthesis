@@ -7,6 +7,7 @@ import { routes } from '../../app.routes';
 import { axeViolations } from '../../../testing/axe';
 import { fakeAuth } from '../../../testing/fake-auth';
 import { AuthStore } from '../../core/auth/auth.store';
+import { Walkthrough } from '../../core/walkthrough/walkthrough.service';
 
 describe('auth and onboarding routes', () => {
   async function open(url: string, auth = fakeAuth({ signedIn: false })) {
@@ -32,6 +33,69 @@ describe('auth and onboarding routes', () => {
     await harness.fixture.whenStable();
     harness.fixture.detectChanges();
   }
+
+  describe('help and support', () => {
+    it('offers public help, sends support requests, and confirms only after success', async () => {
+      const { harness, body, http } = await open('/sign-in');
+      http.expectOne('/api/auth/google/available').flush({ available: false });
+      expect(body.querySelector('main a[href="/help"]')?.textContent?.trim()).toBe('Get help');
+
+      await harness.navigateByUrl('/help');
+
+      expect(routerOf(harness).url).toBe('/help');
+      expect(body.querySelector('h1')?.textContent).toBe('Help & Support');
+      expect(Array.from(body.querySelectorAll('summary'), (item) => item.textContent?.trim())).toEqual([
+        'How do I sign in or recover my account?',
+        'How do I invite my co-parent?',
+        'How do I find a shared calendar event?',
+      ]);
+      const email = 'support@parenthesisfamily.com';
+      expect(body.querySelector(`a[href="mailto:${email}"]`)?.textContent?.trim()).toBe(email);
+      const contact = Array.from(body.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Contact Support')!;
+      contact.click();
+      await settle(harness);
+      const dialog = body.querySelector('[role="dialog"]')!;
+      expect(dialog.querySelector('app-logo img')?.getAttribute('src')).toBe('/brand/parenthesis-icon.svg');
+
+      dialog.querySelector<HTMLInputElement>('#support-email')!.value = 'parent@example.test';
+      dialog.querySelector<HTMLTextAreaElement>('#support-message')!.value = 'I need help finding an event.';
+      const form = dialog.querySelector('form')!;
+      form.requestSubmit();
+      const failed = http.expectOne('/api/support');
+      expect(failed.request.body).toEqual({
+        replyEmail: 'parent@example.test',
+        message: 'I need help finding an event.',
+      });
+      failed.flush(null, { status: 500, statusText: 'Server Error' });
+      await settle(harness);
+      expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('Try again');
+      expect(form.querySelector('textarea')?.value).toBe('I need help finding an event.');
+
+      form.requestSubmit();
+      http.expectOne('/api/support').flush(null, { status: 204, statusText: 'No Content' });
+      await settle(harness);
+      expect(dialog.querySelector('[role="status"]')?.textContent).toContain('We received your support request.');
+      expect(dialog.querySelector('form')).toBeNull();
+      expect(dialog.querySelector('button')?.textContent?.trim()).toBe('Close');
+      http.verify();
+    });
+
+    it('offers the website walkthrough to a signed-in parent only, and replays it from Help (#817)', async () => {
+      const { harness, body } = await open('/help');
+      const walkthroughButton = () =>
+        Array.from(body.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Website walkthrough');
+      expect(walkthroughButton()).toBeUndefined();
+
+      TestBed.inject(AuthStore).user.set({ id: 'user-1', email: 'alex@example.test', displayName: 'Alex Rivera', walkthrough: 'Completed' });
+      TestBed.inject(AuthStore).status.set('signed-in');
+      await settle(harness);
+      const replay = vi.spyOn(TestBed.inject(Walkthrough), 'replay').mockResolvedValue();
+      expect(body.querySelector('#help-walkthrough')?.textContent).toBe('Tour the website');
+      walkthroughButton()!.click();
+      expect(replay).toHaveBeenCalled();
+      expect(await axeViolations(harness.routeNativeElement!)).toEqual([]);
+    });
+  });
 
   describe('guards', () => {
     it('sends signed-out visitors to sign-in and remembers where they were going', async () => {

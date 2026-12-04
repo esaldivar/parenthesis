@@ -9,6 +9,7 @@ something is a to-do, or work is left incomplete or deferred, it's added here, i
 that points back here.
 
 ## Big projects
+- [ ] **Help & Support (#816).** Verify inbox delivery before launch and add Website Walkthrough replay after #817 lands. Check the Help page on a phone in both themes and languages with keyboard and screen reader.
 
 - [ ] **Terms of Service (#803).** Owner and counsel to review both languages, confirm the operator,
   support contact, effective date, applicable consumer terms, and affirmative acceptance process.
@@ -786,8 +787,8 @@ Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and 
 
 ## Website walkthrough (#817)
 Spec: [website-walkthrough-817.md](docs/design/website-walkthrough-817.md). Screenshots in `docs/design/reviews/issue-817/`.
-- [ ] #816: when the Help & Support page lands, add it to the account menu's **Help** submenu (today it only holds
-  **Website walkthrough**) or move the walkthrough action onto that page, keeping **Help → Website walkthrough** working.
+- [x] #816: the Help & Support page has the **Website walkthrough** button; Help in the account menu opens the page
+  (merged into #818, December 4, 2026).
 - [ ] Owner: check the tour on the development site with a new synthetic parent: first sign-in, Skip, Finish, a later
   sign-in on another device, and replay from Help, in both themes on a phone and a laptop.
 - [ ] Verify in the installed PWA (iOS Safari and Android Chrome) and with VoiceOver/TalkBack; CI covers WebKit at

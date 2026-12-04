@@ -58,6 +58,7 @@ import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-st
 
     <div class="links">
       <a routerLink="/forgot-password">{{ 'signIn.forgot' | tr }}</a>
+      <a routerLink="/help">{{ 'help.getHelp' | tr }}</a>
       <a routerLink="/register">{{ 'signIn.register' | tr }}</a>
     </div>
   `,
