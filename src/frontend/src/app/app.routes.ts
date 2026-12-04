@@ -1,6 +1,13 @@
 import { Type } from '@angular/core';
 import { CanMatchFn, Route, Routes } from '@angular/router';
 import { hasFamily, kidSpace, landingPage, needsFamily, pickerAvailable, registerPage, signedIn, signedOut } from './core/auth/guards';
+import { withAppTranslations } from './core/i18n/translations';
+
+/**
+ * Auth-layout pages whose text is all in the initial catalog (#763), so they skip the feature catalogs' download.
+ * The landing page below doesn't load them either. The public-text spec renders these pages without the catalogs.
+ */
+const publicTextPages = new Set(['sign-in', 'privacy']);
 
 /** A page inside the auth layout, under its own top-level path so nothing competes with the app at "/". */
 function authPage(
@@ -15,7 +22,7 @@ function authPage(
     canMatch,
     data,
     loadComponent: () => import('./features/auth/pages/auth-layout/auth-layout.component').then((m) => m.AuthLayout),
-    children: [{ path: '', title, loadComponent: page }],
+    children: [{ path: '', title, loadComponent: publicTextPages.has(path) ? page : withAppTranslations(page) }],
   };
 }
 
@@ -74,7 +81,7 @@ export const routes: Routes = [
   {
     path: 'kid',
     canMatch: [kidSpace],
-    loadComponent: () => import('./core/layout/kid-shell/kid-shell').then((m) => m.KidShell),
+    loadComponent: withAppTranslations(() => import('./core/layout/kid-shell/kid-shell').then((m) => m.KidShell)),
     loadChildren: () => import('./features/kid/kid.routes').then((m) => m.KID_ROUTES),
   },
   // The public home page (#804): signed-out visitors in a browser. Everyone else falls through to the parent app's
@@ -89,7 +96,7 @@ export const routes: Routes = [
   {
     path: '',
     canMatch: [signedIn, hasFamily],
-    loadComponent: () => import('./parent-app.component').then((m) => m.ParentApp),
+    loadComponent: withAppTranslations(() => import('./parent-app.component').then((m) => m.ParentApp)),
     loadChildren: () => import('./features/parent.routes').then((m) => m.PARENT_ROUTES),
   },
   { path: '**', redirectTo: '' },
