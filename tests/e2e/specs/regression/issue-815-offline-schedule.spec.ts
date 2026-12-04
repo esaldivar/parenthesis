@@ -41,6 +41,8 @@ async function goOffline(context: BrowserContext, page: Page) {
 // Chromium still refuses to register a service worker over it ("An SSL certificate error occurred when fetching the
 // script"), so this test browser also ignores certificate errors. Test only: the real sites have valid certificates.
 test.use({
+  // Blocked everywhere else (playwright.config.ts) so page.route() keeps working.
+  serviceWorkers: 'allow',
   launchOptions: {
     args: ['--ignore-certificate-errors'],
     ...(process.env['E2E_CHROMIUM_PATH'] ? { executablePath: process.env['E2E_CHROMIUM_PATH'] } : {}),

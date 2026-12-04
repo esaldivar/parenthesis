@@ -39,6 +39,9 @@ export default defineConfig({
     video: 'off',
     locale: 'en-US',
     timezoneId: 'America/Chicago',
+    // The app has a service worker (#815). Requests it handles skip page.route(), so tests that fake an API answer
+    // would hit the real API instead. Only the offline schedule spec allows it, to test the installed-app behaviour.
+    serviceWorkers: 'block',
   },
   // #278: retain the desktop baseline; run every M3 journey in custom touch emulation profiles.
   // These profiles do not certify physical devices.
