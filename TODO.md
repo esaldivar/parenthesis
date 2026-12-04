@@ -822,6 +822,21 @@ Spec: [website-walkthrough-817.md](docs/design/website-walkthrough-817.md). Scre
 - [ ] Native iOS and Android apps (M6 epic B): reuse the stop list and `/api/me` `walkthrough` state as described in
   the spec.
 
+## Offline pickup and drop-off schedule (#815)
+The app is now installable (web manifest, service worker) and keeps the signed-in parent's confirmed parenting time for
+the next 28 days for the offline screen. Built from existing components: there is no Figma design (owner decision,
+December 4, 2026). Screenshots in the project files under `offline-schedule-815/`.
+- [ ] Figma: add the offline screen (saved schedule, nothing saved, still offline) and the offline banner to the design
+  system so the code can be checked against it; until then they reuse the Calendar List cards, empty state and status box.
+- [ ] Owner, development site: install the app (Android Chrome "Install app", iOS Safari "Add to Home Screen") with a
+  synthetic parent, open it once online, then turn on airplane mode and reopen it. Check the saved schedule, the last
+  synced time, Try again, the reconnect refresh and the banner, in light and dark. Repeat in a browser tab. Playwright
+  covers the browser tab in Chromium, not an installed app or iOS Safari.
+- [ ] Owner, development site: sign out while online, go offline and reopen: the screen must say nothing is saved.
+- [ ] Check the app icon on the home screen and in the app switcher (Android and iOS) against the approved mark. The
+  192 and 512 px exports are made the same way as the favicons (#579); there is no maskable icon, so Android chooses the
+  background behind the mark.
+
 ## Calendar follow-ups
 
 - [ ] #547: verify the desktop Calendar legend in Week, Month and List on Development at 125% browser zoom with Messages minimized and expanded.

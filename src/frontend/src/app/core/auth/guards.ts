@@ -9,6 +9,9 @@ import { AuthStore } from './auth.store';
  * they were heading afterwards).
  */
 function signedOutRedirect(auth: AuthStore, router: Router, segments: UrlSegment[]): UrlTree {
+  if (auth.unreachable()) {
+    return router.createUrlTree(['/offline']); // No connection when the app started (#815).
+  }
   if (auth.pickerOffered()) {
     return router.createUrlTree(['/profiles']);
   }
@@ -46,6 +49,10 @@ export function runningAsInstalledApp(view: (Window & { navigator: Navigator & {
  */
 export const landingPage: CanMatchFn = () => {
   const auth = inject(AuthStore);
+  // Offline, "/" goes to the offline screen and its saved schedule (#815), in a tab as in the installed app.
+  if (auth.unreachable()) {
+    return false;
+  }
   // Any registered device keeps its own entry: the picker, or sign-in once a parent set it aside on another parent's
   // shared device (#405).
   if (auth.status() === 'signed-in' || auth.status() === 'child' || auth.device() !== null) {
@@ -62,8 +69,14 @@ export const kidSpace: CanMatchFn = (_route, segments) => {
 };
 
 /** Sign-in and registration pages are for signed-out visitors (a child may use sign-in to switch to a parent). */
-export const signedOut: CanMatchFn = () =>
-  inject(AuthStore).status() !== 'signed-in' || inject(Router).createUrlTree(['/']);
+export const signedOut: CanMatchFn = () => {
+  const auth = inject(AuthStore);
+  // Signing in needs the server: with no connection when the app started, the offline screen explains instead (#815).
+  if (auth.unreachable()) {
+    return inject(Router).createUrlTree(['/offline']);
+  }
+  return auth.status() !== 'signed-in' || inject(Router).createUrlTree(['/']);
+};
 
 /**
  * Registration is for signed-out visitors. An invitation's "Sign up to join" link opened while someone else is signed

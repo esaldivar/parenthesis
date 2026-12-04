@@ -109,6 +109,21 @@ public sealed class SpaHostingTests(ApiFactory api)
         Assert.Equal(TimeSpan.FromDays(365), response.Headers.CacheControl?.MaxAge);
     }
 
+    [Theory]
+    [InlineData("/ngsw-worker.js", "text/javascript")]
+    [InlineData("/ngsw.json", "application/json")]
+    [InlineData("/manifest.webmanifest", "application/manifest+json")]
+    public async Task Service_worker_and_app_manifest_are_always_revalidated(string path, string mediaType)
+    {
+        var response = await api.CreateClient().GetAsync(path, TestContext.Current.CancellationToken);
+
+        // A year-long cache would keep the installed app on an old version (#815).
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(mediaType, response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.CacheControl?.NoCache);
+        Assert.Null(response.Headers.CacheControl?.MaxAge);
+    }
+
     [Fact]
     public async Task Hashed_build_files_are_cached_long_term()
     {

@@ -1,0 +1,141 @@
+import { HttpInterceptorFn } from '@angular/common/http';
+import { DOCUMENT } from '@angular/common';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, finalize } from 'rxjs';
+import { Api } from '../api/api';
+import { AuthStore } from '../auth/auth.store';
+import { addDays, todayIn } from '../dates/dates';
+import { fromFamilyLocal } from '../dates/family-time';
+import { Connectivity } from './connectivity';
+import { OFFLINE_SCHEDULE_DAYS, OfflineScheduleStore, offlineEvents } from './offline-schedule';
+
+/** A saved schedule younger than this isn't read again on navigation, unless something was changed since. */
+export const OFFLINE_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+
+interface Target {
+  readonly accountId: string;
+  readonly familyId: string;
+  readonly familyName: string;
+  readonly timeZone: string;
+}
+
+/**
+ * Keeps this device's offline schedule (#815) in step with the server: after sign-in, when the connection comes back,
+ * when the tab returns, after any change sent to the server, and every few minutes of use. A refresh replaces the saved
+ * schedule and its time only when every read succeeds; a failure keeps the last good copy.
+ *
+ * Saved only for a parent using their own browser: a registered shared family device or a child's tablet keeps nothing,
+ * because offline there's no session or PIN to stop someone else from opening it.
+ */
+@Injectable({ providedIn: 'root' })
+export class OfflineScheduleSync {
+  private readonly api = inject(Api);
+  private readonly auth = inject(AuthStore);
+  private readonly store = inject(OfflineScheduleStore);
+  private readonly connectivity = inject(Connectivity);
+
+  /** Set after a change is sent, so the next chance to refresh doesn't wait for the interval. */
+  readonly stale = signal(false);
+  private lastSync = 0;
+  private running: Promise<boolean> | null = null;
+
+  private readonly target = computed<Target | null>(() => {
+    const user = this.auth.user();
+    const family = this.auth.currentFamily();
+    if (this.auth.status() !== 'signed-in' || !user || family?.role !== 'Parent' || this.auth.device() !== null) {
+      return null;
+    }
+    return { accountId: user.id, familyId: family.id, familyName: family.name, timeZone: family.timeZone };
+  });
+
+  private started = false;
+
+  /** Starts following the signed-in parent. Called once, when the app starts. */
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    effect(() => {
+      const target = this.target();
+      const signedIn = this.auth.status() === 'signed-in';
+      const registered = this.auth.device() !== null;
+      untracked(() => {
+        this.lastSync = 0;
+        if (target) {
+          void this.sync();
+        } else if (signedIn && registered) {
+          this.store.clear(); // A shared device or child tablet never keeps one.
+        }
+      });
+    });
+    effect(() => {
+      if (this.connectivity.online()) untracked(() => void this.sync(true));
+    });
+    effect(() => {
+      if (this.stale()) untracked(() => void this.sync());
+    });
+    inject(Router)
+      .events.pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe(() => void this.sync());
+    const document = inject(DOCUMENT);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void this.sync();
+    });
+  }
+
+  /**
+   * Reads the upcoming schedule and saves it. Without `force`, skips while the saved copy is recent and nothing was
+   * changed since. Resolves true when a fresh copy was saved.
+   */
+  sync(force = false, now = () => Date.now()): Promise<boolean> {
+    const target = this.target();
+    if (!target || !this.connectivity.online()) return Promise.resolve(false);
+    if (!force && !this.stale() && now() - this.lastSync < OFFLINE_SYNC_INTERVAL_MS) return Promise.resolve(false);
+    this.running ??= this.read(target, now).finally(() => (this.running = null));
+    return this.running;
+  }
+
+  private async read(target: Target, now: () => number): Promise<boolean> {
+    this.stale.set(false);
+    const started = now();
+    const from = todayIn(target.timeZone, new Date(started));
+    const to = addDays(from, OFFLINE_SCHEDULE_DAYS);
+    try {
+      const [events, family, children] = await Promise.all([
+        this.api.calendarEvents(target.familyId, fromFamilyLocal(`${from}T00:00`, target.timeZone), fromFamilyLocal(`${to}T00:00`, target.timeZone)),
+        this.api.family(target.familyId),
+        this.api.children(target.familyId),
+      ]);
+      // Signed out, switched or moved to another family while reading: this answer isn't theirs to keep.
+      const current = this.target();
+      if (current?.accountId !== target.accountId || current.familyId !== target.familyId) return false;
+      this.lastSync = started;
+      return this.store.save({
+        version: 1,
+        accountId: target.accountId,
+        familyId: target.familyId,
+        familyName: target.familyName,
+        timeZone: target.timeZone,
+        syncedAt: new Date(now()).toISOString(),
+        from,
+        to,
+        events: offlineEvents(events),
+        members: family.members,
+        children: children.filter((c) => c.status === 'Active').map((c) => ({ id: c.id, firstName: c.firstName })),
+      });
+    } catch {
+      return false; // Keep the last good copy and its time.
+    }
+  }
+}
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** Any change sent to the server marks the offline schedule for a refresh as soon as it finishes. */
+export const refreshOfflineScheduleOnWrite: HttpInterceptorFn = (request, next) => {
+  if (SAFE_METHODS.has(request.method.toUpperCase())) {
+    return next(request);
+  }
+  const sync = inject(OfflineScheduleSync);
+  return next(request).pipe(finalize(() => sync.stale.set(true)));
+};
