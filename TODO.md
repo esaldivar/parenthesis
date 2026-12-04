@@ -33,6 +33,11 @@ that points back here.
   isolated release candidate on GitHub Actions, confirm Discord delivery with a synthetic report, and collect
   a comparable Ubuntu baseline before proposing score or metric budgets. Track mobile initial JavaScript in #763.
 
+- [ ] **Mobile startup JavaScript (#763).** Copy the Sign in and Privacy medians from the Ubuntu candidate runs
+  47345475041 (before) and 47345685163 (after) into the Lighthouse runbook. After the change reaches Development, check
+  that Calendar, Settings, Child Essentials, the kids' space and Google sign-in show their text at once in English
+  and Spanish. Decide whether to also defer authenticated keys in the shared catalog.
+
 - [ ] **Maybe with a decision deadline (#757).** Owner decisions needed: the milestone; whether Maybe applies to
   proposed parenting time and swaps (implemented) or only to family events and holidays; one Maybe per request
   (implemented) or allow changing the deadline; whether reminders and expiry notices should also be emailed (in-app
