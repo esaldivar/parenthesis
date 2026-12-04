@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LocaleService } from './locale.service';
 import { detectLocale, resolveLocale } from './locale.service';
-import { translate, translations } from './translations';
+import { appTranslations } from './app-translations';
+import { TranslationKey, translate, translations } from './translations';
 
 describe('localization foundation (#534)', () => {
   beforeEach(() => localStorage.clear());
@@ -54,15 +55,20 @@ describe('localization foundation (#534)', () => {
 
   it('keeps interpolation parameters in both languages', () => {
     const placeholders = (text: string) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort();
-    for (const [key, [english, spanish]] of Object.entries(translations)) {
+    for (const [key, [english, spanish]] of Object.entries({ ...translations, ...appTranslations })) {
       expect(placeholders(spanish), key).toEqual(placeholders(english));
     }
   });
 
   it('provides nonempty English and Spanish strings for every catalog key', () => {
-    for (const key of Object.keys(translations) as (keyof typeof translations)[]) {
+    for (const key of Object.keys({ ...translations, ...appTranslations }) as TranslationKey[]) {
       expect(translate(key, 'en').trim().length).toBeGreaterThan(0);
       expect(translate(key, 'es-419').trim().length).toBeGreaterThan(0);
     }
+  });
+
+  it('keeps each key in exactly one catalog, so lazy loading never changes a label (#763)', () => {
+    const initial = new Set(Object.keys(translations));
+    expect(Object.keys(appTranslations).filter((key) => initial.has(key))).toEqual([]);
   });
 });

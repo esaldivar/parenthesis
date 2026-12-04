@@ -1,15 +1,11 @@
-import { essentialsTranslations } from './essentials-translations';
-import { featureTranslations } from './feature-translations';
-import { googleTranslations } from './google-translations';
-import { walkthroughTranslations } from './walkthrough-translations';
-import { inject, Pipe, PipeTransform } from '@angular/core';
+import { inject, isDevMode, Pipe, PipeTransform, signal } from '@angular/core';
+import type { AppTranslations } from './app-translations';
 import { LocaleService } from './locale.service';
+import { publicTranslations } from './public-translations';
 
+/** The catalog in the initial bundle. The feature catalogs load on demand (#763); see loadAppTranslations. */
 export const translations = {
-  ...featureTranslations,
-  ...essentialsTranslations,
-  ...googleTranslations,
-  ...walkthroughTranslations,
+  ...publicTranslations,
   'help.menu': ['Help', 'Ayuda'],
   'help.getHelp': ['Get help', 'Obtener ayuda'],
   'help.title': ['Help & Support', 'Ayuda y soporte'],
@@ -791,12 +787,61 @@ export const translations = {
   'dash.unavailable.other': ['{name} is unavailable', '{name} no está disponible'],
 } as const;
 
-export type TranslationKey = keyof typeof translations;
+export type TranslationKey = keyof typeof translations | keyof AppTranslations;
 
 type TranslationParams = Readonly<Record<string, string | number>>;
+type Entry = readonly [string, string];
+
+let appCatalog: Readonly<Record<string, Entry>> | null = null;
+let appCatalogRequest: Promise<void> | null = null;
+/** Bumped when the feature catalogs arrive, so pipes and computed text that missed a key render again. */
+const appCatalogRevision = signal(0);
+
+/**
+ * Loads the feature catalogs once. Routes outside the public pages wait for it together with their own code
+ * (withAppTranslations), so their text is there at first render and language switches stay instant. A failed
+ * download rejects the navigation, which shows the existing "This page couldn't load" recovery, and can be retried.
+ */
+export function loadAppTranslations(): Promise<void> {
+  appCatalogRequest ??= import('./app-translations').then(
+    (m) => {
+      appCatalog = m.appTranslations;
+      appCatalogRevision.update((revision) => revision + 1);
+    },
+    (error: unknown) => {
+      appCatalogRequest = null;
+      throw error;
+    },
+  );
+  return appCatalogRequest;
+}
+
+/** Wraps a lazy route loader so the route's code and the feature catalogs download in parallel. */
+export function withAppTranslations<T>(load: () => Promise<T>): () => Promise<T> {
+  return () => Promise.all([load(), loadAppTranslations()]).then(([loaded]) => loaded);
+}
+
+/** Tests only: forget the feature catalogs, to check what public pages render without them. */
+export function unloadAppTranslationsForTesting(): void {
+  appCatalog = null;
+  appCatalogRequest = null;
+  appCatalogRevision.update((revision) => revision + 1);
+}
+
+function lookup(key: TranslationKey): Entry | undefined {
+  return (translations as Readonly<Record<string, Entry>>)[key] ?? appCatalog?.[key];
+}
 
 export function translate(key: TranslationKey, locale: 'en' | 'es-419', params?: TranslationParams): string {
-  const entry = translations[key];
+  const entry = lookup(key);
+  if (!entry) {
+    // Only reachable if a page outside withAppTranslations uses feature text. Render nothing rather than a raw key,
+    // fetch the catalogs, and re-render through the revision signal when they arrive.
+    appCatalogRevision();
+    if (isDevMode()) console.error(`Translation "${key}" is not in the initial catalog. Load it with withAppTranslations.`);
+    void loadAppTranslations().catch(() => undefined);
+    return '';
+  }
   const template = (locale === 'es-419' ? entry[1] : entry[0]) || entry[0];
   return params ? template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
     Object.hasOwn(params, name) ? String(params[name]) : placeholder,
