@@ -1,6 +1,7 @@
 import { essentialsTranslations } from './essentials-translations';
 import { featureTranslations } from './feature-translations';
 import { googleTranslations } from './google-translations';
+import { walkthroughTranslations } from './walkthrough-translations';
 import { inject, Pipe, PipeTransform } from '@angular/core';
 import { LocaleService } from './locale.service';
 
@@ -8,6 +9,7 @@ export const translations = {
   ...featureTranslations,
   ...essentialsTranslations,
   ...googleTranslations,
+  ...walkthroughTranslations,
   'feedback.menu': ['Feedback', 'Comentarios'],
   'feedback.submit': ['Submit feedback', 'Enviar comentarios'],
   'feedback.send': ['Send feedback', 'Enviar comentarios'],

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { localizeSummary } from '../../../../core/i18n/change-request-summary';
 import { TranslatePipe, TranslationKey, translate } from '../../../../core/i18n/translations';
+import { Walkthrough } from '../../../../core/walkthrough/walkthrough.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { CalendarPalette, CalendarPaletteKey } from '../../../calendar/calendar-palette';
 import {
@@ -90,6 +91,7 @@ export class DashboardPage {
   private readonly toasts = inject(Toasts);
   private readonly injector = inject(Injector);
   private readonly liveSource = inject(DashboardDataSource);
+  private readonly walkthrough = inject(Walkthrough);
   private readonly now = inject(NOW)();
 
   /** `?sample=1`, honoured only in development builds. */
@@ -280,6 +282,15 @@ export class DashboardPage {
       const familyId = this.auth.currentFamily()?.id;
       const source = this.showingSample() ? new SampleDashboardDataSource() : this.liveSource;
       untracked(() => void this.load(source, familyId, weekStart));
+    });
+
+    // The home page is ready (loaded, or showing why it couldn't): a parent's first sign-in starts the website
+    // walkthrough now, once the page is drawn, and so does a replay from Help (#817). Never over the sample preview.
+    effect(() => {
+      const ready = this.state() !== 'loading' && !this.showingSample();
+      if (ready) {
+        untracked(() => afterNextRender(() => this.walkthrough.homeReady(), { injector: this.injector }));
+      }
     });
 
     effect(() => {

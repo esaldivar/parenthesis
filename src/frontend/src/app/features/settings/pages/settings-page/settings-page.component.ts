@@ -2,8 +2,8 @@ import { AppLocale, LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe } from '../../../../core/i18n/translations';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { EventThemesService } from '../../../../core/theme/event-themes.service';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, Injector, OnInit, afterNextRender, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, FamilyDetails, InvitationSummary } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
@@ -61,7 +61,7 @@ import { MemorySettingsSection } from '../../components/memory-settings/memory-s
     @if (auth.currentFamily(); as current) {
       @if (current.role === 'Parent') {
         <section class="card" aria-labelledby="co-parent-heading">
-          <h2 id="co-parent-heading">{{ 'settings.coParent' | tr }}</h2>
+          <h2 id="co-parent-heading" tabindex="-1">{{ 'settings.coParent' | tr }}</h2>
           @if (error(); as error) {
             <p role="alert">{{ error }}</p>
           } @else if (details(); as details) {
@@ -232,6 +232,8 @@ export class SettingsPage implements OnInit {
   protected readonly eventThemes = inject(EventThemesService);
   protected readonly auth = inject(AuthStore);
   private readonly api = inject(Api);
+  private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
 
   protected readonly details = signal<FamilyDetails | null>(null);
   /** Bumped when the shared Google account changes, so each service shows its new state. */
@@ -271,6 +273,14 @@ export class SettingsPage implements OnInit {
       const [details, invitations] = await Promise.all([this.api.family(family.id), this.api.invitations(family.id)]);
       this.pending.set(invitations.at(-1) ?? null);
       this.details.set(details);
+      // "Invite a co-parent" from the website walkthrough (#817) lands here, on the invitation.
+      if (this.route.snapshot.fragment === 'co-parent') {
+        afterNextRender(() => {
+          const heading = document.getElementById('co-parent-heading');
+          heading?.scrollIntoView({ block: 'start' });
+          heading?.focus();
+        }, { injector: this.injector });
+      }
     } catch (error) {
       this.error.set(generalMessage(toProblem(error)));
     }
