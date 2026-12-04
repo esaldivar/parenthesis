@@ -115,7 +115,7 @@ const FIELDS: readonly { readonly key: ClothingField; readonly label: Translatio
             [class.row--updated]="current && marks.updated(field.key)"
             (appOnScreen)="current && marks.rowOnScreen(field.key)">
             <dt><span class="label">{{ field.label | tr }}</span>
-              @if (current && marks.updated(field.key)) { <span class="updated">{{ 'feature.updated' | tr }}</span> }
+              @if (current && marks.updated(field.key)) { <span class="updated updated--field">{{ 'feature.updated' | tr }}</span> }
             </dt>
             <dd>{{ entry[field.key] || ('essentials.copy.notSet' | tr) }}</dd>
           </div>
@@ -123,7 +123,7 @@ const FIELDS: readonly { readonly key: ClothingField; readonly label: Translatio
       </dl>
     </ng-template>
   `,
-  styleUrl: '../../redesigned-section.css',
+  styleUrls: ['../../essentials-rows.css', '../../redesigned-section.css'],
 })
 export class ClothingSection extends RevisionedSection<ClothingView, ClothingValues, ClothingHistoryPage['entries'][number]> {
   protected readonly fields = FIELDS;

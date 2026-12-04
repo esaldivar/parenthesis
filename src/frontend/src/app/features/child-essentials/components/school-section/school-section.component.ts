@@ -145,7 +145,7 @@ function teacherEmail(control: { value: string }): ValidationErrors | null {
         @for (field of shownFields(entry, also); track field.key) {
           <div class="row" (appOnScreen)="current && marks.rowOnScreen(field.key)">
             <dt><span class="label">{{ field.label | tr }}</span>
-              @if (current && marks.updated(field.key)) { <span class="updated">{{ 'feature.updated' | tr }}</span> }
+              @if (current && marks.updated(field.key)) { <span class="updated updated--field">{{ 'feature.updated' | tr }}</span> }
             </dt>
             <dd>{{ display(field.key, entry[field.key]) ?? ('essentials.copy.notSet' | tr) }}</dd>
           </div>
@@ -153,7 +153,7 @@ function teacherEmail(control: { value: string }): ValidationErrors | null {
       </dl>
     </ng-template>
   `,
-  styleUrl: './school-section.component.css',
+  styleUrls: ['../../essentials-rows.css', './school-section.component.css'],
 })
 export class SchoolSection extends RevisionedSection<SchoolView, SchoolValues, SchoolHistoryPage['entries'][number]> {
   protected readonly locale = inject(LocaleService);

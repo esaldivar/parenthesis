@@ -123,21 +123,21 @@ import { AllergiesFoodHistoryPage, AllergiesFoodView, Child } from '../../../../
         <div class="row" [class.row--updated]="current && marks.updated('allergies', 'noKnownAllergies')"
           (appOnScreen)="current && marks.rowOnScreen('allergies', 'noKnownAllergies')">
           <dt><span class="label">{{ 'feature.allergies.and.notes' | tr }}</span>
-            @if (current && marks.updated('allergies', 'noKnownAllergies')) { <span class="updated">{{ 'feature.updated' | tr }}</span> }
+            @if (current && marks.updated('allergies', 'noKnownAllergies')) { <span class="updated updated--field">{{ 'feature.updated' | tr }}</span> }
           </dt>
           <dd>{{ entry.allergies ?? (entry.noKnownAllergies ? ('essentials.copy.noKnownAllergies' | tr) : ('essentials.copy.noAllergies' | tr)) }}</dd>
         </div>
         <div class="row" [class.row--updated]="current && marks.updated('foodPreferences')"
           (appOnScreen)="current && marks.rowOnScreen('foodPreferences')">
           <dt><span class="label">{{ 'feature.dietary.restrictions.and.food.preferences' | tr }}</span>
-            @if (current && marks.updated('foodPreferences')) { <span class="updated">{{ 'feature.updated' | tr }}</span> }
+            @if (current && marks.updated('foodPreferences')) { <span class="updated updated--field">{{ 'feature.updated' | tr }}</span> }
           </dt>
           <dd>{{ entry.foodPreferences ?? ('essentials.copy.notSet' | tr) }}</dd>
         </div>
       </dl>
     </ng-template>
   `,
-  styleUrls: ['../../redesigned-section.css', './allergies-food-section.component.css'],
+  styleUrls: ['../../essentials-rows.css', '../../redesigned-section.css', './allergies-food-section.component.css'],
 })
 export class AllergiesFoodSection extends RevisionedSection<AllergiesFoodView, AllergiesFoodView['values'], AllergiesFoodHistoryPage['entries'][number]> {
   readonly children = input<readonly Child[]>([]);

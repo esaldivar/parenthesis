@@ -21,9 +21,12 @@ that points back here.
 - [ ] **Parent page layout (#635).** Roll the shared container out beyond Notifications, starting with
   Child Essentials (#636). Review before/after at 320, 768, 1280 and 1920px in both themes, and check
   that 200% text zoom keeps actions reachable.
-- [ ] **Child Essentials shared layout (#636).** Verify the category grid and form widths at the requested
-  viewports in light and dark, English and Spanish. Review keyboard focus and touch targets. Shared row
-  and update-badge normalization still needs its own acceptance pass.
+- [ ] **Child Essentials shared layout (#636).** Shared list row and Updated cue built (see
+  [the review](docs/design/reviews/issue-636/README.md)). Still open: run the Child Essentials Playwright specs and the
+  owner's check on Development at 320, 768, 1280 and 1920px in both themes and languages, with keyboard, screen reader
+  and 200% text. Figma gaps for the owner: an Updated frame for Medical providers and Clothing & Shoes, Caregivers'
+  720px frame against the 640px form width, and Emergency Contacts' 40px desktop controls on touch tablets. Spanish
+  "Remove" shows as "Quitar a" on Emergency Contacts (translation issue, out of scope here).
 - [ ] **From Your Kids banner (#801).** After promotion to Development, compare Photos and Artwork
   with Diary on a phone and desktop in both themes. Verify the lettering is clean and the banner
   appears at the same size in all three sections.

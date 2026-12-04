@@ -2,14 +2,13 @@
  * Child Essentials, School (#655): built to the approved Figma page 133:2. A 640px column on the theme background,
  * the original School illustration faint behind it, translucent value panels, outlined rounded-rectangle actions and a plain
  * teal "Updated" beside (desktop) or under (phone) a changed field's label.
- * Only School uses this sheet; the other categories keep essentials-section.css.
+ * Only School uses this sheet; the Updated cue comes from essentials-rows.css.
  */
 :host {
   --school-panel: color-mix(in srgb, var(--color-surface) 76%, transparent);
   --school-art-opacity: 0.22;
   position: relative;
   display: block;
-  max-inline-size: 40rem;
   color: var(--color-text);
   font-size: 1rem;
   line-height: 1.5;
@@ -73,13 +72,6 @@ dd {
   min-inline-size: 0;
   text-align: end;
   white-space: pre-wrap;
-}
-/* A changed field: small plain teal text, no pill or border (the word carries it, not the colour). */
-.updated {
-  color: var(--color-action);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.5;
 }
 
 /* Edit, History, Save, Cancel: outlined rounded rectangles (12px corners) at the end of the column. */
@@ -150,7 +142,6 @@ input[aria-invalid='true'] { border-color: var(--color-error, currentColor); bor
 
 /* Phones: the row's label column wraps, "Updated" goes under the label, actions share the row (frames 144:194, 150:234). */
 @media (max-width: 47.999rem) {
-  :host { max-inline-size: none; }
   .art {
     inset-block-start: -7.4375rem;
     inset-inline-start: -0.375rem;

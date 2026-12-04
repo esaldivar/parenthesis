@@ -1,12 +1,12 @@
 /*
- * Child Essentials, Shared Caregivers (#664): built to the approved Figma page 626:194. A 720px column, the exact
+ * Child Essentials, Shared Caregivers (#664): built to the approved Figma page 626:194. Figma draws a 720px column; the
+ * page container holds it to --layout-form (#636). The exact
  * uploaded landscape behind the desktop content and the mirrored portrait behind the phone content (14%, difference
  * blend), translucent caregiver cards (soft sage with a subtle border on desktop light), a filled Call with its phone
  * icon first, a full-width Add caregiver, and a side sheet (full screen on phones) for adding, editing and removing.
  */
 :host {
   display: block;
-  max-inline-size: 45rem;
   color: var(--color-text);
   font: 400 1rem / 1.5 var(--font-family-body);
 }
@@ -41,22 +41,17 @@ p[role='status']:empty { display: none; }
 .state-surface .add { inline-size: 100%; min-block-size: 3rem; }
 .sheet-bars { --loading-placeholder-gap: 1.625rem; --loading-placeholder-color: var(--color-sheet-field); margin-block-start: 1rem; }
 
-/* Cards: 14px corners, 14/16 padding, 6px between lines; 16px above each (frame 617:385). */
+/* Cards (shared list row, #636): 14px corners, 14/16 padding, 6px between lines; 16px above each (frame 617:385). */
 .card {
-  display: grid;
-  gap: 0.375rem;
+  --list-row-border: var(--color-caregiver-card-border);
+  --list-row-fill: var(--color-caregiver-card);
   margin-block-start: 1rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--color-caregiver-card-border);
-  border-radius: 0.875rem;
-  background: var(--color-caregiver-card);
 }
 .heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; font-size: 1rem; line-height: 1.5rem; }
 .caregiver-name { font-weight: 700; }
 .stars { display: inline-flex; color: #856612; font-weight: 400; }
 .star { position: relative; }
 .filled { position: absolute; inset-inline-start: 0; overflow: hidden; }
-.updated { font-weight: 400; }
 .tag { font-size: 0.875rem; }
 .notes { white-space: pre-wrap; }
 .contact-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
@@ -162,7 +157,6 @@ textarea { field-sizing: content; resize: vertical; }
 
 /* Phones: the portrait, mirrored, behind the content (375x420, frame 617:475); the sheet takes the whole screen. */
 @media (max-width: 47.999rem) {
-  :host { max-inline-size: none; }
   .art--wide { display: none; }
   .art--narrow {
     display: block;
