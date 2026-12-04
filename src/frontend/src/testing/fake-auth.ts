@@ -22,6 +22,7 @@ export function fakeAuth(
     user,
     child,
     device,
+    deviceConfirmedUnregistered: computed(() => device() === null),
     pickerOffered: () => device() !== null && !pickerSetAside(),
     /** No connection when the app started (#815). */
     unreachable: signal(false),

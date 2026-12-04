@@ -1,6 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, finalize } from 'rxjs';
 import { Api } from '../api/api';
@@ -43,7 +44,7 @@ export class OfflineScheduleSync {
   private readonly target = computed<Target | null>(() => {
     const user = this.auth.user();
     const family = this.auth.currentFamily();
-    if (this.auth.status() !== 'signed-in' || !user || family?.role !== 'Parent' || this.auth.device() !== null) {
+    if (this.auth.status() !== 'signed-in' || !user || family?.role !== 'Parent' || !this.auth.deviceConfirmedUnregistered()) {
       return null;
     }
     return { accountId: user.id, familyId: family.id, familyName: family.name, timeZone: family.timeZone };
@@ -74,12 +75,19 @@ export class OfflineScheduleSync {
     effect(() => {
       if (this.stale()) untracked(() => void this.sync());
     });
+    const destroyRef = inject(DestroyRef);
     inject(Router)
-      .events.pipe(filter((e) => e instanceof NavigationEnd))
+      .events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(destroyRef))
       .subscribe(() => void this.sync());
     const document = inject(DOCUMENT);
-    document.addEventListener('visibilitychange', () => {
+    const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void this.sync();
+    };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    const timer = document.defaultView?.setInterval(refreshWhenVisible, OFFLINE_SYNC_INTERVAL_MS);
+    destroyRef.onDestroy(() => {
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      document.defaultView?.clearInterval(timer);
     });
   }
 
@@ -91,7 +99,13 @@ export class OfflineScheduleSync {
     const target = this.target();
     if (!target || !this.connectivity.online()) return Promise.resolve(false);
     if (!force && !this.stale() && now() - this.lastSync < OFFLINE_SYNC_INTERVAL_MS) return Promise.resolve(false);
-    this.running ??= this.read(target, now).finally(() => (this.running = null));
+    this.running ??= this.read(target, now).finally(() => {
+      this.running = null;
+      const current = this.target();
+      if (current && (this.stale() || current.accountId !== target.accountId || current.familyId !== target.familyId)) {
+        void this.sync(true, now);
+      }
+    });
     return this.running;
   }
 
@@ -109,8 +123,7 @@ export class OfflineScheduleSync {
       // Signed out, switched or moved to another family while reading: this answer isn't theirs to keep.
       const current = this.target();
       if (current?.accountId !== target.accountId || current.familyId !== target.familyId) return false;
-      this.lastSync = started;
-      return this.store.save({
+      const saved = this.store.save({
         version: 1,
         accountId: target.accountId,
         familyId: target.familyId,
@@ -123,6 +136,8 @@ export class OfflineScheduleSync {
         members: family.members,
         children: children.filter((c) => c.status === 'Active').map((c) => ({ id: c.id, firstName: c.firstName })),
       });
+      if (saved) this.lastSync = started;
+      return saved;
     } catch {
       return false; // Keep the last good copy and its time.
     }

@@ -37,12 +37,12 @@ export interface OfflineSchedule {
 /**
  * Only what the offline schedule shows: confirmed parenting time (a confirmed event with a change waiting keeps its
  * "change pending" label). Proposals waiting for the other parent, declined and cancelled events are never saved, so
- * a pending proposal can't look like a confirmed change offline. Notes and conflict warnings stay on the server.
+ * a pending proposal can't look like a confirmed change offline. Notes, proposed values and conflict warnings stay on the server.
  */
 export function offlineEvents(events: readonly CalendarEvent[]): CalendarEvent[] {
   return events
     .filter((event) => OFFLINE_CATEGORIES.includes(event.category) && event.status === 'Confirmed' && !event.expiredUnconfirmed)
-    .map((event) => ({ ...event, notes: null, warnings: [], maybe: null }));
+    .map((event) => ({ ...event, notes: null, warnings: [], maybe: null, proposed: null }));
 }
 
 function storage(): Storage | null {
@@ -85,7 +85,12 @@ export class OfflineScheduleStore {
       const raw = store.getItem(scheduleKey(accountId));
       const parsed: unknown = raw ? JSON.parse(raw) : null;
       if (isSchedule(parsed, accountId)) {
-        return parsed;
+        if (parsed.events.some((event) => event.proposed != null)) {
+          const sanitized = { ...parsed, events: offlineEvents(parsed.events) };
+          if (this.save(sanitized)) return sanitized;
+        } else {
+          return parsed;
+        }
       }
     } catch {
       // Unreadable: treated as nothing saved, and removed below.
@@ -109,13 +114,25 @@ export class OfflineScheduleStore {
     if (!store) {
       return false;
     }
+    const key = scheduleKey(schedule.accountId);
     try {
-      this.removeAll(store, scheduleKey(schedule.accountId));
-      store.setItem(scheduleKey(schedule.accountId), JSON.stringify(schedule));
-      store.setItem(ACCOUNT_KEY, schedule.accountId);
+      const serialized = JSON.stringify(schedule);
+      if (store.getItem(ACCOUNT_KEY) === schedule.accountId) {
+        // A failed setItem leaves the previous value intact.
+        store.setItem(key, serialized);
+        return true;
+      }
+
+      this.removeAll(store);
+      store.setItem(key, serialized);
+      try {
+        store.setItem(ACCOUNT_KEY, schedule.accountId);
+      } catch {
+        store.removeItem(key);
+        return false;
+      }
       return true;
     } catch {
-      this.clear();
       return false;
     }
   }

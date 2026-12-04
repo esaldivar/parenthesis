@@ -58,6 +58,7 @@ describe('AuthStore', () => {
     expect(store.user()).toBeNull();
     expect(store.device()).toBeNull();
     expect(accounts).toEqual([null]);
+    expect(store.deviceConfirmedUnregistered()).toBe(true);
   });
 
   it('remembers this device’s profile picker when it is a registered device', async () => {
@@ -68,13 +69,14 @@ describe('AuthStore', () => {
     expect(store.device()?.familyName).toBe('Rivera Family');
   });
 
-  it('still starts when the picker can’t be loaded, treating the device as unregistered', async () => {
+  it('still starts when the picker can’t be loaded without confirming the device is unregistered', async () => {
     const init = store.initialize();
     await respond(['/api/antiforgery', 204], ['/api/me', 401], ['/api/device/profiles', 500]);
     await init;
 
     expect(store.status()).toBe('anonymous');
     expect(store.device()).toBeNull();
+    expect(store.deviceConfirmedUnregistered()).toBe(false);
   });
 
   it('recognises a child session, which /api/me refuses, and gives the child their own appearance', async () => {

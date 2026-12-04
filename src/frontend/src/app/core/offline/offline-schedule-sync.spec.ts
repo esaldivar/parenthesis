@@ -119,6 +119,30 @@ describe('OfflineScheduleSync (#815)', () => {
     expect(store.load()).toBeNull();
   });
 
+  it('does not save when the device lookup is inconclusive', async () => {
+    setUp();
+    vi.spyOn(auth, 'deviceConfirmedUnregistered').mockReturnValue(false);
+
+    expect(await sync.sync(true, () => NOW)).toBe(false);
+    http.expectNone(() => true);
+    expect(store.load()).toBeNull();
+  });
+
+  it('reads the schedule again when a write finishes during a read', async () => {
+    setUp();
+    const first = sync.sync(true, () => NOW);
+    const write = firstValueFrom(TestBed.inject(HttpClient).post('/api/families/family-1/calendar/events', {}));
+    http.expectOne((request) => request.method === 'POST').flush({});
+    await write;
+    await answer();
+    await first;
+
+    const refreshed = sync.sync(true, () => NOW);
+    await answer([event({ id: 'updated', category: 'ParentingTime' })]);
+    expect(await refreshed).toBe(true);
+    expect(store.load()?.events.map((e) => e.id)).toEqual(['updated']);
+  });
+
   it('waits a few minutes between reads, unless something was changed', async () => {
     setUp();
     const first = sync.sync(true, () => NOW);
