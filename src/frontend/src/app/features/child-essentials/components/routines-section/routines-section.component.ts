@@ -229,7 +229,7 @@ class SharedEditForm {
       @if (values.entries.length) {
         <ul class="routines">
           @for (entry of values.entries; track entry.id) {
-            <li class="row" [class.row--updated]="rowMarks?.updated(entry.id)" (appOnScreen)="rowMarks?.rowOnScreen(entry.id)">
+            <li class="row list-row" [class.row--updated]="rowMarks?.updated(entry.id)" (appOnScreen)="rowMarks?.rowOnScreen(entry.id)">
               <div class="routine">
                 <strong>{{ entry.title }}</strong>@if (rowMarks?.updated(entry.id)) { <span class="updated">{{ 'feature.updated' | tr }}</span> }
                 @if (entry.details) { <p>{{ entry.details }}</p> }
@@ -275,7 +275,7 @@ class SharedEditForm {
       </form>
     </ng-template>
   `,
-  styleUrl: './routines-section.component.css',
+  styleUrls: ['../../essentials-rows.css', './routines-section.component.css'],
 })
 export class RoutinesSection extends RevisionedSection<RoutinesView, RoutinesValues, RoutinesHistoryPage['entries'][number]> {
   /** The family's children, to add a routine to several at once; this child alone when not given. */

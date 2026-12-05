@@ -15,7 +15,7 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
   selector: 'app-caregivers-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, AppCurrencyPipe, ReactiveFormsModule, OnScreen, Icon, LoadingPlaceholders],
-  styleUrl: './caregivers-section.component.css',
+  styleUrls: ['../../essentials-rows.css', './caregivers-section.component.css'],
   template: `
     <!-- The approved artworks behind the content (#664): the full landscape on desktop, the mirrored portrait on phones. -->
     <img class="art art--wide" src="art/child-essentials/caregivers-landscape.webp" alt="" />
@@ -34,7 +34,7 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
           </div>
         }
         @for (caregiver of current.caregivers; track caregiver.id) {
-          <article class="card" [class.row--updated]="marks.updated(caregiver.id)" (appOnScreen)="marks.rowOnScreen(caregiver.id)">
+          <article class="card list-row" [class.row--updated]="marks.updated(caregiver.id)" (appOnScreen)="marks.rowOnScreen(caregiver.id)">
             <h4 class="heading">
               <span class="caregiver-name">{{ caregiver.details.name }}</span>
               <span class="stars" role="img"
@@ -43,7 +43,7 @@ import { Api, Caregiver, CaregiverDetails, CaregiverList, Child } from '../../..
                   <span class="star" aria-hidden="true">☆<span class="filled" [style.width.%]="fill(caregiver.averageRating, star)">★</span></span>
                 }
               </span>
-              @if (marks.updated(caregiver.id)) { <span class="updated">· {{ 'feature.updated' | tr }}</span> }
+              @if (marks.updated(caregiver.id)) { <span class="updated updated--inline">· {{ 'feature.updated' | tr }}</span> }
             </h4>
             @if (caregiver.details.role) { <p class="role">{{ caregiver.details.role }}</p> }
             <p>

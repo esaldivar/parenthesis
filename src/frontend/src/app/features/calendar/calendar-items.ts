@@ -133,7 +133,7 @@ function statusOf(event: CalendarEvent): ItemStatus {
 export function toItems(
   events: readonly CalendarEvent[],
   members: readonly FamilyMember[],
-  children: readonly Child[],
+  children: readonly Pick<Child, 'id' | 'firstName'>[],
   timeZone: string,
   locale: AppLocale = 'en',
 ): CalendarItem[] {
@@ -177,7 +177,7 @@ export function toItems(
       beforeCoParentJoined: event.confirmedBeforeCoParentJoined,
       children: event.childIds
         .map((id) => children.find((c) => c.id === id))
-        .filter((c): c is Child => !!c)
+        .filter((c): c is Pick<Child, 'id' | 'firstName'> => !!c)
         .map((c) => ({ id: c.id, name: c.firstName }))
         .sort((a, b) => a.name.localeCompare(b.name)),
       parents: shownParents,

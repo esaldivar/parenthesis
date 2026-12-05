@@ -31,8 +31,9 @@ Approvals are 2–3 times that.
 ### Observed inconsistencies
 
 - Width is decided page by page: Messages and Notifications constrain themselves, the others don't.
-- Child Essentials sections share `essentials-section.css` but each section adds its own breakpoints
-  (`47.99rem`, `21rem`), so cards and forms change shape at different widths.
+- Child Essentials sections shared `essentials-section.css` but each section added its own breakpoints
+  (`47.99rem`, `21rem`), so cards and forms changed shape at different widths. (Since then the approved Figma
+  section redesigns replaced most of it, and #636's PR #835 removes the unused file.)
 - Spacing tokens stop at `--space-8` (32 px); large-screen page gutters and section gaps have no token.
 - Empty, loading and error states are written per feature with different wording, spacing and icons.
 - Child Essentials does not have an insurance section today (the brief mentions one; see the roadmap's open
@@ -142,3 +143,41 @@ as design only.
 - Shared state components are used for every empty, loading and error state in the parent app.
 - Light and dark screenshots for every screen in section 4 are attached to the issues, and the design-system checklist
   passes.
+
+## 8. Status (December 4, 2026)
+
+Reconciliation of epic #641 against `release/0.5.0`, merged PRs and the Figma file. Owner dev-site checks stay
+open in `TODO.md`; this section only records where each piece stands.
+
+### Epic child issues
+
+| Issue | Status | What remains |
+|---|---|---|
+| #635 Layout system | Partly built (PR #799): `--layout-*` width tokens, `--space-10/12/16`, the `[appPageContainer]` page container and the shell gutter switch | The container is used only by Notifications and Child Essentials; the other 18 routed parent pages still set their own widths or none. Owner before/after check (TODO.md) |
+| #636 Child Essentials | Widths and category grid built (PR #799). PR #835 (open) adds the shared list row and Updated cue, keeping each section's approved Figma look (owner's choice) | Merge #835 after its Playwright gate, owner check on Development, and Figma "Updated" frames for Medical providers and Clothing & Shoes |
+| #637 Settings, Shared Records, Approvals widths | Not started; no branch or PR | Put the three pages on the container (`default`, `wide`, `default`) with paragraphs at `--layout-reading` and forms at `--layout-form`. Shared Records already has its approved Figma redesign (#721); Settings and Approvals have no Figma redesign, so #637 should change widths only |
+| #638 Shared states | Blocked on design: the owner chose (December 2, 2026) to wait for ChatGPT's Figma frames. Page 04 · Components has no shared states section yet | Figma frames, owner approval, then adopt across the parent app. Code already has `empty-state` (4 features) and `loading-placeholders` (18 features) to build on |
+| #639 Form and card patterns | Not started | Figma has Button, Text field (text, password, select), Profile row and Chip components from Request #1 (section 1715:2), already built for sign-in, sign-up and the picker (#697). No Figma card component or parent-page form pattern exists yet. Depends on #635's container |
+| #640 Light/dark, motion, accessibility pass | Not started; runs last | Needs #635–#639 first |
+
+### Related M5 redesign issues
+
+Built from approved Figma and merged; each stays open only for the owner's Development check or decisions recorded in
+`TODO.md`: Child Essentials School #655, Medical #659, Clothing & Shoes #660, Allergies & Food #662, Shared Caregivers
+#664, Emergency Contacts #665, Routines #666, What Helps #667, warm landing #669, section fixes #679 and #680; sidebar
+#676 and shell height #727; sign-up and picker #697; From Your Kids Photos #710, Diary #712, Artwork #714 and banner
+#801; Family Memories #717; Shared Records #721; Messages leaves #724; Quiet Planner calendar #729 (no milestone set).
+
+### Screens without a Figma redesign
+
+Home (page 05), Settings (page 12) and the Child pages (13–15) are captures of the old site, not redesigns. Approvals
+(full page), Notifications and Calendar add/edit have no Figma page. Under the Figma-first rule these need ChatGPT
+designs and owner approval before any visual change beyond the shared widths and states.
+
+### Milestone acceptance not yet met
+
+- Every routed parent page uses the shared container: no (two pages so far).
+- No paragraph wider than `--layout-reading` and no form wider than `--layout-form` at 1920 px: not measured; Settings,
+  Approvals and Shared Records were 1,454–1,488 px wide in the November 13 audit and have not changed width since.
+- Shared state components everywhere: no (#638 blocked on design).
+- Light and dark screenshots for every section 4 screen and a passing design-system checklist: pending #640.

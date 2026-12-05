@@ -1,0 +1,43 @@
+/*
+ * Child Essentials list rows and Updated cue (#636), shared by every section.
+ *
+ * List row: one listed record (an emergency contact, a medical provider, a caregiver, a routine). A bordered,
+ * rounded card on the section's own fill. Each section sets only the values its approved Figma page gives it, through
+ * the --list-row-* properties, and lays out what is inside the card in its own stylesheet.
+ *
+ * Updated cue (#128): the word "Updated" in plain teal text, never a pill, border or dot, so the change is carried by
+ * the word and not by colour alone. Two sizes from the approved pages:
+ *   .updated         14px regular, beside or under a record's title (Emergency Contacts 729:7940, Routines 820:166,
+ *                    What Helps 882:741), and Medical providers, which have no Updated frame in Figma yet.
+ *   .updated--field  12px semibold, beside a field label in a value panel (School 133:2, Allergies & Food 331:2),
+ *                    and Clothing & Shoes, which has no Updated frame in Figma yet.
+ *   .updated--inline "· Updated" in the title's own text style (Shared Caregivers 626:194).
+ */
+.list-row {
+  display: grid;
+  gap: var(--list-row-gap, 0.375rem);
+  min-inline-size: 0;
+  padding: var(--list-row-padding, 0.875rem 1rem);
+  border: 1px solid var(--list-row-border, var(--color-outline));
+  border-radius: var(--list-row-radius, 0.875rem);
+  background: var(--list-row-fill, var(--color-surface));
+  box-sizing: border-box;
+}
+.list-row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+.updated {
+  color: var(--color-action);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+.updated--field {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.updated--inline {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}

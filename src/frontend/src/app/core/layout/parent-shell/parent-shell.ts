@@ -24,6 +24,8 @@ import { BottomNav } from '../../../shared/directives/overlay/bottom-nav-clearan
 import { SharedRecordsAttentionStore } from '../../shared-records/shared-records-attention.store';
 
 import { Feedback } from '../../feedback/feedback';
+import { SkipLink } from '../../../shared/directives/skip-link/skip-link';
+import { OfflineBanner } from '../../offline/offline-banner';
 
 /** Where the website walkthrough (#817) points for each destination; More on a phone holds the last three. */
 const TOUR_TARGETS: Readonly<Record<string, string>> = {
@@ -46,7 +48,7 @@ const SECTION_ACTIVE: IsActiveMatchOptions = { paths: 'subset', ...IGNORE_QUERY 
 @Component({
   selector: 'app-parent-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule, Icon, Logo, Leaves, Avatar, ToastHost, BottomNav, NgComponentOutlet, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule, Icon, Logo, Leaves, Avatar, ToastHost, BottomNav, NgComponentOutlet, TranslatePipe, SkipLink, OfflineBanner],
   templateUrl: './parent-shell.html',
   styleUrl: './parent-shell.scss',
 })

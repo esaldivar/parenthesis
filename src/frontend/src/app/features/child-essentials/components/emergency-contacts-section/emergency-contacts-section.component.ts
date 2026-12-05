@@ -30,7 +30,7 @@ type Panel = { kind: 'remove' | 'copy' | 'callFirst'; index: number } | { kind: 
   selector: 'app-emergency-contacts-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, ReactiveFormsModule, OnScreen, Icon, LoadingPlaceholders],
-  styleUrl: './emergency-contacts-section.component.css',
+  styleUrls: ['../../essentials-rows.css', './emergency-contacts-section.component.css'],
   template: `
     <!-- The exact emergency telephone artwork, centered and faint behind the cards (#665). Decorative. -->
     <img class="art" src="art/child-essentials/emergency-telephone.webp" alt="" />
@@ -151,7 +151,7 @@ type Panel = { kind: 'remove' | 'copy' | 'callFirst'; index: number } | { kind: 
             </div>
           }
           @for (contact of saved.contacts; track contact.id ?? contact.phone; let index = $index) {
-            <article class="card" [id]="'contact-' + index" tabindex="-1" [class.row--updated]="marks.updated(contact.id ?? 'contact-' + index)"
+            <article class="card list-row" [id]="'contact-' + index" tabindex="-1" [class.row--updated]="marks.updated(contact.id ?? 'contact-' + index)"
               (appOnScreen)="marks.rowOnScreen(contact.id ?? 'contact-' + index)">
               <div class="identity">
                 <div class="who">

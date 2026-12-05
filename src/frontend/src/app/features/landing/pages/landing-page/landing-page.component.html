@@ -1,4 +1,4 @@
-<a class="skip-link" href="#landing-main">{{ t().skip }}</a>
+<a class="skip-link" appSkipLink href="#landing-main">{{ t().skip }}</a>
 <div class="column">
   <header class="header">
     <app-logo class="brand" layout="responsive" />
@@ -56,6 +56,7 @@
     <p class="google-data-use">{{ t().googleDataUse }}</p>
     <nav [attr.aria-label]="t().footerNav">
       <a routerLink="/privacy">{{ t().privacy }}</a>
+      <a routerLink="/terms">{{ t().terms }}</a>
       <a routerLink="/help">{{ t().help }}</a>
     </nav>
     <p>© Parenthesis</p>

@@ -79,6 +79,9 @@ describe('Privacy notice (#416)', () => {
       expect(text(body)).toContain(service);
     }
     expect(text(body)).toContain('__Host-parenthesis-device');
+    const choices = body.querySelector('section[aria-labelledby="choices"]')!.textContent!.replace(/\s+/g, ' ');
+    expect(choices).toContain('Connect or disconnect Google Calendar in Settings');
+    expect(choices).toContain('Connect or disconnect Google Photos in Settings');
   });
 
   it('links every contents entry to a heading on the page', async () => {

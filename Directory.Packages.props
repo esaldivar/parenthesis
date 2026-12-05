@@ -30,10 +30,10 @@
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <!-- Profile photos (#388): decode, crop and re-encode uploads, dropping their metadata. MIT licensed. The Linux
          native build without dependencies runs in the chiseled API image. -->
-    <PackageVersion Include="SkiaSharp" Version="4.158.0" />
-    <PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0" />
-    <PackageVersion Include="SkiaSharp.HarfBuzz" Version="4.158.0" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0.100" />
+    <PackageVersion Include="SkiaSharp.HarfBuzz" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />

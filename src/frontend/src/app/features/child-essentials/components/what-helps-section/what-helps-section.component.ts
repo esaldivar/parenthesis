@@ -137,7 +137,7 @@ const LIMIT = 1000;
       </div>
     </ng-template>
   `,
-  styleUrl: './what-helps-section.component.css',
+  styleUrls: ['../../essentials-rows.css', './what-helps-section.component.css'],
 })
 export class WhatHelpsSection extends RevisionedSection<WhatHelpsView, WhatHelpsView['values'], WhatHelpsHistoryPage['entries'][number]> {
   protected readonly fields = FIELDS;
