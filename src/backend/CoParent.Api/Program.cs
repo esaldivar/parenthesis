@@ -42,6 +42,7 @@ builder.Services
     .AddSharedRecordsModule();
 
 builder.Services.AddRateLimiter(options =>
+{
     options.AddPolicy(FeedbackEndpoints.RateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
@@ -49,7 +50,20 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(10),
-            })));
+            }));
+    // Support is open to signed-out visitors (account recovery), so anonymous callers are partitioned by client
+    // address rather than sharing one budget that a single visitor could use up for everyone.
+    options.AddPolicy(SupportEndpoints.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
+            }));
+});
 
 var app = builder.Build();
 
@@ -66,6 +80,7 @@ app.UseTraceIdHeader();
 app.UseServerTiming();
 app.UseHttpLogging();
 app.UseResponseCompression();
+app.UsePublicSearchIndexing();
 app.UseSpaStaticFiles();
 app.UseMessagingHubOriginCheck();
 app.UseAuthentication();
@@ -79,6 +94,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapPlatformHealthChecks();
+app.MapPublicSearchIndexing();
 
 // Every /api endpoint requires a signed-in user unless it opts out, and every unsafe request needs an antiforgery token.
 var api = app.MapGroup("/api")
@@ -90,6 +106,7 @@ var family = api.MapFamilyScopedGroup();
 
 api.MapIdentityEndpoints();
 api.MapFeedbackEndpoints();
+api.MapSupportEndpoints();
 api.MapFamiliesEndpoints(family);
 family.MapApprovalsEndpoints();
 family.MapCalendarEndpoints();

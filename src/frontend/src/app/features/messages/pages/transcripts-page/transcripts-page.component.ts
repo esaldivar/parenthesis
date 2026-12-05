@@ -31,26 +31,33 @@ import { ChatTranscripts } from '../../components/chat-transcripts/chat-transcri
       padding-bottom: env(safe-area-inset-bottom);
       background: var(--color-canvas);
     }
-    /* #724: the same faint theme leaves as the Messages conversation, top right and mirrored bottom left. */
+    /*
+     * #724: the same faint theme leaves as the Messages conversation, placed as in Figma 2123:406 / 2123:430: two
+     * 230px squares (image fitted) in the 16px-inset content box, which clips them. One sits top right, the other
+     * is mirrored at the left behind the Saved transcripts list. Both are measured from the top so they stay with
+     * the list on tall phones.
+     */
     :host::before,
     :host::after {
       content: '';
       position: absolute;
       z-index: -1;
-      inline-size: min(15rem, 60%);
-      aspect-ratio: 880 / 799;
+      inline-size: 14.375rem;
+      block-size: 14.375rem;
       background: url('/art/from-your-kids/photos/background-leaves.webp') center / contain no-repeat;
       opacity: var(--leaves-opacity, 0.11);
       pointer-events: none;
     }
     :host::before {
-      inset-block-start: 3rem;
-      inset-inline-end: -3rem;
+      inset-block-start: -1.5875rem;
+      inset-inline-end: -2.1625rem;
+      clip-path: inset(2.5875rem 3.1625rem 0 0);
     }
     :host::after {
-      inset-block-end: 1rem;
-      inset-inline-start: -3rem;
+      inset-block-start: 12.025rem;
+      inset-inline-start: -2.1625rem;
       transform: scaleX(-1);
+      clip-path: inset(0 3.1625rem 0 0);
     }
     :host-context(html[data-theme='dark']) {
       --leaves-opacity: 0.08;

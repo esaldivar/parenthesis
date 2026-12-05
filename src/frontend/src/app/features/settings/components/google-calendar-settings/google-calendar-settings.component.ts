@@ -20,8 +20,6 @@ import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { Toasts } from '../../../../shared/components/toast/toasts';
 import { OPEN_EXTERNAL } from '../../../../core/navigation/open-external';
 
-export { OPEN_EXTERNAL };
-
 /**
  * A parent's own one-way copy of the family calendar to Google Calendar (#386), under Settings rather than on the
  * calendar (owner decision, October 30, 2026): nothing from Google is shown in Parenthesis. Connecting or

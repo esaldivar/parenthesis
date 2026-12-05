@@ -7,11 +7,11 @@ import { Router, RouterLink } from '@angular/router';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { PendingInvitation } from '../../../../core/invitations/pending-invitation';
-import { safeReturnUrl } from '../../../profiles/safe-return-url';
+import { safeReturnUrl } from '../../../../core/routing/safe-return-url';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { GoogleSignInButton } from '../../components/google-sign-in-button/google-sign-in-button.component';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
-import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../form-styles';
+import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
 @Component({
   selector: 'app-sign-in-page',
@@ -58,6 +58,7 @@ import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../form-styles';
 
     <div class="links">
       <a routerLink="/forgot-password">{{ 'signIn.forgot' | tr }}</a>
+      <a routerLink="/help">{{ 'help.getHelp' | tr }}</a>
       <a routerLink="/register">{{ 'signIn.register' | tr }}</a>
     </div>
   `,

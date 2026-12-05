@@ -27,7 +27,7 @@ import { Api, CalendarEvent, CalendarWarning, Child, FamilyMember } from '../../
 import { Problem, generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { Icon } from '../../../../shared/components/icon/icon';
-import { FORM_STYLES } from '../../../auth/form-styles';
+import { FORM_STYLES } from '../../../../shared/styles/form-styles';
 import { LocalDateTime } from '../../../../core/dates/plain-date';
 import { addDays, dayLong, todayIn } from '../../../../core/dates/dates';
 import { dayFilter, END_BEFORE_START } from '../../date-rules';
@@ -39,7 +39,7 @@ import { warningText } from '../add-event-page/add-event-page.component';
 import { CalendarItem, toItems } from '../../calendar-items';
 import { whenText } from '../../components/item-text/item-text.component';
 import { caregiverUnavailableText } from '../../own-overlap';
-import { fromFamilyLocal, lastDate } from '../../time';
+import { fromFamilyLocal, lastDate } from '../../../../core/dates/family-time';
 
 type Step = 'choose' | 'review' | 'sent';
 type LoadState = 'loading' | 'error' | 'ready';

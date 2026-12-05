@@ -23,7 +23,7 @@ import { CalendarItem, byStart, onDate } from '../../calendar-items';
 import { itemSummary } from '../item-text/item-text.component';
 import { ItemCard, cardTint } from '../item-card/item-card.component';
 import { NarrowHost } from '../../narrow';
-import { minutesOfDay } from '../../time';
+import { minutesOfDay } from '../../../../core/dates/family-time';
 
 const SLOT = 30;
 const MIN_SLOTS = 2;

@@ -1,7 +1,7 @@
 import { PlainDate } from '../../core/dates/plain-date';
 import { addDays } from '../../core/dates/dates';
 import { isPlainDate } from './plain-dates';
-import { fromFamilyLocal } from './time';
+import { fromFamilyLocal } from '../../core/dates/family-time';
 
 /**
  * Date rules for the calendar's forms (#232, #248; owner decisions October 23, 2026). New dates are from today on in

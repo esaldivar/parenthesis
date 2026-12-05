@@ -117,7 +117,12 @@ describe('KidsDiary approved design (#712)', () => {
     expect(host.querySelector('.desktop-book .paper')?.getAttribute('tabindex')).toBe('-1');
     const readAll = host.querySelector<HTMLButtonElement>('.read-more');
     expect(readAll?.textContent).toContain('Read the whole entry: Title 2');
-    expect(host.querySelectorAll('.read-more')).toHaveLength(1);
+    // The same entry is clipped on its desktop page and its phone sheet (Figma's fixed 470px sheet), nowhere else.
+    expect(host.querySelectorAll('.desktop-book .read-more')).toHaveLength(1);
+    expect(host.querySelectorAll('.mobile-sheets .read-more')).toHaveLength(1);
+    expect(host.querySelector('.mobile-sheets .diary-sheet .entry-text.is-clipped')?.getAttribute('data-entry')).toBe('entry-2');
+    // The reader sits outside both layouts, so hiding the desktop book on phones doesn't hide it.
+    expect(host.querySelector('.desktop-book dialog, .mobile-sheets dialog')).toBeNull();
     const dialog = host.querySelector<HTMLDialogElement>('dialog.reader')!;
     dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
     readAll!.focus();

@@ -1,19 +1,12 @@
 /** Sign in with Google, linking it to an account, and the Google account a parent's integrations share (#642). */
 export const googleTranslations = {
-  'google.signIn.continue': ['Continue with Google', 'Continuar con Google'],
-  'google.signIn.opening': ['Opening Google…', 'Abriendo Google…'],
-  'google.signIn.or': ['or', 'o'],
-  'google.signIn.scopes': ['Google shares only your name and email address with Parenthesis. It doesn’t turn on Google Calendar or Google Photos.', 'Google solo comparte tu nombre y correo electrónico con Parenthesis. No activa Google Calendar ni Google Fotos.'],
-  'google.signIn.startError': ['We couldn’t open Google. Try again, or use your email and password.', 'No pudimos abrir Google. Inténtalo de nuevo o usa tu correo y contraseña.'],
 
-  'google.callback.title': ['Signing in with Google', 'Iniciando sesión con Google'],
   'google.callback.working': ['Finishing signing in with Google…', 'Terminando de iniciar sesión con Google…'],
   'google.callback.denied': ['Google sign-in was cancelled. Nothing changed.', 'Se canceló el inicio de sesión con Google. No cambió nada.'],
   'google.callback.failed': ['Google sign-in didn’t finish. Start again.', 'El inicio de sesión con Google no terminó. Vuelve a empezar.'],
   'google.callback.back': ['Back to sign in', 'Volver a iniciar sesión'],
   'google.callback.backSettings': ['Back to Settings', 'Volver a Configuración'],
 
-  'google.link.title': ['Link Google to your account', 'Vincular Google a tu cuenta'],
   'google.link.existing': ['There’s already a Parenthesis account for {email}. To sign in with Google, first show it’s yours.', 'Ya existe una cuenta de Parenthesis para {email}. Para iniciar sesión con Google, primero confirma que es tuya.'],
   'google.link.signedIn': ['To link the Google account {email}, first confirm it’s you.', 'Para vincular la cuenta de Google {email}, primero confirma que eres tú.'],
   'google.link.nothingYet': ['Nothing is linked until you confirm.', 'No se vincula nada hasta que lo confirmes.'],
@@ -81,8 +74,4 @@ export const googleTranslations = {
   'google.integrations.mismatch': ['Your Google services use {email}. Connect with that account, or use Change account under Integrations to switch all of them.', 'Tus servicios de Google usan {email}. Conéctate con esa cuenta o usa Cambiar de cuenta en Integraciones para cambiarlos todos.'],
   'google.integrations.serviceAccount': ['Account: {email}', 'Cuenta: {email}'],
 
-  'privacy.google.collect': ['If you sign in with Google: your Google account’s ID, email address and name. We use them only to sign you in; we never receive your Google password.', 'Si inicias sesión con Google: el identificador, el correo electrónico y el nombre de tu cuenta de Google. Solo los usamos para iniciar tu sesión; nunca recibimos tu contraseña de Google.'],
-  'privacy.google.signInName': ['Sign in with Google', 'Iniciar sesión con Google'],
-  'privacy.google.signIn': [', only if you choose “Continue with Google”. Google tells us your account ID, email address and name, and nothing else: signing in doesn’t give us access to your Google Calendar, Google Photos or anything else in your account. An existing account is linked to Google only after you prove it’s yours and say “Link Google”. You can unlink it in Settings while you have a password.', ', solo si eliges “Continuar con Google”. Google nos comparte el identificador, el correo electrónico y el nombre de tu cuenta, y nada más: iniciar sesión no nos da acceso a tu Google Calendar, Google Fotos ni a nada más de tu cuenta. Una cuenta existente se vincula a Google solo después de que demuestres que es tuya y elijas “Vincular Google”. Puedes desvincularla en Configuración mientras tengas una contraseña.'],
-  'privacy.google.integrations': ['Google Calendar and Google Photos use one Google account that you choose when you connect them, which can differ from the one you sign in with. Each asks for its own permission. Changing or disconnecting that account stops our access to it; what’s already there stays.', 'Google Calendar y Google Fotos usan una sola cuenta de Google que eliges al conectarlos, y puede ser distinta de la que usas para iniciar sesión. Cada uno pide su propio permiso. Al cambiar o desconectar esa cuenta, dejamos de tener acceso a ella; lo que ya está ahí se queda.'],
 } as const;

@@ -1,4 +1,4 @@
-import { fromFamilyLocal, lastDate, minutesOfDay, toFamilyLocal } from './time';
+import { fromFamilyLocal, lastDate, minutesOfDay, toFamilyLocal } from './family-time';
 
 describe('calendar time zones', () => {
   it('shows API instants as wall-clock time in the family’s zone', () => {

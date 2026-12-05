@@ -243,7 +243,28 @@ h3 {
     background: transparent;
   }
 
-  .composing .records h1 {
+  /*
+   * A record on a phone (#721, Figma 2060:1761, 2060:1507): the page starts at "All shared records" and the record,
+   * without the overview hero, New request or the transaction report. The h1 stays for assistive technology.
+   */
+  .records.has-record > .records-export,
+  .records.has-record .records-hero > :not(.records-hero__copy),
+  .records.has-record .records-hero__copy > :not(h1),
+  .records.has-record h1 .mobile-back {
+    display: none;
+  }
+
+  /* Out of the grid flow so it leaves no row or gap above the record; only its hidden h1 is left in it. */
+  .records.has-record > .records-hero {
+    position: absolute;
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .composing .records h1,
+  .records.has-record h1 {
     position: absolute;
     width: 1px;
     height: 1px;

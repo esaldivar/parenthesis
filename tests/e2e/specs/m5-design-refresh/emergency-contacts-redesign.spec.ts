@@ -31,6 +31,12 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(morgan.getByRole('link', { name: 'Open in Maps' })).toBeVisible();
     await expect(section.locator('.card').nth(1).getByRole('link', { name: 'Open in Maps' })).toHaveCount(0);
     await expect(page.locator('.children app-icon')).toHaveCount(0);
+    // #636: every card is the shared list row; on phones each control is a 44px touch target (frame 715:540).
+    await expect(section.locator('.card:not(.list-row)')).toHaveCount(0);
+    if (page.viewportSize()!.width < 768) {
+      const heights = await morgan.locator('a, button, select').evaluateAll((items) => items.filter((item) => item.getClientRects().length > 0).map((item) => item.getBoundingClientRect().height));
+      for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
+    }
     await fitsPage(page);
     await evidence(page, info, `emergency-main-${theme}`);
     await scan(page, info, `emergency-main-${theme}`);

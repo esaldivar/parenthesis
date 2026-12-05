@@ -160,4 +160,90 @@ describe('Emergency Contacts', () => {
     expect(host.querySelector('#contact-0')).not.toBeNull();
     http.verify();
   });
+  it('marks a cleared name and a short phone number once each field is left (#665, frame 729:9856)', async () => {
+    const { host, click, type, fixture } = await render();
+    click('Add emergency contact');
+    type('input[formcontrolname="name"]', 'Jo');
+    type('input[formcontrolname="name"]', '');
+    host.querySelector('input[formcontrolname="name"]')!.dispatchEvent(new Event('blur'));
+    type('input[formcontrolname="phone"]', '12');
+    host.querySelector('input[formcontrolname="phone"]')!.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    const name = host.querySelector('input[formcontrolname="name"]')!;
+    const phone = host.querySelector('input[formcontrolname="phone"]')!;
+    expect(name.getAttribute('aria-invalid')).toBe('true');
+    expect(host.querySelector('#' + name.getAttribute('aria-describedby'))!.textContent).toBe('Enter a name.');
+    expect(phone.getAttribute('aria-invalid')).toBe('true');
+    expect(host.querySelector('#' + phone.getAttribute('aria-describedby'))!.textContent).toBe('Enter a valid phone number.');
+    type('input[formcontrolname="phone"]', '+44 20 7946 0958');
+    expect(phone.getAttribute('aria-invalid')).toBe('false');
+    expect(host.querySelector('#contact-phone-error')).toBeNull();
+  });
+
+  it('asks before discarding a changed draft, and closes an untouched form at once (#665, frame 729:10420)', async () => {
+    const { host, click, type } = await render();
+    click('Add emergency contact');
+    click('Cancel');
+    expect(host.querySelector('form')).toBeNull();
+
+    click('Add emergency contact');
+    type('input[formcontrolname="name"]', 'Alex Rivera');
+    click('Cancel');
+    expect(host.querySelector('form')!.textContent).toContain('You have unsaved changes. Keep editing or discard your draft.');
+    click('Keep editing');
+    expect(host.querySelector<HTMLInputElement>('input[formcontrolname="name"]')!.value).toBe('Alex Rivera');
+    click('Cancel');
+    click('Discard');
+    expect(host.querySelector('form')).toBeNull();
+  });
+
+  it('puts the empty list’s help and Add inside one panel (#665, frame 729:14534)', async () => {
+    const { host } = await render([], [{ id: 'child-1', firstName: 'Kai' }]);
+    const panel = host.querySelector('.state.empty')!;
+    expect(panel.textContent).toContain('No emergency contacts yet.');
+    expect(panel.textContent).toContain('Add someone both parents can reach when Kai needs help.');
+    expect(panel.querySelector('button')!.textContent.trim()).toBe('Add emergency contact');
+    expect(host.querySelector('.add-row')).toBeNull();
+  });
+
+  it('shows placeholder bars while loading and one tinted message when loading fails (#665, frames 729:15007, 729:15482)', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(EmergencyContactsSection);
+    fixture.componentRef.setInput('familyId', 'family-1');
+    fixture.componentRef.setInput('childId', 'child-1');
+    const http = TestBed.inject(HttpTestingController);
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    const bars = [...host.querySelectorAll<HTMLElement>('app-loading-placeholders .bar')];
+    expect(bars.map((bar) => bar.style.blockSize)).toEqual(['24px', '44px', '44px']);
+
+    http.expectOne({ method: 'GET', url }).flush(null, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const alerts = [...host.querySelectorAll('[role=alert]')];
+    expect(alerts.map((alert) => alert.textContent.trim())).toEqual(['Emergency contacts couldn’t be loaded. Try again.']);
+    expect(alerts[0].classList).toContain('error-notice');
+  });
+  it('changes the Call first contact from the Call first card (frame 729:13542)', async () => {
+    const { http, host, click } = await render([
+      { id: 'c1', name: 'Alex Rivera', relationship: 'Grandparent', phone: '214-555-0101', address: null, callFirst: true },
+      { id: 'c2', name: 'Morgan Lee', relationship: 'Family friend', phone: '214-555-0102', address: null, callFirst: false },
+    ], [{ id: 'child-1', firstName: 'Kai' }]);
+
+    const change = [...host.querySelectorAll('button')].filter((item) => item.textContent.includes('Change'));
+    expect(change).toHaveLength(1);
+    expect(change[0].textContent).toContain('Change Call first contact');
+    click(change[0].textContent.trim());
+    expect(host.querySelector('#contact-panel-title')?.textContent).toBe('Change Call first contact');
+    expect(host.querySelector('legend')?.textContent).toBe('Choose the contact to call first for Kai.');
+    const radios = host.querySelectorAll<HTMLInputElement>('input[type=radio]');
+    expect([...radios].map((radio) => radio.checked)).toEqual([true, false]);
+    radios[1].click();
+    click('Save');
+
+    const save = http.expectOne({ method: 'PUT', url });
+    expect(save.request.body.version).toBe(3);
+    expect(save.request.body.contacts.map((contact: { callFirst: boolean }) => contact.callFirst)).toEqual([false, true]);
+    http.verify();
+  });
 });

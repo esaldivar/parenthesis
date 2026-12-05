@@ -7,7 +7,6 @@
 :host {
   position: relative;
   display: block;
-  max-inline-size: 40rem;
   color: var(--color-text);
   font: 400 1rem / 1.5 var(--font-family-body);
 }
@@ -53,8 +52,6 @@ p[role='status']:empty { display: none; }
 dt { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.625rem; min-inline-size: 0; }
 .label { font-weight: 600; }
 dd { margin: 0; min-inline-size: 0; text-align: end; white-space: pre-wrap; }
-/* A changed field: plain teal 14px "Updated" beside the label (frame 882:741), no pill. */
-.updated { color: var(--color-action); font-size: 0.875rem; line-height: 1.25rem; }
 
 /* Every other state: one translucent panel, 16px padding and gaps. */
 .state, fieldset { display: grid; gap: 1rem; }
@@ -128,7 +125,6 @@ fieldset:disabled .action { cursor: progress; }
 
 /* Phones: the bunny held mid-screen (300x400, frame 878:458); labels take a 150px column, Updated under them. */
 @media (max-width: 47.999rem) {
-  :host { max-inline-size: none; }
   .art {
     position: fixed;
     inset-block-start: 50%;

@@ -74,17 +74,24 @@ class SharedEditForm {
       </div>
       <div class="panel">
       <p role="status">{{ householdNotice() }}</p>
-      @if (householdError()) {
+      @if (householdError() && !homeEditingId()) {
         <p role="alert">{{ householdError() }}</p>
         <button type="button" (click)="loadHouseholds()">{{ 'feature.refresh.household.routines' | tr }}</button>
       }
       @if (selectedHousehold(); as home) {
         @if (home.isMine) {
-          <p>{{ 'essentials.routines.mineIntro' | tr }}</p>
           @if (homeEditingId()) {
+            <!-- Editing one of my routines: the panel shows only the form (as frames 820:1261, 820:1699). -->
             <form (submit)="$event.preventDefault(); updateHousehold(home, 'save')">
               <fieldset [disabled]="householdSaving()">
                 <legend>{{ 'essentials.routines.edit' | tr }}</legend>
+                @if (householdError()) { <p role="alert" class="message">{{ householdError() }}</p> }
+                @if (householdConflict()) {
+                  <div class="latest">
+                    <h4>{{ 'feature.latest.saved.values' | tr }}</h4>
+                    <ng-container *ngTemplateOutlet="list; context: { $implicit: home.latest.values }" />
+                  </div>
+                }
                 <label>{{ 'essentials.routines.name' | tr }}
                   <input name="title" data-routine-start required [maxLength]="titleLimit" [value]="homeTitle()" (input)="homeTitle.set($any($event.target).value)" />
                 </label>
@@ -92,62 +99,58 @@ class SharedEditForm {
                   <textarea name="details" [maxLength]="detailsLimit" [value]="homeDetails()" (input)="homeDetails.set($any($event.target).value)"></textarea>
                 </label>
                 <div class="actions">
-                  <button type="submit" [disabled]="!homeTitle().trim()">{{ householdSaving() ? ('feature.saving' | tr) : ('essentials.routines.save' | tr) }}</button>
+                  <button type="submit" [disabled]="!homeTitle().trim()">{{ householdSaving() ? ('feature.saving' | tr)
+                    : householdError() && !householdConflict() ? ('feature.retry' | tr) : ('feature.save' | tr) }}</button>
                   <button type="button" (click)="cancelHomeEdit()">{{ 'feature.cancel' | tr }}</button>
                 </div>
               </fieldset>
             </form>
-            @if (householdConflict()) {
-              <div class="latest">
-                <h4>{{ 'feature.latest.saved.values' | tr }}</h4>
-                <ng-container *ngTemplateOutlet="list; context: { $implicit: home.latest.values }" />
-              </div>
-            }
           } @else if (adding() === 'mine') {
             <ng-container *ngTemplateOutlet="addRoutine" />
           } @else {
+            <!-- My routines (frame 819:1616). -->
+            <h4 class="panel-heading">{{ 'feature.my.routines' | tr }}</h4>
+            <p class="muted">{{ 'essentials.routines.mineIntro' | tr }}</p>
             <ng-container *ngTemplateOutlet="list; context: { $implicit: home.latest.values, editable: 'mine' }" />
             <p role="status">{{ notice() }}</p>
             <div class="add-row"><button type="button" data-routine-add (click)="startAdd('mine')">{{ 'essentials.routines.add' | tr }}</button></div>
+            @if (home.shared) {
+              <div class="actions"><button type="button" data-routine-share [disabled]="householdSaving()" (click)="updateHousehold(home, 'stop')">{{ 'feature.stop.sharing' | tr }}<span class="visually-hidden">{{ 'essentials.routines.ofMine' | tr }}</span></button></div>
+            }
           }
         } @else {
+          <!-- The other parent's routines (frame 819:130). -->
+          <h4 class="panel-heading">{{ 'essentials.copy.ownerRoutines' | tr: { name: home.ownerName } }}</h4>
+          <p class="muted">{{ 'essentials.routines.otherIntro' | tr }}</p>
           <ng-container *ngTemplateOutlet="list; context: { $implicit: home.latest.values, rowMarks: homeMarks }" />
           @if (home.canAccept) {
-            <button type="button" data-routine-share [disabled]="householdSaving()" (click)="updateHousehold(home, 'accept')">{{ 'feature.use.in.both.homes' | tr }}<span class="visually-hidden">{{ home.isMine ? ('essentials.routines.ofMine' | tr) : ('essentials.routines.ofOwner' | tr: { name: home.ownerName }) }}</span></button>
+            <div class="actions"><button type="button" class="primary wide" data-routine-share [disabled]="householdSaving()" (click)="updateHousehold(home, 'accept')">{{ 'feature.use.in.both.homes' | tr }}<span class="visually-hidden">{{ 'essentials.routines.ofOwner' | tr: { name: home.ownerName } }}</span></button></div>
+            <p class="muted">{{ 'essentials.routines.acceptHelp' | tr }}</p>
           }
-        }
-        @if (home.shared) {
-          <button type="button" data-routine-share [disabled]="householdSaving()" (click)="updateHousehold(home, 'stop')">{{ 'feature.stop.sharing' | tr }}<span class="visually-hidden">{{ home.isMine ? ('essentials.routines.ofMine' | tr) : ('essentials.routines.ofOwner' | tr: { name: home.ownerName }) }}</span></button>
+          @if (home.shared) {
+            <div class="actions"><button type="button" data-routine-share [disabled]="householdSaving()" (click)="updateHousehold(home, 'stop')">{{ 'feature.stop.sharing' | tr }}<span class="visually-hidden">{{ 'essentials.routines.ofOwner' | tr: { name: home.ownerName } }}</span></button></div>
+          }
         }
       } @else {
-        @for (home of households(); track home.ownerId) {
-          @if (home.shared; as agreed) {
-            <h4>{{ home.isMine ? ('feature.my.shared.routine' | tr) : ('essentials.copy.ownerSharedRoutine' | tr: { name: home.ownerName }) }}</h4>
-            <ng-container *ngTemplateOutlet="list; context: { $implicit: agreed.values }" />
-            <button type="button" data-routine-share [disabled]="householdSaving()" (click)="updateHousehold(home, 'stop')">{{ 'feature.stop.sharing' | tr }}<span class="visually-hidden">{{ home.isMine ? ('essentials.routines.ofMine' | tr) : ('essentials.routines.ofOwner' | tr: { name: home.ownerName }) }}</span></button>
-          }
-        }
-      <p class="intro">{{ 'feature.shared.routines.for.both.homes' | tr }}</p>
-      @if (error()) {
-        <p role="alert">{{ error() }}</p>
-      }
       @if (current(); as saved) {
         @if (editing()) {
+          <!-- Edit, save failed and conflict (frames 820:1261, 820:1699): the panel shows only the form. -->
           <form [formGroup]="entryForm" (ngSubmit)="save()">
-            @if (conflict(); as latest) {
-              <div class="latest">
-                <p role="alert">{{ 'feature.your.co.parent.saved.changes.first.review' | tr }}</p>
-                <h4>{{ 'feature.latest.saved.values' | tr }}</h4>
-                <ng-container *ngTemplateOutlet="list; context: { $implicit: latest.values }" />
-              </div>
-            }
             <fieldset [disabled]="saving()">
               <legend>{{ 'essentials.routines.edit' | tr }}</legend>
+              @if (error()) { <p role="alert" class="message">{{ error() }}</p> }
+              @if (conflict(); as latest) {
+                <p role="alert" class="message">{{ 'feature.your.co.parent.saved.changes.first.review' | tr }}</p>
+                <div class="latest">
+                  <h4>{{ 'feature.latest.saved.values' | tr }}</h4>
+                  <ng-container *ngTemplateOutlet="list; context: { $implicit: latest.values }" />
+                </div>
+              }
               <label>{{ 'essentials.routines.name' | tr }} <input formControlName="title" data-routine-start required [maxLength]="titleLimit" /></label>
               <label>{{ 'essentials.routines.details' | tr }} <textarea formControlName="details" [maxLength]="detailsLimit"></textarea></label>
               <div class="actions">
                 <button type="submit" [disabled]="entryForm.invalid">
-                  {{ saving() ? ('feature.saving' | tr) : conflict() ? ('feature.save.my.draft' | tr) : ('essentials.routines.save' | tr) }}
+                  {{ saving() ? ('feature.saving' | tr) : conflict() ? ('feature.save.my.draft' | tr) : error() ? ('feature.retry' | tr) : ('feature.save' | tr) }}
                 </button>
                 <button type="button" (click)="cancel()">{{ 'feature.cancel' | tr }}</button>
               </div>
@@ -155,43 +158,66 @@ class SharedEditForm {
           </form>
         } @else if (adding() === 'shared') {
           <ng-container *ngTemplateOutlet="addRoutine" />
-        } @else {
-          <ng-container *ngTemplateOutlet="list; context: { $implicit: saved.values, rowMarks: marks, editable: 'shared' }" />
-          <div class="actions end">
-            <button type="button" class="history-button" [attr.aria-expanded]="historyOpen()" aria-controls="routines-history"
-              (click)="toggleHistory()"><app-icon name="history" [size]="18" />{{ 'feature.history' | tr }}</button>
+        } @else if (historyOpen()) {
+          <!-- History (frame 820:823): the panel shows only the history, then Close history. -->
+          <div id="routines-history">
+            <h4>{{ 'feature.routines.history' | tr }}</h4>
+            @if (historyError()) {
+              <p role="alert">{{ 'feature.history.couldn.t.be.loaded' | tr }}</p>
+              <button type="button" (click)="loadHistory(nextRevision())">{{ 'feature.try.again' | tr }}</button>
+            } @else if (historyLoading() && !history().length) {
+              <p role="status">{{ 'feature.loading.history' | tr }}</p>
+            } @else if (!history().length) {
+              <p>{{ 'feature.no.changes.yet' | tr }}</p>
+            }
+            @for (entry of history(); track entry.revision) {
+              <article>
+                <h5>{{ entry.editedBy }} · <time [attr.datetime]="entry.editedAt">{{ entry.editedAt | appDate: 'medium' }}</time></h5>
+                <div class="comparison">
+                  <div class="values"><strong>{{ 'feature.previous.values' | tr }}</strong>
+                    <ng-container *ngTemplateOutlet="list; context: { $implicit: entry.previous }" />
+                  </div>
+                  <div class="values"><strong>{{ 'feature.saved.values' | tr }}</strong>
+                    <ng-container *ngTemplateOutlet="list; context: { $implicit: entry.current }" />
+                  </div>
+                </div>
+              </article>
+            }
+            <div class="actions">
+              @if (nextRevision() !== null && !historyLoading() && !historyError()) {
+                <button type="button" (click)="loadHistory(nextRevision())">{{ 'feature.show.older.changes' | tr }}</button>
+              }
+              <button type="button" class="wide" data-routine-close-history aria-controls="routines-history" [attr.aria-expanded]="true"
+                (click)="closeHistory()">{{ 'essentials.history.close' | tr }}</button>
+            </div>
           </div>
+        } @else {
+          @for (home of households(); track home.ownerId) {
+            @if (home.shared; as agreed) {
+              <!-- An agreed version (frame 819:1225). -->
+              <h4 class="panel-heading">{{ home.isMine ? ('feature.my.shared.routine' | tr) : ('essentials.copy.ownerSharedRoutine' | tr: { name: home.ownerName }) }}</h4>
+              <p class="muted">{{ 'essentials.routines.agreedHelp' | tr }}</p>
+              <ng-container *ngTemplateOutlet="list; context: { $implicit: agreed.values }" />
+              <div class="actions"><button type="button" class="wide" data-routine-share [disabled]="householdSaving()" (click)="updateHousehold(home, 'stop')">{{ 'feature.stop.sharing' | tr }}<span class="visually-hidden">{{ home.isMine ? ('essentials.routines.ofMine' | tr) : ('essentials.routines.ofOwner' | tr: { name: home.ownerName }) }}</span></button></div>
+            }
+          }
+          @if (saved.values.entries.length) {
+            <p class="intro">{{ 'feature.shared.routines.for.both.homes' | tr }}</p>
+            <ng-container *ngTemplateOutlet="list; context: { $implicit: saved.values, rowMarks: marks, editable: 'shared' }" />
+            <div class="actions end">
+              <button type="button" class="history-button" data-routine-history [attr.aria-expanded]="false" aria-controls="routines-history"
+                (click)="toggleHistory()"><app-icon name="history" [size]="18" />{{ 'feature.history' | tr }}</button>
+            </div>
+          } @else {
+            <!-- Empty Shared (frame 819:787): what to do, then one Add routine. -->
+            <h4 class="panel-heading">{{ 'essentials.routines.sharedEmpty' | tr }}</h4>
+            <p class="muted body">{{ 'essentials.routines.sharedEmptyHelp' | tr }}</p>
+          }
           <p role="status">{{ notice() }}</p>
           <div class="add-row"><button type="button" data-routine-add (click)="startAdd('shared')">{{ 'essentials.routines.add' | tr }}</button></div>
         }
-        <div id="routines-history" [hidden]="!historyOpen() || editing() || adding() !== null">
-          <h4>{{ 'feature.routines.history' | tr }}</h4>
-          @if (historyError()) {
-            <p role="alert">{{ 'feature.history.couldn.t.be.loaded' | tr }}</p>
-            <button type="button" (click)="loadHistory(nextRevision())">{{ 'feature.try.again' | tr }}</button>
-          } @else if (historyLoading()) {
-            <p role="status">{{ 'feature.loading.history' | tr }}</p>
-          } @else if (!history().length) {
-            <p>{{ 'feature.no.changes.yet' | tr }}</p>
-          }
-          @for (entry of history(); track entry.revision) {
-            <article>
-              <h5>{{ entry.editedBy }} · <time [attr.datetime]="entry.editedAt">{{ entry.editedAt | appDate: 'medium' }}</time></h5>
-              <div class="comparison">
-                <div><strong>{{ 'feature.previous.values' | tr }}</strong>
-                  <ng-container *ngTemplateOutlet="list; context: { $implicit: entry.previous }" />
-                </div>
-                <div><strong>{{ 'feature.saved.values' | tr }}</strong>
-                  <ng-container *ngTemplateOutlet="list; context: { $implicit: entry.current }" />
-                </div>
-              </div>
-            </article>
-          }
-          @if (nextRevision() !== null && !historyLoading() && !historyError()) {
-            <button type="button" (click)="loadHistory(nextRevision())">{{ 'feature.show.older.changes' | tr }}</button>
-          }
-        </div>
       } @else if (error()) {
+        <p role="alert">{{ error() }}</p>
         <button type="button" (click)="load()">{{ 'feature.try.again' | tr }}</button>
       } @else {
         <p role="status">{{ 'feature.loading.routines' | tr }}</p>
@@ -203,7 +229,7 @@ class SharedEditForm {
       @if (values.entries.length) {
         <ul class="routines">
           @for (entry of values.entries; track entry.id) {
-            <li class="row" [class.row--updated]="rowMarks?.updated(entry.id)" (appOnScreen)="rowMarks?.rowOnScreen(entry.id)">
+            <li class="row list-row" [class.row--updated]="rowMarks?.updated(entry.id)" (appOnScreen)="rowMarks?.rowOnScreen(entry.id)">
               <div class="routine">
                 <strong>{{ entry.title }}</strong>@if (rowMarks?.updated(entry.id)) { <span class="updated">{{ 'feature.updated' | tr }}</span> }
                 @if (entry.details) { <p>{{ entry.details }}</p> }
@@ -222,7 +248,6 @@ class SharedEditForm {
       <form [formGroup]="addForm" (ngSubmit)="submitAdd()">
         <fieldset [disabled]="addSaving()">
           <legend>{{ 'essentials.routines.add' | tr }}</legend>
-          <p>{{ (adding() === 'mine' ? 'essentials.routines.addMine' : 'essentials.routines.addShared') | tr }}</p>
           <label>{{ 'essentials.routines.name' | tr }} <input formControlName="title" data-routine-start required [maxLength]="titleLimit" /></label>
           <label>{{ 'essentials.routines.details' | tr }} <textarea formControlName="details" [maxLength]="detailsLimit"></textarea></label>
           <fieldset class="child-picker">
@@ -242,7 +267,7 @@ class SharedEditForm {
           }
           <div class="actions">
             <button type="submit" [disabled]="addForm.invalid || !addTargets().length">
-              {{ addSaving() ? ('feature.saving' | tr) : ('essentials.routines.save' | tr) }}
+              {{ addSaving() ? ('feature.saving' | tr) : addError() ? ('feature.retry' | tr) : ('feature.save' | tr) }}
             </button>
             <button type="button" (click)="cancelAdd()">{{ 'feature.cancel' | tr }}</button>
           </div>
@@ -250,7 +275,7 @@ class SharedEditForm {
       </form>
     </ng-template>
   `,
-  styleUrl: './routines-section.component.css',
+  styleUrls: ['../../essentials-rows.css', './routines-section.component.css'],
 })
 export class RoutinesSection extends RevisionedSection<RoutinesView, RoutinesValues, RoutinesHistoryPage['entries'][number]> {
   /** The family's children, to add a routine to several at once; this child alone when not given. */
@@ -362,6 +387,12 @@ export class RoutinesSection extends RevisionedSection<RoutinesView, RoutinesVal
     const id = this.editingId();
     super.cancel();
     this.focusEditButton(id);
+  }
+
+  /** Close history and put focus back on the History button it replaced (frame 820:823). */
+  protected closeHistory(): void {
+    this.historyOpen.set(false);
+    this.focusAfterRender('[data-routine-history]');
   }
 
   protected startAdd(list: RoutineList): void {

@@ -6,6 +6,7 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { Api, ChildSession, DeviceProfiles, FamilySummary, Me } from '../api/api';
 import { AppearanceService } from '../theme/appearance.service';
 import { ProfilePhotos } from '../profile-photos/profile-photos';
+import { OfflineScheduleStore } from '../offline/offline-schedule';
 
 const PICKER_SET_ASIDE_KEY = 'parenthesis.pickerSetAside';
 
@@ -15,6 +16,15 @@ function readSetAside(): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether a failed request means the server couldn't be reached at all (#815): no answer (status 0), or the service
+ * worker's own 504, which it gives for any request it can't send while offline. A gateway timeout from the hosting
+ * platform is treated the same: either way, nothing can be read from the server right now.
+ */
+export function unreachable(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && (error.status === 0 || error.status === 504);
 }
 
 /** `signed-in` is a parent's account; `child` is a child signed in with their PIN on a registered device. */
@@ -42,6 +52,14 @@ export class AuthStore {
   readonly currentFamily = computed(() => this.families()?.[0] ?? null);
   /** "Who's using Parenthesis?" for this browser, when it's a registered device; null otherwise. */
   readonly device = signal<DeviceProfiles | null>(null);
+  private readonly unregisteredDevice = signal(false);
+  readonly deviceConfirmedUnregistered = this.unregisteredDevice.asReadonly();
+  private deviceLookup = 0;
+  /**
+   * The server couldn't be reached when the app started (no connection, #815): the app then shows the offline screen,
+   * with this device's saved schedule if there is one, instead of sign-in.
+   */
+  readonly unreachable = signal(false);
   /**
    * Set when a parent signs out of a browser that is another parent's shared device (#405): this tab then goes to
    * sign-in and doesn't show that device's picker (with the other parent's name and photo) until someone signs in
@@ -58,6 +76,7 @@ export class AuthStore {
 
   private readonly photos = inject(ProfilePhotos);
   private readonly calendarCache = inject(CalendarCache);
+  private readonly offlineSchedule = inject(OfflineScheduleStore);
   /** The family whose photos the viewer sees: the parent's current family, or the signed-in child's. */
   private readonly photoFamily = computed(() =>
     this.status() === 'child' ? (this.child()?.familyId ?? null) : this.status() === 'signed-in' ? (this.currentFamily()?.id ?? null) : null,
@@ -75,18 +94,22 @@ export class AuthStore {
   async initialize(): Promise<void> {
     // These don't depend on each other, so they go together: after a cold start each round trip is slow (#415). The
     // signed-in parent's families are fetched as soon as they're known, ready for the first page's guard.
-    // Without the picker, sign-in still works; the device is simply treated as unregistered.
+    // Without the picker, sign-in still works, but offline caching requires a confirmed unregistered device.
     const device = this.loadDevice().catch(() => this.device.set(null));
     try {
       await Promise.all([
         this.api.antiforgery(),
         this.loadSession().then(() => (this.status() === 'signed-in' ? this.loadFamilies().then(() => undefined, () => undefined) : undefined)),
       ]);
-    } catch {
-      this.setUser(null); // API unreachable: treat as signed out; pages show their own errors.
+    } catch (error) {
+      // API unreachable: treat as signed out; pages show their own errors. With no connection at all, the offline
+      // screen shows instead (#815), and the saved schedule is kept: only signing out removes it.
+      this.unreachable.set(unreachable(error));
+      this.setUser(null);
       await device;
       return;
     }
+    this.unreachable.set(false);
     await device;
   }
 
@@ -175,6 +198,9 @@ export class AuthStore {
   /** "Yes, this is a shared family device." The parent stays signed in: no second password prompt (#153). */
   async setUpSharedDevice(familyId: string, name: string, pin: string | null): Promise<void> {
     await this.api.setUpSharedDevice(familyId, name, pin);
+    this.deviceLookup++;
+    this.unregisteredDevice.set(false);
+    this.offlineSchedule.clear();
     this.setPickerAside(false);
     const key = this.declinedKey();
     try {
@@ -197,6 +223,7 @@ export class AuthStore {
     try {
       await this.api.switchProfile();
     } finally {
+      this.offlineSchedule.clear();
       this.setUser(null);
       this.setPickerAside(leaving);
       await this.api.antiforgery().catch(() => undefined);
@@ -207,6 +234,9 @@ export class AuthStore {
   /** Makes this browser a child's own tablet. Any session on it ends, so it starts at the picker. */
   async pairDevice(code: string, deviceName: string): Promise<{ childId: string; childFirstName: string }> {
     const paired = await this.api.pairDevice(code, deviceName);
+    this.deviceLookup++;
+    this.unregisteredDevice.set(false);
+    this.offlineSchedule.clear();
     this.setUser(null);
     this.setPickerAside(false);
     await this.api.antiforgery();
@@ -220,6 +250,8 @@ export class AuthStore {
     try {
       await this.api.logout();
     } finally {
+      // The saved offline schedule (#815) leaves with the parent, even if the server couldn't be told.
+      this.offlineSchedule.clear();
       this.setUser(null);
       this.setPickerAside(leaving);
       await this.api.antiforgery().catch(() => undefined);
@@ -231,6 +263,7 @@ export class AuthStore {
   async deleteAccount(password: string): Promise<void> {
     const leaving = this.leavingAnotherParentsDevice();
     await this.api.deleteAccount(password);
+    this.offlineSchedule.clear();
     this.setUser(null);
     this.setPickerAside(leaving);
     await this.api.antiforgery().catch(() => undefined);
@@ -251,13 +284,21 @@ export class AuthStore {
 
   /** Refreshes this device's picker, for example after a parent sets it up or resets a child's PIN. */
   async loadDevice(): Promise<DeviceProfiles | null> {
+    const lookup = ++this.deviceLookup;
     try {
-      this.device.set(await this.api.deviceProfiles());
-    } catch (error) {
-      if (!(error instanceof HttpErrorResponse && error.status === 404)) {
-        throw error;
+      const device = await this.api.deviceProfiles();
+      if (lookup === this.deviceLookup) {
+        this.unregisteredDevice.set(false);
+        this.device.set(device);
+        this.offlineSchedule.clear();
       }
-      this.device.set(null); // Not a registered device.
+    } catch (error) {
+      const unregistered = error instanceof HttpErrorResponse && error.status === 404;
+      if (lookup === this.deviceLookup) {
+        this.unregisteredDevice.set(unregistered);
+        if (unregistered) this.device.set(null);
+      }
+      if (!unregistered) throw error;
     }
     return this.device();
   }
@@ -268,6 +309,8 @@ export class AuthStore {
       this.setUser(await this.api.me());
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
+        // Not signed in here any more (signed out elsewhere, or the session expired): no schedule stays behind.
+        this.offlineSchedule.clear();
         this.setUser(null);
         return;
       }
@@ -306,6 +349,11 @@ export class AuthStore {
   private setUser(user: Me | null): void {
     if (user) {
       this.setPickerAside(false); // Someone signed in again: the next sign-out decides afresh.
+      this.unreachable.set(false);
+      const saved = this.offlineSchedule.savedFor();
+      if (saved !== null && saved !== user.id) {
+        this.offlineSchedule.clear(); // Another parent's saved schedule never stays beside this one's.
+      }
     }
     this.user.set(user);
     this.child.set(null);
@@ -320,6 +368,7 @@ export class AuthStore {
 
   private setChild(child: ChildSession): void {
     this.setPickerAside(false);
+    this.offlineSchedule.clear(); // A child's session never sits beside a parent's saved schedule.
     this.user.set(null);
     this.child.set(child);
     this.families.set(null);

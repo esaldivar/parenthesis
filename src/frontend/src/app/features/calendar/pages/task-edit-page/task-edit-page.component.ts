@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Api, SharedTask } from '../../../../core/api/api';
 import { generalMessage, toProblem } from '../../../../core/api/problem';
 import { AuthStore } from '../../../../core/auth/auth.store';
-import { FORM_STYLES } from '../../../auth/form-styles';
+import { FORM_STYLES } from '../../../../shared/styles/form-styles';
 import { TaskForm } from '../../components/task-form/task-form.component';
 
 /** Edit a task and its checklist (#177): at once, with no approval. */

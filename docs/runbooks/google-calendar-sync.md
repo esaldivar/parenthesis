@@ -9,7 +9,7 @@ Owner decisions (October 30, 2026): the option lives under Settings, not on the 
 scope; refresh tokens encrypted at rest and never logged; Google's free quota.
 
 ## How it works
-- **Scope:** only `https://www.googleapis.com/auth/calendar.app.created`. Parenthesis can make secondary calendars
+- **Calendar data scope:** `https://www.googleapis.com/auth/calendar.app.created`. Parenthesis can make secondary calendars
   and manage the ones it made. It can't see the parent's other calendars or their events. Since #642 it also
   asks for `openid email`, only so Parenthesis knows which Google account was connected: every Google integration a
   parent turns on must use the same account (see [google-sign-in.md](google-sign-in.md)). This is separate from
@@ -50,8 +50,8 @@ Use the existing project `parenthesis-dev` for development. Production can use t
    - **User type: External.** Publishing status stays **Testing** for development.
    - App name **Parenthesis**, support email and developer contact: the owner's address.
    - **Authorized domains:** `parenthesisfamily.com`.
-   - **Data access → Add scopes:** add `.../auth/calendar.app.created` only ("Make secondary Google calendars, and
-     see, create, change, and delete events on them").
+   - **Data access → Add scopes:** add `.../auth/calendar.app.created` ("Make secondary Google calendars, and
+     see, create, change, and delete events on them") and the `openid email` identity scopes used for account matching.
    - **Audience → Test users:** add each Google account that will try it (up to 100 while unverified). They'll see an
      "unverified app" warning first; that's expected in Testing.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
@@ -95,14 +95,38 @@ Locally: `dotnet user-secrets set GoogleCalendar:ClientId "<id>"` and `GoogleCal
    under [Google Account → Third-party connections](https://myaccount.google.com/connections).
 
 ## 4. Before public launch: Google verification
-The Calendar scopes are **sensitive**, so Google must verify the app before anyone outside the test-user list can
-connect. It's free and can take days to weeks.
+The [November 5 console record](google-photos-export.md) lists `calendar.app.created` as **non-sensitive**.
+Before changing the publishing status, confirm the Calendar and identity scope classifications under **Data access**
+in the project being released. Record the date and result in [#643](https://github.com/esaldivar/parenthesis/issues/643).
+Keep the integration limited to test users until the owner has verified domain ownership, branding, and any scope
+review indicated by the console.
 - A public **privacy policy** at a page on `parenthesisfamily.com` that says what Parenthesis sends to Google (confirmed
-  event titles, times, places and the parent's own notes) and that it reads nothing back. The privacy notice doesn't
-  exist yet (TODO.md).
+  event titles, times, places and the parent's own notes) and that it reads nothing back. Verify the live `/privacy`
+  page against that requirement.
 - The home page and privacy policy on the **verified domain** `parenthesisfamily.com` (Search Console verification by
   the owner).
-- A short **demo video** of connecting and of what the scope is used for, and the scope justification: "Parenthesis
+- If scope review is required, prepare a short **demo video** and the scope justification: "Parenthesis
   creates one secondary calendar and writes the family's confirmed events to it. It never reads the user's other
   calendars."
-- Then **Publish app** on the consent screen and submit for verification.
+- The owner handles publishing status and submits any required verification in the Google Auth Platform console.
+
+### Evidence record (#643)
+What's been checked, and how. Console readings need the owner signed in to Google Cloud; nothing here is inferred.
+
+| Item | Status | Evidence / date |
+|---|---|---|
+| Calendar scope tier | **Non-sensitive**, so no Calendar scope review | December 2, 2026, owner's Data Access screenshot in `parenthesis-dev`: `calendar.app.created` under the non-sensitive list (also November 5, 2026). Re-read in the production project if it differs |
+| Photos scope tier | **Sensitive**, no restricted scopes | December 2, 2026, same screenshot: `photoslibrary.appendonly` is the only sensitive scope; the restricted list is empty |
+| Identity scopes (`openid email`) for account matching | Not listed on the Data Access page | December 2, 2026, same screenshot. Google treats them as basic, non-sensitive scopes; #642, PR #792 |
+| Scopes the code asks for | Match this runbook | December 4, 2026, `release/0.5.0` (`ea7917f`): Calendar asks for `calendar.app.created openid email`, Photos for `photoslibrary.appendonly openid email`, both with `include_granted_scopes=false`, offline access and PKCE; sign-in asks for `openid email profile` only ([google-sign-in.md](google-sign-in.md)). The sign-in runbook says to list `openid`, `email` and `profile` on the consent screen, and the December 2 Data Access screenshot shows none of them: the owner adds them or confirms Google lists them elsewhere |
+| Domain ownership of `parenthesisfamily.com` | **Not verified** | December 2 and again December 4, 2026: the root domain's TXT records hold only SPF and Brevo, no `google-site-verification` record (DNS-over-HTTPS lookup). Tracked in #111 |
+| Home page and privacy policy on the verified domain | **Not reachable** | December 2 and again December 4, 2026: `parenthesisfamily.com` has no A record (DNS answers with the zone's SOA only), so `/` and `/privacy` don't load. Production isn't set up yet |
+| Public home page in the app | **Built**, on the development site since release PR #829 (December 4, 2026) | Signed-out browsers get a landing page that describes Parenthesis, says what Google data it uses for sign-in, Calendar and Photos, and links the privacy notice (#804, PR #808; disclosure #813, PR #814). Checked in the code and its Vitest specs on `release/0.5.0`; not loaded live from Claude's cloud session, whose network can't reach the site |
+| Privacy notice content | Covers Calendar, Photos, sign-in and Limited Use on the development site | December 2, 2026, `dev.parenthesisfamily.com/privacy` (updated November 30, 2026). "Your choices and rights" named only Google Calendar's disconnect. December 4, 2026: the #643 re-check PR adds Google Photos' connect and disconnect there in English and Spanish, with a spec, and dates the notice December 4, 2026 |
+| Brand verification | **Not started**: Google says it isn't required while in Testing | December 2, 2026, owner's Branding screenshots in `parenthesis-dev`: app name Parenthesis, logo uploaded, authorized domain `parenthesisfamily.com`; home page, privacy policy and terms of service links empty. Later the same day the owner set the home page to `https://dev.parenthesisfamily.com` and the privacy policy to `https://dev.parenthesisfamily.com/privacy` (fine while in Testing). Can't pass with those: they're on the `dev.` host, and the domain isn't verified yet (on December 2 the dev home page also went straight to sign-in; since December 4 it shows the public landing page). Brand verification needs a public home page that describes Parenthesis and links the privacy policy, on the verified domain |
+| Terms of service page | **Draft only**: leave Google's terms link empty | No `/terms` route on December 2, 2026. Since PR #807 (#803) `/terms` exists, but it says "Draft for review. These terms are not in effect." until owner and counsel review. Google's form treats the link as optional, so add it only once the terms are final |
+| Publishing status | **Testing**: 3 test users, 0 other users, of the 100-user cap | December 2, 2026, owner's Audience screenshot in `parenthesis-dev` (test accounts not recorded here) |
+| Calendar scope review | Not needed | Scope is non-sensitive (above) |
+| Revoked access, deleted calendar, declined consent, disconnect | Pass with a fake Google | Integration tests in `GoogleCalendarSyncTests` and `GooglePhotosExportTests`, green on `release/0.5.0` CI (backend job, run 46794757975, December 2, 2026; again run 47261501285 on `ea7917f`, December 4, 2026) |
+| Reconnect behavior in the code | Matches section "Stopping" | December 4, 2026 review: a refresh answered 400 `invalid_grant` or 401, a 401 from the API, or an unreadable stored token stops the copy and Settings shows **NeedsReconnect** (`AccessRevoked`); a missing calendar shows `CalendarRemoved`; Photos pauses exports the same way. A 403 is retried each pass as a likely rate limit, so a Calendar API switched off in the console would only log a warning: keep the API enabled in every project that has the client |
+| Token expiry and revoked access with real Google | **Not tested** | Needs synthetic Google test accounts on the development site (section 3 here; Photos tracker) |

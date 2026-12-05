@@ -45,7 +45,7 @@ function requiredForContact(control: AbstractControl): ValidationErrors | null {
   selector: 'app-medical-providers-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, AppDatePipe, Icon, NgTemplateOutlet, ReactiveFormsModule, OnScreen],
-  styleUrl: './medical-providers-section.component.css',
+  styleUrls: ['../../essentials-rows.css', './medical-providers-section.component.css'],
   template: `
     <section aria-labelledby="medical-heading">
       <button type="button" class="back" #backButton (click)="editing() ? cancel() : back.emit()" [disabled]="saving()">
@@ -65,7 +65,7 @@ function requiredForContact(control: AbstractControl): ValidationErrors | null {
         @if (!editing()) {
           @if (!saved.providers.length) { <p>{{ 'feature.no.medical.providers.added.yet' | tr }}</p> }
           @for (provider of saved.providers; track provider.id) {
-            <article class="provider" [attr.aria-labelledby]="'provider-' + provider.id" (appOnScreen)="marks.rowOnScreen(provider.id)">
+            <article class="provider list-row" [attr.aria-labelledby]="'provider-' + provider.id" (appOnScreen)="marks.rowOnScreen(provider.id)">
               <div class="details">
                 <p class="type">
                   <span class="badge">{{ provider.specialty || optionLabel(provider.type, locale.locale()) }}</span>

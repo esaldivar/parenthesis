@@ -24,6 +24,18 @@ import { BottomNav } from '../../../shared/directives/overlay/bottom-nav-clearan
 import { SharedRecordsAttentionStore } from '../../shared-records/shared-records-attention.store';
 
 import { Feedback } from '../../feedback/feedback';
+import { SkipLink } from '../../../shared/directives/skip-link/skip-link';
+import { OfflineBanner } from '../../offline/offline-banner';
+
+/** Where the website walkthrough (#817) points for each destination; More on a phone holds the last three. */
+const TOUR_TARGETS: Readonly<Record<string, string>> = {
+  '/calendar': 'calendar',
+  '/messages': 'messages',
+  '/shared-records': 'records',
+  '/child-essentials': 'essentials',
+  '/memories': 'memories',
+  '/more': 'records essentials memories',
+};
 
 const IGNORE_QUERY = { queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' } as const;
 const HOME_ACTIVE: IsActiveMatchOptions = { paths: 'exact', ...IGNORE_QUERY };
@@ -36,7 +48,7 @@ const SECTION_ACTIVE: IsActiveMatchOptions = { paths: 'subset', ...IGNORE_QUERY 
 @Component({
   selector: 'app-parent-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule, Icon, Logo, Leaves, Avatar, ToastHost, BottomNav, NgComponentOutlet, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule, Icon, Logo, Leaves, Avatar, ToastHost, BottomNav, NgComponentOutlet, TranslatePipe, SkipLink, OfflineBanner],
   templateUrl: './parent-shell.html',
   styleUrl: './parent-shell.scss',
 })
@@ -50,6 +62,9 @@ export class ParentShell {
     return path === '/' ? HOME_ACTIVE : SECTION_ACTIVE;
   }
   protected readonly feedback = inject(Feedback);
+  protected tourTarget(path: string): string | null {
+    return TOUR_TARGETS[path] ?? null;
+  }
   protected readonly auth = inject(AuthStore);
   /** The account corner shows the parent's own photo on every screen size (#388). */
   protected readonly photos = inject(ProfilePhotos);
@@ -91,6 +106,11 @@ export class ParentShell {
   /** Messages fill the screen on phones, as in the M4 mockups: no top bar or bottom navigation there. */
   protected readonly onMessages = computed(() => /^\/messages(\/|$)/.test(this.url().split(/[?#]/)[0]));
   /** Shared records fill the screen on phones too; on desktop they keep the top bar and the chat bar. */
+  protected readonly usesPageContainerGutters = computed(() => {
+    const page = this.router.parseUrl(this.url()).root.children[PRIMARY_OUTLET]?.segments[0]?.path;
+    return page === 'child-essentials' || page === 'notifications';
+  });
+
   protected readonly fullScreen = computed(() => this.onMessages() || this.url().split(/[?#]/)[0] === '/shared-records');
 
   /** PLACEHOLDER: sample-only unread count for a navigation item; always 0 for real data (no unread API yet). */

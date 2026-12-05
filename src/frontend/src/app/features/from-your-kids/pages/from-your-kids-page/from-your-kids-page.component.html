@@ -5,7 +5,7 @@
     <header class="intro">
       <h1 id="kids-title" class="title-ribbon" tabindex="-1" #viewHeading>
         @if (locale.locale() === 'en') {
-          <img [src]="section() === 'diary' ? '/art/from-your-kids/diary-title-clean.png' : '/art/from-your-kids/hand-lettered-title.webp'" alt="" width="279" height="52" />
+          <img src="/art/from-your-kids/diary-title-clean.png" alt="" width="279" height="93" />
         }
         <span [class.visually-hidden]="locale.locale() === 'en'">{{ 'feature.from.your.kids' | tr }}</span>
       </h1>

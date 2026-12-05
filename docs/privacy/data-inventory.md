@@ -31,6 +31,11 @@ survives Google's cross-site redirect back (#642, #768); it holds only a random 
 | `parenthesis.pendingInvitation` | local | Invitation token across sign-up | Cleared on use, 7 days max | `pending-invitation.ts` |
 | `parenthesis.parentPinReset` | session | PIN reset token during the flow | Cleared on use or tab close | `parent-pin-reset-page.component.ts` |
 | `parenthesis.pickerSetAside` | session | Keeps the tab on sign-in after another parent signs out of someone's shared device (#405) | Cleared at the next sign-in or tab close | `auth.store.ts` |
+| `parenthesis.offlineSchedule.account`, `parenthesis.offlineSchedule.v1:<userId>` | local | The signed-in parent's confirmed parenting time for the next 28 days (times, locations, parents' and children's first names; no notes) and its last sync time, for the offline screen (#815). Only in a parent's own browser: never on a registered shared device or child tablet | Until sign-out, switch profile, a different account signing in, or a 401; replaced by each successful refresh | `offline-schedule.ts`, `offline-schedule-sync.ts` |
+
+The service worker (#815, `ngsw-worker.js`) keeps the app's own files (scripts, styles, fonts, images) in the browser's
+Cache Storage so the app opens offline. It never stores API responses or family data (`ngsw-config.json` has no data
+groups).
 
 Every item is strictly necessary or stores a choice the person made, so no consent banner is used.
 `src/frontend/src/app/features/privacy/storage-inventory.spec.ts` fails when a new file or key touches browser storage or
@@ -57,6 +62,7 @@ No analytics, advertising, third-party scripts or third-party fonts are loaded i
 | Data | Who | Kept |
 |---|---|---|
 | Name, email, password hash, parent PIN hash, profile photo | Parent | Until account deletion |
+| Website walkthrough outcome (#817): "Completed" or "Skipped", in `identity.user_tokens` | Parent | Until account deletion |
 | Family name, time zone, memberships, invitations | Family | Until the family closes; invitations expire after 7 days |
 | Child first name, status, PIN hash, profile photo, settings | Child (set up by a parent) | Until the family closes or a parent asks |
 | Events, tasks, reminders, unavailable time, locations | Family | Until deleted or the family closes |

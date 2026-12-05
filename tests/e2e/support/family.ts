@@ -14,9 +14,9 @@ export interface Family {
   dispose(): Promise<void>;
 }
 
-/** A parent with a family and nobody else yet. */
-export async function soloParent(displayName = 'Dad') {
-  const dad = await ApiSession.parent(displayName);
+/** A parent with a family and nobody else yet. `walkthrough: 'unseen'` keeps their first-sign-in tour (#817). */
+export async function soloParent(displayName = 'Dad', options: { walkthrough?: 'seen' | 'unseen' } = {}) {
+  const dad = await ApiSession.parent(displayName, undefined, options);
   const family = await dad.json<{ id: string }>(dad.post('/api/families', { name: FAMILY_NAME, timeZone: TIME_ZONE }));
   return { dad, familyId: family.id };
 }
@@ -25,8 +25,10 @@ export async function soloParent(displayName = 'Dad') {
  * Dad and Mom, both parents of the Rivera Family, with Kai approved by both (ADR-0006). Optionally Kai has a PIN and
  * Dad's API session is set up as a shared family device (with Dad's parent PIN), which the profile picker needs.
  */
-export async function familyWithKai(options: { pin?: boolean; householdDevice?: boolean } = {}): Promise<Family> {
-  const { dad, familyId } = await soloParent('Dad');
+export async function familyWithKai(
+  options: { pin?: boolean; householdDevice?: boolean; walkthrough?: 'seen' | 'unseen' } = {},
+): Promise<Family> {
+  const { dad, familyId } = await soloParent('Dad', { walkthrough: options.walkthrough });
   const kai = await dad.json<{ id: string; changeRequestId: string }>(
     dad.post(`/api/families/${familyId}/children`, { firstName: 'Kai' }),
   );

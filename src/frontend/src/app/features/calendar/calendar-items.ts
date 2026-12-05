@@ -5,7 +5,7 @@ import { CalendarPaletteKey, parentPalette } from './calendar-palette';
 import { IconName } from '../../shared/components/icon/icon';
 import { LocalDateTime, PlainDate } from '../../core/dates/plain-date';
 import { addDays, daysBetween } from '../../core/dates/dates';
-import { lastDate, toFamilyLocal } from './time';
+import { lastDate, toFamilyLocal } from '../../core/dates/family-time';
 
 /**
  * How an item reads on the calendar. Activities cover school, medical, dental, birthdays and the rest. Reminders
@@ -133,7 +133,7 @@ function statusOf(event: CalendarEvent): ItemStatus {
 export function toItems(
   events: readonly CalendarEvent[],
   members: readonly FamilyMember[],
-  children: readonly Child[],
+  children: readonly Pick<Child, 'id' | 'firstName'>[],
   timeZone: string,
   locale: AppLocale = 'en',
 ): CalendarItem[] {
@@ -177,7 +177,7 @@ export function toItems(
       beforeCoParentJoined: event.confirmedBeforeCoParentJoined,
       children: event.childIds
         .map((id) => children.find((c) => c.id === id))
-        .filter((c): c is Child => !!c)
+        .filter((c): c is Pick<Child, 'id' | 'firstName'> => !!c)
         .map((c) => ({ id: c.id, name: c.firstName }))
         .sort((a, b) => a.name.localeCompare(b.name)),
       parents: shownParents,

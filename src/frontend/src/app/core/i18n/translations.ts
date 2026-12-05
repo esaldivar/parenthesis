@@ -1,13 +1,32 @@
-import { essentialsTranslations } from './essentials-translations';
-import { featureTranslations } from './feature-translations';
-import { googleTranslations } from './google-translations';
-import { inject, Pipe, PipeTransform } from '@angular/core';
+import { inject, isDevMode, Pipe, PipeTransform, signal } from '@angular/core';
+import type { AppTranslations } from './app-translations';
 import { LocaleService } from './locale.service';
+import { publicTranslations } from './public-translations';
 
+/** The catalog in the initial bundle. The feature catalogs load on demand (#763); see loadAppTranslations. */
 export const translations = {
-  ...featureTranslations,
-  ...essentialsTranslations,
-  ...googleTranslations,
+  ...publicTranslations,
+  'help.menu': ['Help', 'Ayuda'],
+  'help.getHelp': ['Get help', 'Obtener ayuda'],
+  'help.title': ['Help & Support', 'Ayuda y soporte'],
+  'help.faq': ['Frequently asked questions', 'Preguntas frecuentes'],
+  'help.signInQuestion': ['How do I sign in or recover my account?', '¿Cómo inicio sesión o recupero mi cuenta?'],
+  'help.signInAnswer': ['Sign in with your email and password or continue with your linked Google account. To reset an email password, select “Forgot your password?” on the sign-in page and follow the link we send you.', 'Inicia sesión con tu correo y contraseña o continúa con tu cuenta de Google vinculada. Para restablecer tu contraseña, selecciona «¿Olvidaste tu contraseña?» en la página de inicio de sesión y sigue el enlace que te enviamos.'],
+  'help.inviteQuestion': ['How do I invite my co-parent?', '¿Cómo invito al otro padre o madre?'],
+  'help.inviteAnswer': ['Open Settings and find the Co-parent section. Enter their email address and send the invitation. They can accept it using the link in their email.', 'Abre Configuración y busca la sección «Otro padre o madre». Ingresa su correo electrónico y envía la invitación. Podrá aceptarla desde el enlace que reciba por correo.'],
+  'help.calendarQuestion': ['How do I find a shared calendar event?', '¿Cómo encuentro un evento compartido del calendario?'],
+  'help.calendarAnswer': ['Open Calendar and go to the date of the event. Select the event to see its details.', 'Abre el calendario y ve a la fecha del evento. Selecciona el evento para ver sus detalles.'],
+  'help.contact': ['Contact Support', 'Contactar a soporte'],
+  'help.contactHeading': ['Still need help?', '¿Necesitas más ayuda?'],
+  'help.supportTitle': ['Parenthesis Support', 'Soporte de Parenthesis'],
+  'help.replyEmail': ['Email for our reply', 'Correo para recibir nuestra respuesta'],
+  'help.supportMessage': ['How can we help?', '¿Cómo podemos ayudarte?'],
+  'help.sendRequest': ['Send support request', 'Enviar solicitud de soporte'],
+  'help.requestReceived': ['We received your support request.', 'Recibimos tu solicitud de soporte.'],
+  'help.replyConfirmation': ['We’ll reply to the email address you provided.', 'Te responderemos al correo electrónico que nos diste.'],
+  'help.requestFailed': ['We couldn’t send your request. Try again or use the email address on the Help page.', 'No pudimos enviar tu solicitud. Intenta de nuevo o usa el correo de la página de ayuda.'],
+  'help.close': ['Close', 'Cerrar'],
+  'help.emailInstructions': ['Tell us what happened and what you expected. Please leave out private family details.', 'Cuéntanos qué pasó y qué esperabas que pasara. Omite los datos familiares privados.'],
   'feedback.menu': ['Feedback', 'Comentarios'],
   'feedback.submit': ['Submit feedback', 'Enviar comentarios'],
   'feedback.send': ['Send feedback', 'Enviar comentarios'],
@@ -36,6 +55,7 @@ export const translations = {
   'signIn.forgot': ['Forgot your password?', '¿Olvidaste tu contraseña?'],
   'signIn.register': ['Create an account', 'Crear una cuenta'],
   'signIn.invalidCredentials': ["We couldn’t sign you in with that email and password. If you’ve just registered, confirm your email first.", 'No pudimos iniciar sesión con ese correo y contraseña. Si acabas de registrarte, primero confirma tu correo electrónico.'],
+  'route.landing': ['Co-parenting, organized together', 'La crianza compartida, organizada en equipo'],
   'auth.skip': ['Skip to main content', 'Ir al contenido principal'],
   'auth.privacy': ['Privacy', 'Privacidad'],
   'auth.language': ['Language', 'Idioma'],
@@ -214,6 +234,7 @@ export const translations = {
   'transcript.rangeTooLarge': ['That range has more than {count} messages. Choose a shorter range.', 'Ese rango tiene más de {count} mensajes. Elige un rango más corto.'],
   'transcript.saved': ['Saved {fileName}.', 'Se guardó {fileName}.'],
   'route.googlePhotos': ['Google Photos', 'Google Fotos'],
+  'route.terms': ['Terms of Service', 'Términos del servicio'],
   'route.joinFamily': ['Join your co-parent’s family', 'Únete a la familia del otro padre o madre'],
   'route.parentPin': ['Enter your parent PIN', 'Ingresa tu PIN de adulto'],
   'route.password': ['Enter your password', 'Ingresa tu contraseña'],
@@ -423,13 +444,15 @@ export const translations = {
   'essentials.routines.addError': ["The routine couldn’t be added. Try again.", "No se pudo agregar la rutina. Inténtalo de nuevo."],
   'essentials.routines.add': ["Add routine", "Agregar rutina"],
   'essentials.routines.edit': ["Edit routine", "Editar rutina"],
-  'essentials.routines.save': ["Save routine", "Guardar rutina"],
-  'essentials.routines.name': ["Routine", "Rutina"],
+  'essentials.routines.name': ["Routine name", "Nombre de la rutina"],
+  'essentials.routines.otherIntro': ["Routines used in the other home.", "Rutinas que se usan en el otro hogar."],
+  'essentials.routines.acceptHelp': ["Use this version of the routines in both homes.", "Usa esta versión de las rutinas en ambos hogares."],
+  'essentials.routines.agreedHelp': ["This agreed version is used in both homes.", "Esta versión acordada se usa en ambos hogares."],
+  'essentials.routines.sharedEmpty': ["No shared routines yet.", "Aún no hay rutinas compartidas."],
+  'essentials.routines.sharedEmptyHelp': ["Add a routine for both homes, or view the other parent’s routines.", "Agrega una rutina para ambos hogares o mira las rutinas del otro padre o madre."],
   'essentials.routines.details': ["Details (optional)", "Detalles (opcional)"],
   'essentials.routines.empty': ["No routines yet.", "Aún no hay rutinas."],
-  'essentials.routines.addShared': ["It’s added to the Shared routines both homes use.", "Se agrega a las rutinas compartidas que usan ambos hogares."],
-  'essentials.routines.addMine': ["It’s added to your routines at your home. Your co-parent can choose to use it in both homes.", "Se agrega a tus rutinas en tu hogar. El otro padre o madre puede elegir usarla en ambos hogares."],
-  'essentials.routines.mineIntro': ["Routines at your home. Your co-parent sees them and can choose to use them in both homes.", "Rutinas en tu hogar. El otro padre o madre las ve y puede elegir usarlas en ambos hogares."],
+  'essentials.routines.mineIntro': ["Routines for your home.", "Rutinas para tu hogar."],
   'essentials.routines.loadError': ["Household routines couldn’t be loaded.", "No se pudieron cargar las rutinas del hogar."],
   'essentials.routines.conflict': ["The routine was updated. Review the latest values before trying again.", "Se actualizó la rutina. Revisa los datos más recientes antes de volver a intentarlo."],
   'essentials.routines.saveError': ["The routine couldn’t be updated. Try again.", "No se pudo actualizar la rutina. Inténtalo de nuevo."],
@@ -447,6 +470,10 @@ export const translations = {
   'essentials.caregiver.updated': ["Shared caregivers updated.", "Se actualizaron los cuidadores compartidos."],
   'essentials.caregiver.conflict': ["The caregiver list was updated. Review the current list before trying again.", "Se actualizó la lista de cuidadores. Revísala antes de volver a intentarlo."],
   'essentials.caregiver.error': ["The caregiver update couldn’t be saved.", "No se pudo guardar el cambio del cuidador."],
+  'essentials.caregiver.saveFailed': ["Could not save. Your edits are preserved.", "No se pudo guardar. Tus cambios se conservan."],
+  'essentials.caregiver.loading': ["Loading caregiver information…", "Cargando la información de los cuidadores…"],
+  'essentials.caregiver.emptyTitle': ["No shared caregivers yet", "Aún no hay cuidadores compartidos"],
+  'essentials.caregiver.emptyHelp': ["Add a caregiver to share contact and care details.", "Agrega un cuidador para compartir sus datos de contacto y de cuidado."],
   'common.coParent': ['Your co-parent', 'El otro padre o madre'],
   'common.coParentLower': ['your co-parent', 'el otro padre o madre'],
   'common.otherParent': ['The other parent', 'El otro padre o madre'],
@@ -760,12 +787,61 @@ export const translations = {
   'dash.unavailable.other': ['{name} is unavailable', '{name} no está disponible'],
 } as const;
 
-export type TranslationKey = keyof typeof translations;
+export type TranslationKey = keyof typeof translations | keyof AppTranslations;
 
 type TranslationParams = Readonly<Record<string, string | number>>;
+type Entry = readonly [string, string];
+
+let appCatalog: Readonly<Record<string, Entry>> | null = null;
+let appCatalogRequest: Promise<void> | null = null;
+/** Bumped when the feature catalogs arrive, so pipes and computed text that missed a key render again. */
+const appCatalogRevision = signal(0);
+
+/**
+ * Loads the feature catalogs once. Routes outside the public pages wait for it together with their own code
+ * (withAppTranslations), so their text is there at first render and language switches stay instant. A failed
+ * download rejects the navigation, which shows the existing "This page couldn't load" recovery, and can be retried.
+ */
+export function loadAppTranslations(): Promise<void> {
+  appCatalogRequest ??= import('./app-translations').then(
+    (m) => {
+      appCatalog = m.appTranslations;
+      appCatalogRevision.update((revision) => revision + 1);
+    },
+    (error: unknown) => {
+      appCatalogRequest = null;
+      throw error;
+    },
+  );
+  return appCatalogRequest;
+}
+
+/** Wraps a lazy route loader so the route's code and the feature catalogs download in parallel. */
+export function withAppTranslations<T>(load: () => Promise<T>): () => Promise<T> {
+  return () => Promise.all([load(), loadAppTranslations()]).then(([loaded]) => loaded);
+}
+
+/** Tests only: forget the feature catalogs, to check what public pages render without them. */
+export function unloadAppTranslationsForTesting(): void {
+  appCatalog = null;
+  appCatalogRequest = null;
+  appCatalogRevision.update((revision) => revision + 1);
+}
+
+function lookup(key: TranslationKey): Entry | undefined {
+  return (translations as Readonly<Record<string, Entry>>)[key] ?? appCatalog?.[key];
+}
 
 export function translate(key: TranslationKey, locale: 'en' | 'es-419', params?: TranslationParams): string {
-  const entry = translations[key];
+  const entry = lookup(key);
+  if (!entry) {
+    // Only reachable if a page outside withAppTranslations uses feature text. Render nothing rather than a raw key,
+    // fetch the catalogs, and re-render through the revision signal when they arrive.
+    appCatalogRevision();
+    if (isDevMode()) console.error(`Translation "${key}" is not in the initial catalog. Load it with withAppTranslations.`);
+    void loadAppTranslations().catch(() => undefined);
+    return '';
+  }
   const template = (locale === 'es-419' ? entry[1] : entry[0]) || entry[0];
   return params ? template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
     Object.hasOwn(params, name) ? String(params[name]) : placeholder,

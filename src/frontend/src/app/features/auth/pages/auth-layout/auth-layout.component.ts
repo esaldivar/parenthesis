@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@ang
 import { LocaleService, AppLocale } from '../../../../core/i18n/locale.service';
 import { TranslatePipe } from '../../../../core/i18n/translations';
 import { Logo } from '../../../../shared/components/brand/logo';
+import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
 
 /**
  * A calm, single-column frame for signing in, registering and setting up a family. Provisional layout from the
@@ -11,9 +12,10 @@ import { Logo } from '../../../../shared/components/brand/logo';
 @Component({
   selector: 'app-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, TranslatePipe, SkipLink],
+  host: { '[class.document-layout]': 'documentLayout' },
   template: `
-    <a class="skip-link" href="#auth-main">{{ 'auth.skip' | tr }}</a>
+    <a class="skip-link" appSkipLink href="#auth-main">{{ 'auth.skip' | tr }}</a>
     <header class="auth-header">
       <a [routerLink]="wide ? '/' : '/sign-in'" aria-label="Parenthesis">
         <app-logo [decorative]="true" layout="responsive" />
@@ -31,6 +33,7 @@ import { Logo } from '../../../../shared/components/brand/logo';
         <router-outlet />
       </div>
     </main>
+    @if (!documentLayout) {
     <footer class="auth-footer">
       <a
         routerLink="/privacy"
@@ -40,6 +43,7 @@ import { Logo } from '../../../../shared/components/brand/logo';
         >{{ 'feature.privacy' | tr }}</a
       >
     </footer>
+    }
   `,
   styles: `
     :host {
@@ -127,6 +131,16 @@ import { Logo } from '../../../../shared/components/brand/logo';
       align-items: center;
       padding-inline: var(--space-2);
     }
+    /* Desktop: the larger inline lockup of the Figma desktop frames (about 314 x 68 px, icon 68 px tall), with the
+       language picker beside it at its usual size (#697). */
+    @media (min-width: 768px) {
+      .auth-header {
+        gap: var(--space-2) var(--space-6);
+      }
+      .auth-header app-logo {
+        font-size: 2.2rem;
+      }
+    }
     @media (min-width: 480px) {
       .auth-header {
         flex-direction: row;
@@ -135,6 +149,29 @@ import { Logo } from '../../../../shared/components/brand/logo';
         padding: var(--space-8);
         background: var(--color-surface);
         border-color: var(--color-divider);
+      }
+    }
+    :host(.document-layout) {
+      background-image: none;
+    }
+    :host(.document-layout) .auth-header {
+      gap: var(--space-3);
+    }
+    :host(.document-layout) .card {
+      max-width: 46.5rem;
+      padding: var(--space-6) var(--space-4);
+      background: var(--color-surface);
+      border-color: var(--color-divider);
+    }
+    @media (min-width: 768px) {
+      :host(.document-layout) {
+        padding-block-start: var(--space-8);
+      }
+      :host(.document-layout) .auth-header {
+        gap: var(--space-6);
+      }
+      :host(.document-layout) .card {
+        padding: var(--space-8);
       }
     }
   `,
@@ -151,7 +188,9 @@ export class AuthLayout {
     if (value === 'en' || value === 'es-419') this.locale.setLocale(value as AppLocale);
   }
 
-  protected readonly wide = inject(ActivatedRoute).snapshot.data['wide'] === true;
+  private readonly pageData = inject(ActivatedRoute).snapshot.data;
+  protected readonly wide = this.pageData['wide'] === true;
+  protected readonly documentLayout = this.pageData['documentLayout'] === true;
   /** Pages that draw their own layout straight on the page, without the card (the profile picker). */
-  protected readonly bare = inject(ActivatedRoute).snapshot.data['bare'] === true;
+  protected readonly bare = this.pageData['bare'] === true;
 }

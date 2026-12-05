@@ -358,6 +358,11 @@ a.is-active {
   }
 }
 
+// These routes get their responsive inline gutters from the shared page container.
+main.main--page-container {
+  padding-inline: 0;
+}
+
 @media (min-width: 1024px) and (max-height: 48rem) {
   .sidebar {
     gap: var(--space-2);
