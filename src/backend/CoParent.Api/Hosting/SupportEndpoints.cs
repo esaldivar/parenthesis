@@ -30,7 +30,9 @@ internal static class SupportEndpoints
 
         var text = $"Reply email: {replyEmail}\n\n{message}";
         var html = $"<pre style=\"white-space:pre-wrap\">{WebUtility.HtmlEncode(text)}</pre>";
-        await sender.SendAsync(new EmailMessage(Recipient, "Parenthesis support request", text, html), cancellationToken);
+        // Reply-To is the requester, so replying from the support inbox reaches them rather than the no-reply sender.
+        await sender.SendAsync(
+            new EmailMessage(Recipient, "Parenthesis support request", text, html, ReplyTo: address.Address), cancellationToken);
         return Results.NoContent();
     }
 

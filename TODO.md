@@ -10,6 +10,13 @@ that points back here.
 
 ## Big projects
 - [ ] **Help & Support (#816).** Verify inbox delivery before launch and add Website Walkthrough replay after #817 lands. Check the Help page on a phone in both themes and languages with keyboard and screen reader.
+  - [x] Development delivery to `support@parenthesisfamily.com` (December 5, 2026). Brevo had `support@` on its
+    blocklist, so earlier support emails were logged "Blocked: due to blacklist user" and never arrived. The owner
+    unblocked it in Brevo; the next test request arrived through Cloudflare Email Routing.
+  - [x] Support emails set Reply-To to the requester's address instead of defaulting to the no-reply sender, so a reply
+    from the support inbox reaches them.
+  - [ ] After deploy, send a Development support request, reply to it from the support inbox and confirm the reply goes
+    to the requester's address. Check production's Brevo blocklist for `support@` before launch.
 
 - [ ] **Terms of Service (#803).** Owner and counsel to review both languages, confirm the operator,
   support contact, effective date, applicable consumer terms, and affirmative acceptance process.
