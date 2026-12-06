@@ -10,6 +10,13 @@ that points back here.
 
 ## Big projects
 - [ ] **Help & Support (#816).** Verify inbox delivery before launch and add Website Walkthrough replay after #817 lands. Check the Help page on a phone in both themes and languages with keyboard and screen reader.
+  - [x] Development delivery to `support@parenthesisfamily.com` (December 5, 2026). Brevo had `support@` on its
+    blocklist, so earlier support emails were logged "Blocked: due to blacklist user" and never arrived. The owner
+    unblocked it in Brevo; the next test request arrived through Cloudflare Email Routing.
+  - [x] Support emails set Reply-To to the requester's address instead of defaulting to the no-reply sender, so a reply
+    from the support inbox reaches them.
+  - [ ] After deploy, send a Development support request, reply to it from the support inbox and confirm the reply goes
+    to the requester's address. Check production's Brevo blocklist for `support@` before launch.
 
 - [ ] **Terms of Service (#803).** Owner and counsel to review both languages, confirm the operator,
   support contact, effective date, applicable consumer terms, and affirmative acceptance process.
@@ -192,6 +199,13 @@ that points back here.
   - [ ] Create the `shared-records` storage container, its role and `SharedRecords__BlobServiceUri` on development and
     production (`docs/runbooks/azure-environments.md`); until then reports answer "Attachments can't be saved yet."
   - [ ] Verify the approved paper-and-ribbon header on Development in both themes and with enlarged text.
+  - [x] JPEG attachments labelled `image/pjpeg`, `image/jpg` or with no type are accepted by extension and sent as
+    `image/jpeg` (#847, December 6, 2026).
+  - [ ] After deploy, attach a JPEG photo from an iPhone, an Android phone and Windows and macOS desktops to a
+    contribution and a support payment (#847).
+  - [x] iPhone HEIC photos become JPEGs in the browser where it can read them (iPhone Safari), and photos over 10 MB
+    are made smaller (longest side 4,096 px, then smaller) before upload; other browsers explain HEIC (#847).
+  - [ ] Owner, physical iPhone: attach a HEIC photo from Files and a photo from the library; both arrive as JPEGs (#847).
   - [ ] Proposal revisions before agreement (today the other parent requests changes and a new proposal is sent).
   - [ ] In-app notices on submission and when acknowledged entries reach a target, once the notifications feed (#178)
     exists; the navigation dot stands in until then.

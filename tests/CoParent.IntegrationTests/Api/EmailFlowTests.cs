@@ -62,6 +62,7 @@ public sealed class EmailFlowTests(ApiFactory api) : IAsyncLifetime
         var email = Assert.Single(_session.Emails.SentTo(recipient), email => email.TextBody.Contains(marker));
         Assert.Equal("Parenthesis support request", email.Subject);
         Assert.Contains(replyEmail, email.TextBody);
+        Assert.Equal(replyEmail, email.ReplyTo);
         Assert.Contains("&lt;example&gt;", email.HtmlBody);
     }
 
