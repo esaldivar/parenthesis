@@ -1,3 +1,4 @@
+import { bypassServiceWorkerForWrites } from './core/api/bypass-service-worker';
 import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import { ApplicationConfig, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -15,10 +16,10 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // The API issues a readable XSRF-TOKEN cookie; Angular echoes it as X-XSRF-TOKEN on same-origin unsafe requests.
     // Any change sent to the server also clears the calendar's in-memory cache (#415) and refreshes the offline
-    // schedule once it finishes (#815).
+    // schedule once it finishes (#815). Writes skip the service worker, which empties uploads on iPhone Safari (#847).
     provideHttpClient(
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
-      withInterceptors([clearCalendarCacheOnWrite, refreshOfflineScheduleOnWrite]),
+      withInterceptors([bypassServiceWorkerForWrites, clearCalendarCacheOnWrite, refreshOfflineScheduleOnWrite]),
     ),
     provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler((error) => inject(NavigationRecovery).handle(error))),
     { provide: TitleStrategy, useClass: PageTitleStrategy },
