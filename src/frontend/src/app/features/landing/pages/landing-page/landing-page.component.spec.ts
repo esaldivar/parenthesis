@@ -94,8 +94,9 @@ describe('Public landing page (#804)', () => {
         .filter((a) => a.textContent!.trim() === name)
         .map((a) => a.getAttribute('href'));
 
-    expect(links('Sign in')).toEqual(['/sign-in', '/sign-in']);
-    expect(links('Create account')).toEqual(['/register', '/register']);
+    // Once each, in the header (#855).
+    expect(links('Sign in')).toEqual(['/sign-in']);
+    expect(links('Create account')).toEqual(['/register']);
     expect(links('Privacy Notice')).toEqual(['/privacy']);
     expect(links('Terms of Service')).toEqual(['/terms']);
     expect(links('Help & Support')).toEqual(['/help']);
@@ -179,18 +180,31 @@ describe('Public landing page (#804)', () => {
       expect(landing(body)).toBeNull();
     });
 
-    it.each([
-      ['a shared family device', 'Household' as const],
-      ['a paired child tablet', 'ChildPaired' as const],
-    ])('shows “Who’s using Parenthesis?” on %s', async (_what, deviceKind) => {
-      const device = {
-        familyName: 'Rivera Family',
-        deviceKind,
-        profiles: [
-          { kind: 'child' as const, id: 'kai', name: 'Kai', canSignIn: true, locked: false },
-        ],
-      };
-      const { router, body } = await open('/', fakeAuth({ signedIn: false, device }));
+    const deviceOf = (deviceKind: 'Household' | 'ChildPaired') => ({
+      familyName: 'Rivera Family',
+      deviceKind,
+      profiles: [{ kind: 'child' as const, id: 'wren', name: 'Wren', canSignIn: true, locked: false }],
+    });
+    const links = (body: HTMLElement, name: string) =>
+      [...body.querySelectorAll<HTMLAnchorElement>('a')].filter((a) => a.textContent!.trim() === name).map((a) => a.getAttribute('href'));
+
+    it('shows the home page on a signed-out shared family device, with a way to its picker (#854)', async () => {
+      const { router, body } = await open('/', fakeAuth({ signedIn: false, device: deviceOf('Household') }));
+
+      expect(router.url).toBe('/');
+      expect(landing(body)).not.toBeNull();
+      expect(links(body, 'Switch profile')).toEqual(['/profiles']);
+      expect(body.textContent).not.toContain('Wren');
+    });
+
+    it('offers no picker on the home page of a personal browser', async () => {
+      const { body } = await open('/');
+
+      expect(links(body, 'Switch profile')).toEqual([]);
+    });
+
+    it('keeps a child’s paired tablet on “Who’s using Parenthesis?”', async () => {
+      const { router, body } = await open('/', fakeAuth({ signedIn: false, device: deviceOf('ChildPaired') }));
 
       expect(router.url.startsWith('/profiles')).toBe(true);
       expect(landing(body)).toBeNull();

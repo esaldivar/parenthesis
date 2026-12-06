@@ -74,9 +74,12 @@ test.describe('Profiles, PINs and approvals in the browser', { tag: '@m2' }, () 
         await expect(page.getByRole('navigation').first()).toBeVisible();
       });
 
-      await test.step('signing out keeps the device shared and goes back to the picker', async () => {
+      await test.step('signing out goes to the home page, which keeps the shared device’s picker a link away (#854)', async () => {
         await page.getByRole('button', { name: 'Account menu' }).click();
         await page.getByRole('menuitem', { name: 'Sign out' }).click();
+        await expect(page).toHaveURL(/\/$/);
+        await expect(page.getByRole('heading', { level: 1, name: 'Co-parenting, organized together.' })).toBeVisible();
+        await page.getByRole('link', { name: 'Switch profile' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Who’s using Parenthesis?' })).toBeVisible();
       });
 

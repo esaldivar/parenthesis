@@ -110,7 +110,8 @@ test.describe('Offline schedule', { tag: ['@m5'] }, () => {
     // Signing out removes it: offline, the screen then has nothing to show.
     await page.getByRole('button', { name: /account menu/i }).click();
     await page.getByRole('menuitem', { name: 'Sign out' }).click();
-    await expect(page).toHaveURL(/\/sign-in/);
+    // Sign out goes to the home page, signed out (#854).
+    await expect(page.getByRole('heading', { level: 1, name: 'Co-parenting, organized together.' })).toBeVisible();
     expect(await savedAt(page)).toBeNull();
     await goOffline(context, page);
     await expect(page.getByText('No schedule is saved on this device')).toBeVisible();

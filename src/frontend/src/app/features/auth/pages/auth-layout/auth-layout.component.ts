@@ -17,7 +17,7 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
   template: `
     <a class="skip-link" appSkipLink href="#auth-main">{{ 'auth.skip' | tr }}</a>
     <header class="auth-header">
-      <a [routerLink]="wide ? '/' : '/sign-in'" aria-label="Parenthesis">
+      <a routerLink="/" aria-label="Parenthesis">
         <app-logo [decorative]="true" layout="responsive" />
       </a>
       <div class="language-picker">
@@ -93,7 +93,8 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
       color: inherit;
       border: 1px solid var(--color-divider);
       border-radius: 0.5rem;
-      padding-inline: var(--space-2);
+      /* Room on the arrow side, so the native arrow doesn't sit on the border (#855). */
+      padding-inline: var(--space-3);
     }
     .auth-header a {
       display: inline-flex;
@@ -131,14 +132,31 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
       align-items: center;
       padding-inline: var(--space-2);
     }
-    /* Desktop: the larger inline lockup of the Figma desktop frames (about 314 x 68 px, icon 68 px tall), with the
-       language picker beside it at its usual size (#697). */
+    /* Desktop: the larger inline lockup of the Figma desktop frames (about 314 x 68 px, icon 68 px tall), centred,
+       with the language picker in the top-right corner of the page (#697, #852). */
     @media (min-width: 768px) {
       .auth-header {
         gap: var(--space-2) var(--space-6);
       }
       .auth-header app-logo {
         font-size: 2.2rem;
+      }
+    }
+    /* Desktop: the logo centred and the language picker in the top-right corner (#852), as three columns: an empty
+       one, the logo, and the picker's. The side columns share what's left, so nothing overlaps or overflows. From
+       768 px at the default text size; in em, so enlarged text keeps the picker beside the logo until both fit. */
+    @media (min-width: 48em) {
+      .auth-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+        align-items: start;
+      }
+      .auth-header > a {
+        grid-column: 2;
+      }
+      .language-picker {
+        grid-column: 3;
+        justify-self: end;
       }
     }
     @media (min-width: 480px) {
@@ -178,8 +196,8 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
 })
 export class AuthLayout {
   /**
-   * A long page, such as the Privacy Notice, gets a wider card. Anyone can read it, so its logo goes home ("/"), which
-   * leads each visitor to their own start: sign-in, the profile picker, the parent app or the kids' space.
+   * The logo goes home ("/") on every page here (#852), which leads each visitor to their own start: the public landing
+   * page when signed out, otherwise the profile picker, the parent app or the kids' space.
    */
   protected readonly locale = inject(LocaleService);
 

@@ -855,6 +855,10 @@ December 4, 2026). Screenshots in the project files under `offline-schedule-815/
 - [ ] Owner, development site: sign out while online, go offline and reopen: the screen must say nothing is saved.
 - [x] Reconnect: when the first check or schedule read after the connection returns fails, the offline screen and the
   saved schedule try again after 2, 5 and 15 seconds instead of waiting (release gate failure on #850, December 6, 2026).
+- [ ] The release gate's reconnect step ("the app refreshes them on reconnect") still fails now and then on its first try
+  (#850, #853; it passes on retry). Suspected cause: the schedule only syncs once `/api/device/profiles` has confirmed
+  this browser is unregistered, and a failed device lookup right after reconnecting isn't retried. Confirm with a trace
+  and fix.
 - [ ] Check the app icon on the home screen and in the app switcher (Android and iOS) against the approved mark. The
   192 and 512 px exports are made the same way as the favicons (#579); there is no maskable icon, so Android chooses the
   background behind the mark.
