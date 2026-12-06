@@ -211,6 +211,9 @@ that points back here.
     gets its own message, and a refused upload logs its length and a fixed kind name such as heic, never its bytes (#847, December 6, 2026).
   - [x] After that deploy the iPhone showed "The file arrived empty": the photo was read, but iPhone Safari empties a
     file body that Angular's service worker passes on. Writes now bypass the service worker (`ngsw-bypass`) (#847).
+  - [x] With the service worker bypassed, the iPhone's send never finished ("Reporting contribution…" forever). The
+    report now sends the photo's bytes rather than the file, and stops after two minutes with the connection
+    message instead of spinning (#847).
   - [ ] Owner, physical iPhone on Dev: a library photo attaches and the contribution is recorded (#847).
   - [ ] Proposal revisions before agreement (today the other parent requests changes and a new proposal is sent).
   - [ ] In-app notices on submission and when acknowledged entries reach a target, once the notifications feed (#178)
