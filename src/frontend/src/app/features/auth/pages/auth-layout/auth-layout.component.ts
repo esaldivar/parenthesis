@@ -17,7 +17,7 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
   template: `
     <a class="skip-link" appSkipLink href="#auth-main">{{ 'auth.skip' | tr }}</a>
     <header class="auth-header">
-      <a [routerLink]="wide ? '/' : '/sign-in'" aria-label="Parenthesis">
+      <a routerLink="/" aria-label="Parenthesis">
         <app-logo [decorative]="true" layout="responsive" />
       </a>
       <div class="language-picker">
@@ -131,14 +131,27 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
       align-items: center;
       padding-inline: var(--space-2);
     }
-    /* Desktop: the larger inline lockup of the Figma desktop frames (about 314 x 68 px, icon 68 px tall), with the
-       language picker beside it at its usual size (#697). */
+    /* Desktop: the larger inline lockup of the Figma desktop frames (about 314 x 68 px, icon 68 px tall), centred,
+       with the language picker in the top-right corner of the page (#697, #852). */
     @media (min-width: 768px) {
       .auth-header {
         gap: var(--space-2) var(--space-6);
       }
       .auth-header app-logo {
         font-size: 2.2rem;
+      }
+    }
+    /* In em, so enlarged text keeps the picker beside the logo until both fit with the picker in the corner. The
+       header keeps the picker's width clear on both sides, so the centred logo never runs under it. */
+    @media (min-width: 52em) {
+      .auth-header {
+        position: relative;
+        padding-inline: 15rem;
+      }
+      .language-picker {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
       }
     }
     @media (min-width: 480px) {
@@ -178,8 +191,8 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
 })
 export class AuthLayout {
   /**
-   * A long page, such as the Privacy Notice, gets a wider card. Anyone can read it, so its logo goes home ("/"), which
-   * leads each visitor to their own start: sign-in, the profile picker, the parent app or the kids' space.
+   * The logo goes home ("/") on every page here (#852), which leads each visitor to their own start: the public landing
+   * page when signed out, otherwise the profile picker, the parent app or the kids' space.
    */
   protected readonly locale = inject(LocaleService);
 
