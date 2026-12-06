@@ -209,8 +209,9 @@ that points back here.
   - [x] iPhone library photos still refused after #856 (server saw a non-JPEG or empty body): the form now reads the
     whole photo when it's chosen, clears the picker only afterwards and uploads that in-memory copy; an empty upload
     gets its own message, and a refused upload logs its length and a fixed kind name such as heic, never its bytes (#847, December 6, 2026).
-  - [ ] If an iPhone photo is still refused after that deploy, read the "attachment was refused" warning in the Dev
-    logs for its kind (#847).
+  - [x] After that deploy the iPhone showed "The file arrived empty": the photo was read, but iPhone Safari empties a
+    file body that Angular's service worker passes on. Writes now bypass the service worker (`ngsw-bypass`) (#847).
+  - [ ] Owner, physical iPhone on Dev: a library photo attaches and the contribution is recorded (#847).
   - [ ] Proposal revisions before agreement (today the other parent requests changes and a new proposal is sent).
   - [ ] In-app notices on submission and when acknowledged entries reach a target, once the notifications feed (#178)
     exists; the navigation dot stands in until then.
