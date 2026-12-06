@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Api } from './api';
+import { Api, REPORT_UPLOAD_TIMEOUT_MS } from './api';
 
 describe('Api (Milestone 2 endpoints)', () => {
   let api: Api;
@@ -148,4 +148,51 @@ describe('Api (Milestone 2 endpoints)', () => {
       await pending;
     });
   }
+});
+
+describe('Api report uploads (#847)', () => {
+  let api: Api;
+  let http: HttpTestingController;
+  const url = '/api/families/f1/shared-funds/fund1/contributions';
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    api = TestBed.inject(Api);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    http.verify();
+  });
+
+  const draft = () => ({
+    amountMinor: 20000, paidOn: '2026-12-06', paidTo: 'CoParent' as const, requestId: 'r1',
+    file: new File([new Uint8Array([0xff, 0xd8, 0xff, 1])], 'IMG_5695.jpeg', { type: 'image/jpeg' }),
+  });
+  const pending = () => http.match((r) => r.url === url);
+
+  it('sends the photo as plain bytes, not as a file, which iPhone Safari has sent empty or not at all', async () => {
+    const sent = api.reportContribution('f1', 'fund1', draft());
+    let request = pending()[0];
+    await vi.waitFor(() => { request ??= pending()[0]; expect(request).toBeDefined(); });
+    expect(request.request.body).toBeInstanceOf(ArrayBuffer);
+    expect([...new Uint8Array(request.request.body as ArrayBuffer)]).toEqual([0xff, 0xd8, 0xff, 1]);
+    expect(request.request.headers.get('Content-Type')).toBe('image/jpeg');
+    expect(request.request.params.get('requestId')).toBe('r1');
+    request.flush({ id: 'e1' });
+    expect(await sent).toEqual({ id: 'e1' });
+  });
+
+  it('stops after two minutes with a connection problem instead of sending forever', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    const sent = api.reportContribution('f1', 'fund1', draft());
+    const failure = sent.catch((error: unknown) => error);
+    let request = pending()[0];
+    for (let i = 0; i < 50 && !request; i++) { await Promise.resolve(); request = pending()[0]; }
+    expect(request).toBeDefined();
+    await vi.advanceTimersByTimeAsync(REPORT_UPLOAD_TIMEOUT_MS);
+    expect(request.cancelled).toBe(true);
+    expect(await failure).toEqual(expect.objectContaining({ status: 0 }));
+  });
 });
