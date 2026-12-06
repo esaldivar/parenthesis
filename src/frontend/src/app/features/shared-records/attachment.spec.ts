@@ -90,6 +90,12 @@ describe('prepareAttachment', () => {
     expect(result).toEqual({ problem: 'heic' });
   });
 
+  it('converts an AVIF, and gives the general message, not the HEIC one, when it can’t be read', async () => {
+    const avif = made([0, 0, 0, 0x1c, ...'ftypavif'].map((c) => (typeof c === 'string' ? c.charCodeAt(0) : c)), 50, 'IMG_0002.heic', 'image/heic');
+    expect(await prepareAttachment(avif, vi.fn().mockResolvedValue(converted(40)), 100)).toEqual({ file: converted(40) });
+    expect(await prepareAttachment(avif, vi.fn().mockResolvedValue(null), 100)).toEqual({ problem: 'format' });
+  });
+
   it('converts another image the browser can read, such as a WebP named .jpg', async () => {
     const webp = made([...'RIFF0000WEBP'].map((c) => c.charCodeAt(0)), 50, 'photo.jpg', 'image/jpeg');
     expect(await prepareAttachment(webp, vi.fn().mockResolvedValue(converted(40)), 100)).toEqual({ file: converted(40) });
@@ -139,9 +145,10 @@ describe('sniffAttachment', () => {
     expect(sniffAttachment(bytes('%PDF-1.4'))).toBe('application/pdf');
     expect(sniffAttachment(bytes(0x89, 'PNG', 0x0d, 0x0a, 0x1a, 0x0a))).toBe('image/png');
     expect(sniffAttachment(bytes(0xff, 0xd8, 0xff, 0xe1))).toBe('image/jpeg');
-    for (const brand of ['heic', 'heix', 'mif1', 'avif']) {
-      expect(sniffAttachment(bytes(0, 0, 0, 0x18, 'ftyp', brand))).toBe('iso-image');
+    for (const brand of ['heic', 'heix', 'mif1']) {
+      expect(sniffAttachment(bytes(0, 0, 0, 0x18, 'ftyp', brand))).toBe('heic');
     }
+    expect(sniffAttachment(bytes(0, 0, 0, 0x18, 'ftyp', 'avif'))).toBe('avif');
     expect(sniffAttachment(bytes(0, 0, 0, 0x18, 'ftyp', 'isom'))).toBeNull(); // an MP4 video
     expect(sniffAttachment(bytes('hello'))).toBeNull();
     expect(sniffAttachment(new Uint8Array())).toBeNull();

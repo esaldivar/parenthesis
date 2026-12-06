@@ -143,9 +143,9 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
       }
     }
     /* Desktop: the logo centred and the language picker in the top-right corner (#852), as three columns: an empty
-       one, the logo, and the picker's. The side columns share what's left, so nothing overlaps or overflows. In em,
-       so enlarged text keeps the picker beside the logo until both fit this way. */
-    @media (min-width: 52em) {
+       one, the logo, and the picker's. The side columns share what's left, so nothing overlaps or overflows. From
+       768 px at the default text size; in em, so enlarged text keeps the picker beside the logo until both fit. */
+    @media (min-width: 48em) {
       .auth-header {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);

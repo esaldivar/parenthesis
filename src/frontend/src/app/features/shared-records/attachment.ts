@@ -59,10 +59,11 @@ export type PreparedAttachment = { file: File } | { problem: 'format' | 'size' |
 /** Tries large then smaller sizes, so a photo fits the limit while staying legible. */
 const ATTEMPTS: readonly [maxEdge: number, quality: number][] = [[4096, 0.85], [3072, 0.8], [2048, 0.75]];
 
-/** What a file's first bytes say it is: a type the server keeps, an ISO media image (HEIC, HEIF, AVIF), or neither. */
-export type SniffedType = 'application/pdf' | 'image/png' | 'image/jpeg' | 'iso-image' | null;
+/** What a file's first bytes say it is: a type the server keeps, an iPhone HEIC/HEIF photo, an AVIF, or neither. */
+export type SniffedType = 'application/pdf' | 'image/png' | 'image/jpeg' | 'heic' | 'avif' | null;
 
-const ISO_IMAGE_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1', 'avif', 'avis']);
+const HEIC_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1']);
+const AVIF_BRANDS = new Set(['avif', 'avis']);
 
 /** The same signatures the server checks (`AttachmentFiles.Detect`), plus HEIC/HEIF/AVIF so they can be converted. */
 export function sniffAttachment(head: Uint8Array): SniffedType {
@@ -71,7 +72,10 @@ export function sniffAttachment(head: Uint8Array): SniffedType {
   if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
   if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg';
   const text = (from: number) => String.fromCharCode(...head.subarray(from, from + 4));
-  if (head.length >= 12 && text(4) === 'ftyp' && ISO_IMAGE_BRANDS.has(text(8))) return 'iso-image';
+  if (head.length >= 12 && text(4) === 'ftyp') {
+    if (HEIC_BRANDS.has(text(8))) return 'heic';
+    if (AVIF_BRANDS.has(text(8))) return 'avif';
+  }
   return null;
 }
 
@@ -95,13 +99,14 @@ export async function prepareAttachment(
 ): Promise<PreparedAttachment> {
   if (file.size === 0) return { problem: 'format' };
   const sniffed = sniffAttachment(await readHead(file).catch(() => new Uint8Array()));
-  const kept = sniffed === 'iso-image' ? null : sniffed;
+  const kept = sniffed === 'heic' || sniffed === 'avif' ? null : sniffed;
   if (kept && file.size <= maxBytes) return { file: withAttachmentType(file, kept) };
   if (kept === 'application/pdf') return { problem: 'size' };
 
-  const heic = sniffed === 'iso-image' || isHeic(file);
+  // Only HEIC/HEIF gets the HEIC message; an AVIF the browser can't read gets the general one, even if misnamed.
+  const heic = sniffed === 'heic' || (sniffed !== 'avif' && isHeic(file));
   const claimed = attachmentType(file);
-  const anImage = kept !== null || heic || file.type.startsWith('image/') || (claimed !== null && claimed !== 'application/pdf');
+  const anImage = kept !== null || heic || sniffed === 'avif' || file.type.startsWith('image/') || (claimed !== null && claimed !== 'application/pdf');
   if (!anImage) return { problem: 'format' };
 
   for (const [maxEdge, quality] of ATTEMPTS) {
