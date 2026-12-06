@@ -152,11 +152,12 @@ export class ParentShell {
   }
 
   /**
-   * Sign out. On the parent's own shared device it goes back to "Who's using Parenthesis?" and the device stays shared
-   * (owner decision, October 28, 2026); "Stop sharing this device" in Settings removes it.
+   * Sign out goes to the home page, signed out (#854). A shared device stays shared, and the home page links to its
+   * picker; "Switch profile" goes to the picker directly, and "Stop sharing this device" in Settings ends sharing.
+   * In the installed app, "/" leads on to the picker or sign-in.
    */
   protected async signOut(): Promise<void> {
     await this.auth.signOut();
-    await this.router.navigateByUrl(this.auth.pickerOffered() ? '/profiles' : '/sign-in', { replaceUrl: true });
+    await this.router.navigateByUrl('/', { replaceUrl: true });
   }
 }

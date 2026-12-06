@@ -179,23 +179,26 @@ describe('profile picker, parent PIN, parent password and child PIN (ADR-0006, #
       await settle(harness);
     }
 
-    it('returns the parent who set up this shared device to its picker on sign-out', async () => {
+    it('signs the parent who set up this shared device out to the home page, which links to its picker (#854)', async () => {
       const { harness, body, router } = await open('/settings', fakeAuth({ device: { ...PICKER, isYours: true } }));
 
       await signOutFromMenu(harness, body);
 
-      await vi.waitFor(() => expect(router.url).toBe('/profiles'));
+      await vi.waitFor(() => expect(router.url).toBe('/'));
+      await vi.waitFor(() => expect(body.querySelector('app-landing-page a[href="/profiles"]')).not.toBeNull());
     });
 
     it('sends the other parent to sign-in, never to the device owner’s picker, and keeps it there on Back (#405)', async () => {
       const { harness, body, router } = await open('/settings', fakeAuth({ device: { ...PICKER, isYours: false } }));
 
       await signOutFromMenu(harness, body);
-      await vi.waitFor(() => expect(router.url).toBe('/sign-in'));
+      await vi.waitFor(() => expect(router.url).toBe('/'));
       expect(text(body)).not.toContain('Dad');
+      // The home page offers no way to the device owner's picker here.
+      expect(body.querySelector('a[href="/profiles"]')).toBeNull();
 
       // Back, a bookmark or a typed address can't reopen the picker in this tab.
-      for (const url of ['/settings', '/', '/profiles', '/profiles/parent/dad']) {
+      for (const url of ['/settings', '/profiles', '/profiles/parent/dad']) {
         await harness.navigateByUrl(url);
         await settle(harness);
         expect(router.url).toMatch(/^\/sign-in/);

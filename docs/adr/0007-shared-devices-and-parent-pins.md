@@ -19,6 +19,11 @@
   button; and **Sign out keeps the shared device** (it goes back to the picker). Sharing ends only through **Stop
   sharing this device** in Settings (or removal from another device, expiry, or lost membership). This replaces the
   earlier confirmation that Sign out removes the device.
+- **Owner change (December 6, 2026, #854):** a signed-out visitor must be able to reach the public home page on a
+  shared family device. **Sign out now goes to the home page** (signed out), not the picker, and `/` shows the home page
+  on a shared device too, with a **Switch profile** link to the picker while it is offered. The device stays shared
+  until **Stop sharing this device**, removal, expiry or lost membership, as before; Switch profile in the app still
+  goes straight to the picker. A child's paired tablet is unchanged: it opens straight to that child's PIN.
 - **Source:** [issue #153](https://github.com/esaldivar/parenthesis/issues/153) body ("Owner-approved shared-device and
   PIN decisions — October 28, 2026") and its owner comments; [design audit](../design/shared-device-state-audit-153.md).
 
@@ -43,7 +48,7 @@ rules below are server-side; hiding things in the app is never the boundary.
   the device up for themselves, which replaces the earlier registration).
 - **Revoking** a device (either parent, immediate, audited) ends every parent and child session on it at once. So
   does expiry, and so does the setting-up parent losing their membership. Signing in again doesn't restore sharing.
-- **Sign out** on a shared device ends the session and goes back to the picker; it doesn't remove the device. To end
+- **Sign out** on a shared device ends the session and goes to the home page, which links to the picker (#854); it doesn't remove the device. To end
   sharing on the device in front of them, a parent uses **Stop sharing this device** in Settings (the device list marks
   "this device"): it removes the device, signs everyone on it out and goes to sign-in. Signing in alone never restores
   it.

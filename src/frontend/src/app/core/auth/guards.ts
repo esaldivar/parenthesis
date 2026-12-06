@@ -53,9 +53,9 @@ export const landingPage: CanMatchFn = () => {
   if (auth.unreachable()) {
     return false;
   }
-  // Any registered device keeps its own entry: the picker, or sign-in once a parent set it aside on another parent's
-  // shared device (#405).
-  if (auth.status() === 'signed-in' || auth.status() === 'child' || auth.device() !== null) {
+  // Signed-out visitors see the home page, also on a shared family device, whose picker the page links to (#854). A
+  // child's own paired tablet keeps going straight to that child's PIN.
+  if (auth.status() === 'signed-in' || auth.status() === 'child' || auth.device()?.deviceKind === 'ChildPaired') {
     return false;
   }
   return !runningAsInstalledApp(inject(DOCUMENT).defaultView);

@@ -14,6 +14,7 @@ export const LANDING_COPY = {
   signIn: ['Sign in', 'Iniciar sesión'],
   createAccount: ['Create account', 'Crear una cuenta'],
   accountNav: ['Account', 'Cuenta'],
+  chooseProfile: ['Switch profile', 'Cambiar de perfil'],
   heading: ['Co-parenting, organized together.', 'La crianza compartida, organizada en equipo.'],
   intro: [
     'Parenthesis gives both parents a shared calendar, one place for the kids’ essentials, and a calm way to agree on changes.',
@@ -48,15 +49,12 @@ export const VIDEO_COPY = {
     'Cómo funciona Parenthesis, un video sin sonido',
   ],
   watch: ['Watch explainer', 'Ver el video'],
-  play: ['Play', 'Reproducir'],
-  pause: ['Pause', 'Pausar'],
   playLabel: ['Play the explainer video', 'Reproducir el video'],
   pauseLabel: ['Pause the explainer video', 'Pausar el video'],
   failed: [
     'The video couldn’t load. Its content is described below.',
     'No se pudo cargar el video. Su contenido se describe a continuación.',
   ],
-  transcriptToggle: ['What the video shows', 'Qué muestra el video'],
 } as const satisfies Record<string, Bilingual>;
 
 interface Scene {
