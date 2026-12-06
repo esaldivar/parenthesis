@@ -40,8 +40,24 @@ public sealed class SharedRecordReportTests(ApiFactory api) : IAsyncLifetime
 
         // A report needs a real PDF, PNG or JPEG of 10 MB or less; nothing is recorded otherwise.
         var contributions = $"{root}/shared-funds/{fundId}/contributions";
-        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await ReportAsync(dad, contributions, 16000, "Vendor", [])).StatusCode);
-        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await ReportAsync(dad, contributions, 16000, "Vendor", "not a pdf"u8.ToArray())).StatusCode);
+        // An empty upload (a photo the phone no longer had) gets its own reason, apart from a file of the wrong type.
+        var empty = await ReportAsync(dad, contributions, 16000, "Vendor", []);
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, empty.StatusCode);
+        Assert.Equal("empty", await ReasonAsync(empty));
+        var text = await ReportAsync(dad, contributions, 16000, "Vendor", "not a pdf"u8.ToArray());
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, text.StatusCode);
+        Assert.Equal("unsupported", await ReasonAsync(text));
+        // Other image formats are refused too; the log names their kind, never their bytes.
+        byte[][] others =
+        [
+            [0, 0, 0, 0x18, .. "ftypheic"u8, 0, 0, 0, 0], [0, 0, 0, 0x18, .. "ftypavif"u8, 0, 0, 0, 0],
+            [0, 0, 0, 0x18, .. "ftypmp42"u8, 0, 0, 0, 0], [.. "RIFF"u8, 0, 0, 0, 0, .. "WEBPVP8 "u8],
+            [.. "GIF89a"u8, 0, 0], [0x49, 0x49, 0x2A, 0, 0, 0], [0x4D, 0x4D, 0, 0x2A, 0, 0], [.. "PK"u8, 3, 4, 0, 0],
+        ];
+        foreach (var other in others)
+        {
+            Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await ReportAsync(dad, contributions, 16000, "Vendor", other)).StatusCode);
+        }
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge,
             (await ReportAsync(dad, contributions, 16000, "Vendor", [.. _pdf, .. new byte[10 * 1024 * 1024]])).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await ReportAsync(dad, contributions, 0, "Vendor", _pdf)).StatusCode);
@@ -268,6 +284,9 @@ public sealed class SharedRecordReportTests(ApiFactory api) : IAsyncLifetime
     private Task<long> CountAsync(string table, string root) =>
         api.QueryScalarAsync<long>($"select count(*) from shared_records.{table} where family_id = @v",
             ("v", Guid.Parse(root["/api/families/".Length..])));
+
+    private static async Task<string?> ReasonAsync(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("reason").GetString();
 
     private static async Task<JsonElement> JsonAsync(HttpResponseMessage response)
     {
