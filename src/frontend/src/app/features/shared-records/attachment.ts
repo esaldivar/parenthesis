@@ -54,7 +54,7 @@ export function isHeic(file: Pick<File, 'name' | 'type'>): boolean {
 export type JpegConverter = (file: File, maxEdge: number, quality: number) => Promise<File | null>;
 
 /** The chosen file, ready to upload, or why it can't be attached. */
-export type PreparedAttachment = { file: File } | { problem: 'format' | 'size' | 'heic' };
+export type PreparedAttachment = { file: File } | { problem: 'format' | 'size' | 'heic' | 'unreadable' };
 
 /** Tries large then smaller sizes, so a photo fits the limit while staying legible. */
 const ATTEMPTS: readonly [maxEdge: number, quality: number][] = [[4096, 0.85], [3072, 0.8], [2048, 0.75]];
@@ -79,10 +79,6 @@ export function sniffAttachment(head: Uint8Array): SniffedType {
   return null;
 }
 
-async function readHead(file: Blob): Promise<Uint8Array> {
-  return new Uint8Array(await file.slice(0, 16).arrayBuffer());
-}
-
 /**
  * Checks a chosen file by its own bytes, as the server will, and where it helps turns it into one the server keeps.
  * A file's name and reported type aren't trusted: an iPhone can label a HEIC photo `IMG_1234.jpeg` / `image/jpeg`
@@ -97,10 +93,15 @@ export async function prepareAttachment(
   convert: JpegConverter = convertToJpeg,
   maxBytes = MAX_ATTACHMENT_BYTES,
 ): Promise<PreparedAttachment> {
-  if (file.size === 0) return { problem: 'format' };
-  const sniffed = sniffAttachment(await readHead(file).catch(() => new Uint8Array()));
+  // Read the whole file now, while it's chosen. iPhone Safari hands over photos as temporary copies that can be gone
+  // or empty by the time the form is sent, so the upload is built from these bytes, never from the picked file.
+  const bytes = await readAll(file);
+  if (!bytes || bytes.byteLength === 0) return { problem: 'unreadable' };
+  const copy = new File([bytes], file.name, { type: file.type, lastModified: file.lastModified });
+
+  const sniffed = sniffAttachment(new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)));
   const kept = sniffed === 'heic' || sniffed === 'avif' ? null : sniffed;
-  if (kept && file.size <= maxBytes) return { file: withAttachmentType(file, kept) };
+  if (kept && copy.size <= maxBytes) return { file: withAttachmentType(copy, kept) };
   if (kept === 'application/pdf') return { problem: 'size' };
 
   // Only HEIC/HEIF gets the HEIC message; an AVIF the browser can't read gets the general one, even if misnamed.
@@ -110,12 +111,21 @@ export async function prepareAttachment(
   if (!anImage) return { problem: 'format' };
 
   for (const [maxEdge, quality] of ATTEMPTS) {
-    const converted = await convert(file, maxEdge, quality).catch(() => null);
+    const converted = await convert(copy, maxEdge, quality).catch(() => null);
     if (!converted) break;
     if (converted.size > 0 && converted.size <= maxBytes) return { file: converted };
   }
   if (kept) return { problem: 'size' };
   return { problem: heic ? 'heic' : 'format' };
+}
+
+/** The file's bytes, or null when the browser can't read it. */
+async function readAll(file: File): Promise<ArrayBuffer | null> {
+  try {
+    return await file.arrayBuffer();
+  } catch {
+    return null;
+  }
 }
 
 /** Draws the photo on a canvas and saves it as a JPEG, following its orientation and dropping its metadata. */

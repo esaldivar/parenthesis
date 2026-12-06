@@ -175,12 +175,12 @@ export class ReportForm {
 
   protected async choose(picker: HTMLInputElement): Promise<void> {
     const chosen = picker.files?.[0];
-    picker.value = '';
     if (!chosen) return;
     const choice = ++this.choice;
     this.problem.set('');
     this.preparing.set(true);
-    const prepared = await prepareAttachment(chosen);
+    // Clear the picker only once the file is read: iPhone Safari can drop a photo's temporary copy with it.
+    const prepared = await prepareAttachment(chosen).finally(() => { picker.value = ''; });
     if (choice !== this.choice) return;
     this.preparing.set(false);
     if ('problem' in prepared) {

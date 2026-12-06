@@ -123,12 +123,38 @@ describe('prepareAttachment', () => {
     expect(convert).not.toHaveBeenCalled();
   });
 
-  it('refuses empty files, and files that are neither a PDF nor an image', async () => {
+  it('refuses files that are neither a PDF nor an image', async () => {
     const convert = vi.fn();
-    expect(await prepareAttachment(new File([], 'photo.jpg', { type: 'image/jpeg' }), convert, 100)).toEqual({ problem: 'format' });
     expect(await prepareAttachment(made([0x68, 0x69], 5, 'notes.txt', 'text/plain'), convert, 100)).toEqual({ problem: 'format' });
     expect(await prepareAttachment(made([0x68, 0x69], 5, 'fake.pdf', 'application/pdf'), convert, 100)).toEqual({ problem: 'format' });
     expect(convert).not.toHaveBeenCalled();
+  });
+
+  it('asks for the file again when it is empty or the browser cannot read it', async () => {
+    const convert = vi.fn();
+    expect(await prepareAttachment(new File([], 'photo.jpg', { type: 'image/jpeg' }), convert, 100)).toEqual({ problem: 'unreadable' });
+    const gone = made(JPEG, 20, 'IMG_5677.jpeg', 'image/jpeg');
+    vi.spyOn(gone, 'arrayBuffer').mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+    expect(await prepareAttachment(gone, convert, 100)).toEqual({ problem: 'unreadable' });
+    expect(convert).not.toHaveBeenCalled();
+  });
+
+  it('uploads its own copy of the bytes, which still reads after the chosen file stops being readable (#847)', async () => {
+    const chosen = made(JPEG, 20, 'IMG_5677.jpeg', 'image/jpeg');
+    const prepared = await prepareAttachment(chosen, vi.fn(), 100);
+    if (!('file' in prepared)) throw new Error('expected a file');
+    expect(prepared.file).not.toBe(chosen);
+    vi.spyOn(chosen, 'arrayBuffer').mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+    vi.spyOn(chosen, 'slice').mockImplementation(() => { throw new DOMException('gone', 'NotReadableError'); });
+    expect([...new Uint8Array(await prepared.file.arrayBuffer())]).toEqual([...new Uint8Array(await made(JPEG, 20, 'x').arrayBuffer())]);
+  });
+
+  it('converts from the copy, not from the chosen file', async () => {
+    const chosen = made(HEIC, 50, 'IMG_0001.heic', 'image/heic');
+    const convert = vi.fn().mockResolvedValue(converted(10));
+    await prepareAttachment(chosen, convert, 100);
+    expect(convert.mock.calls[0][0]).not.toBe(chosen);
+    expect(convert.mock.calls[0][0]).toEqual(expect.objectContaining({ name: 'IMG_0001.heic', type: 'image/heic', size: 50 }));
   });
 
   it('treats a converter error like a browser that cannot read the photo', async () => {
