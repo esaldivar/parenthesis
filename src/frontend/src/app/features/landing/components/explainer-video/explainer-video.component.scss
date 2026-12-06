@@ -31,8 +31,7 @@
 }
 
 // The poster's centred "Watch explainer": Figma Button / Secondary, 48 px.
-.watch,
-.control {
+.watch {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -49,26 +48,37 @@
   cursor: pointer;
 }
 
-// Pause / Play while the video is on screen: the same secondary button, smaller, in the top corner so it never covers
-// the video's own captions, which sit at the bottom.
-.control {
+// While the video is on screen, the whole video is the Pause / Play control (#855). Paused, a play sign in the centre
+// shows it's stopped on purpose; focus draws a ring inside the video's own corners.
+.surface {
   position: absolute;
-  inset-block-start: var(--space-2);
-  inset-inline-end: var(--space-2);
-  min-height: var(--target-min);
-  padding-inline: var(--space-3);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--color-action);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-focus, var(--color-action));
+    outline-offset: -3px;
+  }
 
   svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    box-sizing: content-box;
+    padding: var(--space-3);
+    border: 1px solid var(--color-outline);
+    border-radius: 50%;
+    background: var(--color-surface);
+    fill: currentColor;
   }
 }
 
-.watch:hover,
-.control:hover {
+.watch:hover {
   background: var(--color-surface-soft);
 }
 
@@ -84,23 +94,11 @@
 }
 
 .scenes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-6);
   color: var(--color-text);
-
-  summary {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--target-min);
-    color: var(--color-action);
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  ol {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding-inline-start: var(--space-6);
-  }
 
   .shows {
     display: block;
@@ -110,7 +108,7 @@
 
 @media (forced-colors: active) {
   .watch,
-  .control {
+  .surface svg {
     border-color: ButtonText;
   }
 }

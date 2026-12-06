@@ -88,7 +88,8 @@ a[mat-stroked-button]:focus-visible {
 
   select {
     min-height: var(--target-min);
-    padding-inline: var(--space-3) var(--space-2);
+    // Room on the arrow side, so the native arrow doesn't sit on the border (#855).
+    padding-inline: var(--space-3);
     border: 1px solid var(--color-outline);
     border-radius: var(--radius-control);
     background: var(--color-surface);
@@ -139,12 +140,6 @@ h1 {
 }
 
 // Phones: full-width hero buttons, one above the other.
-.hero__actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 // "How Parenthesis helps your family".
 .helps {
   display: flex;
@@ -265,12 +260,6 @@ h2 {
 
   .hero {
     padding: var(--space-6);
-  }
-
-  .hero__actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: var(--space-3);
   }
 
   .previews {

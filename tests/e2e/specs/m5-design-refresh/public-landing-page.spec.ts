@@ -24,15 +24,18 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('Co-parenting, organized together.', 'La crianza compartida, organizada en equipo.'));
       await expect(page).toHaveTitle(t('Co-parenting, organized together · Parenthesis', 'La crianza compartida, organizada en equipo · Parenthesis'));
       await expect(page.getByRole('heading', { level: 3 })).toHaveCount(4);
-      for (const link of await page.getByRole('link', { name: t('Sign in', 'Iniciar sesión'), exact: true }).all()) await expect(link).toHaveAttribute('href', '/sign-in');
-      for (const link of await page.getByRole('link', { name: t('Create account', 'Crear una cuenta'), exact: true }).all()) await expect(link).toHaveAttribute('href', '/register');
+      // Once each, in the header (#855).
+      await expect(page.getByRole('link', { name: t('Sign in', 'Iniciar sesión'), exact: true })).toHaveAttribute('href', '/sign-in');
+      await expect(page.getByRole('link', { name: t('Create account', 'Crear una cuenta'), exact: true })).toHaveAttribute('href', '/register');
       await expect(page.getByRole('contentinfo').getByRole('link', { name: t('Privacy Notice', 'Aviso de privacidad') })).toHaveAttribute('href', '/privacy');
 
       // The poster is there from the start; with reduced motion nothing plays until the visitor asks.
       await expect(page.locator('app-explainer-video img.poster')).toBeVisible();
       await expect(page.getByRole('button', { name: t('Watch explainer', 'Ver el video') })).toBeVisible();
-      await page.getByText(t('What the video shows', 'Qué muestra el video')).click();
-      await expect(page.getByText(t('Two homes. One family.', 'Dos casas. Una familia.'))).toBeVisible();
+      // No visible "What the video shows" link (#855): the scenes are the video's description for screen readers.
+      await expect(page.getByText(t('What the video shows', 'Qué muestra el video'))).toHaveCount(0);
+      await expect(page.locator('#explainer-scenes')).toContainText(t('Two homes. One family.', 'Dos casas. Una familia.'));
+      await expect(page.locator('app-explainer-video video')).toHaveAttribute('aria-describedby', 'explainer-scenes');
 
       // Load every lazy preview, then check layout and accessibility over the whole page.
       for (const image of await page.locator('.preview img').all()) {

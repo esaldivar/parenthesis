@@ -11,6 +11,9 @@
         </select>
       </div>
       <nav class="account" [attr.aria-label]="t().accountNav">
+        @if (sharedDevice()) {
+          <a mat-stroked-button class="secondary" routerLink="/profiles">{{ t().chooseProfile }}</a>
+        }
         <a mat-stroked-button class="secondary" routerLink="/sign-in">{{ t().signIn }}</a>
         <a mat-flat-button routerLink="/register">{{ t().createAccount }}</a>
       </nav>
@@ -22,10 +25,6 @@
       <div class="hero__copy">
         <h1 id="landing-heading">{{ t().heading }}</h1>
         <p class="hero__intro">{{ t().intro }}</p>
-        <div class="hero__actions">
-          <a mat-flat-button routerLink="/register">{{ t().createAccount }}</a>
-          <a mat-stroked-button class="secondary" routerLink="/sign-in">{{ t().signIn }}</a>
-        </div>
       </div>
       <app-explainer-video class="hero__video" />
     </section>
