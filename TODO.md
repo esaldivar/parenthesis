@@ -208,9 +208,9 @@ that points back here.
   - [ ] Owner, physical iPhone: attach a HEIC photo from Files and a photo from the library; both arrive as JPEGs (#847).
   - [x] iPhone library photos still refused after #856 (server saw a non-JPEG or empty body): the form now reads the
     whole photo when it's chosen, clears the picker only afterwards and uploads that in-memory copy; an empty upload
-    gets its own message, and a refused upload logs its length and first 12 bytes (#847, December 6, 2026).
+    gets its own message, and a refused upload logs its length and a fixed kind name such as heic, never its bytes (#847, December 6, 2026).
   - [ ] If an iPhone photo is still refused after that deploy, read the "attachment was refused" warning in the Dev
-    logs for its signature (#847).
+    logs for its kind (#847).
   - [ ] Proposal revisions before agreement (today the other parent requests changes and a new proposal is sent).
   - [ ] In-app notices on submission and when acknowledged entries reach a target, once the notifications feed (#178)
     exists; the navigation dot stands in until then.

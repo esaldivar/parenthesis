@@ -47,8 +47,17 @@ public sealed class SharedRecordReportTests(ApiFactory api) : IAsyncLifetime
         var text = await ReportAsync(dad, contributions, 16000, "Vendor", "not a pdf"u8.ToArray());
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, text.StatusCode);
         Assert.Equal("unsupported", await ReasonAsync(text));
-        byte[] heic = [0, 0, 0, 0x18, .. "ftypheic"u8, 0, 0, 0, 0];
-        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await ReportAsync(dad, contributions, 16000, "Vendor", heic)).StatusCode);
+        // Other image formats are refused too; the log names their kind, never their bytes.
+        byte[][] others =
+        [
+            [0, 0, 0, 0x18, .. "ftypheic"u8, 0, 0, 0, 0], [0, 0, 0, 0x18, .. "ftypavif"u8, 0, 0, 0, 0],
+            [0, 0, 0, 0x18, .. "ftypmp42"u8, 0, 0, 0, 0], [.. "RIFF"u8, 0, 0, 0, 0, .. "WEBPVP8 "u8],
+            [.. "GIF89a"u8, 0, 0], [0x49, 0x49, 0x2A, 0, 0, 0], [0x4D, 0x4D, 0, 0x2A, 0, 0], [.. "PK"u8, 3, 4, 0, 0],
+        ];
+        foreach (var other in others)
+        {
+            Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await ReportAsync(dad, contributions, 16000, "Vendor", other)).StatusCode);
+        }
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge,
             (await ReportAsync(dad, contributions, 16000, "Vendor", [.. _pdf, .. new byte[10 * 1024 * 1024]])).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await ReportAsync(dad, contributions, 0, "Vendor", _pdf)).StatusCode);

@@ -76,4 +76,41 @@ internal static class AttachmentFiles
 
         return content.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? "image/jpeg" : null;
     }
+
+    /// <summary>
+    /// What a refused file is, as one of a fixed set of names, for the logs. Never returns any of the file's bytes,
+    /// which may be the parent's own content.
+    /// </summary>
+    public static string Classify(ReadOnlySpan<byte> content)
+    {
+        if (content.Length >= 12 && content.Slice(4, 4).SequenceEqual("ftyp"u8))
+        {
+            var brand = content.Slice(8, 4);
+            if (brand.SequenceEqual("heic"u8) || brand.SequenceEqual("heix"u8) || brand.SequenceEqual("hevc"u8)
+                || brand.SequenceEqual("hevx"u8) || brand.SequenceEqual("heim"u8) || brand.SequenceEqual("heis"u8)
+                || brand.SequenceEqual("mif1"u8) || brand.SequenceEqual("msf1"u8))
+            {
+                return "heic";
+            }
+
+            return brand.SequenceEqual("avif"u8) || brand.SequenceEqual("avis"u8) ? "avif" : "other-iso-media";
+        }
+
+        if (content.Length >= 12 && content.StartsWith("RIFF"u8) && content.Slice(8, 4).SequenceEqual("WEBP"u8))
+        {
+            return "webp";
+        }
+
+        if (content.StartsWith("GIF8"u8))
+        {
+            return "gif";
+        }
+
+        if (content.StartsWith((ReadOnlySpan<byte>)[0x49, 0x49, 0x2A, 0x00]) || content.StartsWith((ReadOnlySpan<byte>)[0x4D, 0x4D, 0x00, 0x2A]))
+        {
+            return "tiff";
+        }
+
+        return content.StartsWith("PK"u8) ? "zip" : "unknown";
+    }
 }
