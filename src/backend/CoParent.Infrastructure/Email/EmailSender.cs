@@ -4,7 +4,9 @@ using Microsoft.Extensions.Options;
 
 namespace CoParent.Infrastructure.Email;
 
-public sealed record EmailMessage(string To, string Subject, string TextBody, string HtmlBody);
+/// <summary>An email to send. <paramref name="ReplyTo"/>, when set, is where replies go instead of the no-reply sender
+/// (for example the person who sent a support request).</summary>
+public sealed record EmailMessage(string To, string Subject, string TextBody, string HtmlBody, string? ReplyTo = null);
 
 /// <summary>Sends transactional email. SMTP for now (Mailpit locally); Azure Communication Services later (S-03).</summary>
 public interface IEmailSender

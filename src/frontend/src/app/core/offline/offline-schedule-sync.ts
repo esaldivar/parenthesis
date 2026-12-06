@@ -13,6 +13,11 @@ import { OFFLINE_SCHEDULE_DAYS, OfflineScheduleStore, offlineEvents } from './of
 
 /** A saved schedule younger than this isn't read again on navigation, unless something was changed since. */
 export const OFFLINE_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+/**
+ * After a failed read while the browser says it's online, read again after these waits. The `online` event can come
+ * before requests get through, and without these the saved copy would wait for the next interval.
+ */
+export const OFFLINE_SYNC_RETRY_MS = [2_000, 5_000, 15_000] as const;
 
 interface Target {
   readonly accountId: string;
@@ -40,6 +45,13 @@ export class OfflineScheduleSync {
   readonly stale = signal(false);
   private lastSync = 0;
   private running: Promise<boolean> | null = null;
+  /** Retries used since the last successful read (OFFLINE_SYNC_RETRY_MS), and the pending one. */
+  private retries = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.retryTimer));
+  }
 
   private readonly target = computed<Target | null>(() => {
     const user = this.auth.user();
@@ -70,7 +82,12 @@ export class OfflineScheduleSync {
       });
     });
     effect(() => {
-      if (this.connectivity.online()) untracked(() => void this.sync(true));
+      if (this.connectivity.online()) {
+        untracked(() => {
+          this.retries = 0;
+          void this.sync(true);
+        });
+      }
     });
     effect(() => {
       if (this.stale()) untracked(() => void this.sync());
@@ -136,11 +153,22 @@ export class OfflineScheduleSync {
         members: family.members,
         children: children.filter((c) => c.status === 'Active').map((c) => ({ id: c.id, firstName: c.firstName })),
       });
-      if (saved) this.lastSync = started;
+      if (saved) {
+        this.lastSync = started;
+        this.retries = 0;
+      }
       return saved;
     } catch {
+      this.retrySoon(now);
       return false; // Keep the last good copy and its time.
     }
+  }
+
+  /** A read failed while online: try again shortly, a few times, rather than wait for the next interval. */
+  private retrySoon(now: () => number): void {
+    if (!this.connectivity.online() || this.retries >= OFFLINE_SYNC_RETRY_MS.length) return;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => void this.sync(true, now), OFFLINE_SYNC_RETRY_MS[this.retries++]);
   }
 }
 

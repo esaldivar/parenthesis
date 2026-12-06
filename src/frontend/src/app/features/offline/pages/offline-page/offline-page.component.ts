@@ -9,6 +9,7 @@ import { LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe } from '../../../../core/i18n/translations';
 import { Connectivity } from '../../../../core/offline/connectivity';
 import { OfflineScheduleStore } from '../../../../core/offline/offline-schedule';
+import { OFFLINE_SYNC_RETRY_MS } from '../../../../core/offline/offline-schedule-sync';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 import { CalendarList } from '../../../calendar/components/calendar-list/calendar-list.component';
@@ -119,11 +120,23 @@ export class OfflinePage {
     return { synced: { date, time }, from: today < saved.from ? saved.from : today, to: saved.to, today, items };
   });
 
+  /** Automatic checks used since the connection came back (OFFLINE_SYNC_RETRY_MS), and the pending one. */
+  private rechecks = 0;
+  private recheckTimer: ReturnType<typeof setTimeout> | undefined;
+
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.destroyed.set(true));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed.set(true);
+      clearTimeout(this.recheckTimer);
+    });
     // The connection came back: check the server and carry on.
     effect(() => {
-      if (this.connectivity.online()) untracked(() => void this.retry(true));
+      const online = this.connectivity.online();
+      untracked(() => {
+        clearTimeout(this.recheckTimer);
+        this.rechecks = 0;
+        if (online) void this.retry(true);
+      });
     });
   }
 
@@ -163,5 +176,9 @@ export class OfflinePage {
       }
     }
     this.check.set(automatic ? 'idle' : 'still-offline');
+    // The `online` event can come before the server is reachable: check again shortly, a few times.
+    if (automatic && this.connectivity.online() && !this.destroyed() && this.rechecks < OFFLINE_SYNC_RETRY_MS.length) {
+      this.recheckTimer = setTimeout(() => void this.retry(true), OFFLINE_SYNC_RETRY_MS[this.rechecks++]);
+    }
   }
 }

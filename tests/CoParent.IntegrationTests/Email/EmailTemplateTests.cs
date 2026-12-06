@@ -72,6 +72,19 @@ public partial class EmailTemplateTests
     }
 
     [Fact]
+    public void Mime_message_sets_reply_to_only_when_given()
+    {
+        using var withReplyTo = EmailMime.Build(
+            new EmailOptions { FromAddress = "no-reply@example.test" },
+            new EmailMessage("support@example.test", "Help", "text", "<p>html</p>", ReplyTo: "parent@example.test"));
+        using var withoutReplyTo = EmailMime.Build(new EmailOptions(), new EmailMessage("sam@example.test", "Hi", "text", "<p>html</p>"));
+
+        Assert.Equal("parent@example.test", Assert.Single(withReplyTo.ReplyTo.Mailboxes).Address);
+        Assert.Equal("no-reply@example.test", Assert.Single(withReplyTo.From.Mailboxes).Address);
+        Assert.Empty(withoutReplyTo.ReplyTo);
+    }
+
+    [Fact]
     public void Mime_message_without_the_icon_reference_has_no_attachment()
     {
         using var mime = EmailMime.Build(new EmailOptions(), new EmailMessage("sam@example.test", "Hi", "text", "<p>html</p>"));
