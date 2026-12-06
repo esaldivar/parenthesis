@@ -1,4 +1,4 @@
-import { attachmentType, isHeic, prepareAttachment, withAttachmentType } from './attachment';
+import { ATTACHMENT_ACCEPT, attachmentType, convertToJpeg, isHeic, prepareAttachment, withAttachmentType } from './attachment';
 
 describe('attachmentType', () => {
   const file = (name: string, type: string) => ({ name, type });
@@ -114,5 +114,83 @@ describe('isHeic', () => {
     expect(isHeic({ name: 'IMG_0001.HEIC', type: '' })).toBe(true);
     expect(isHeic({ name: 'photo', type: 'image/heif' })).toBe(true);
     expect(isHeic({ name: 'photo.jpg', type: 'image/jpeg' })).toBe(false);
+  });
+});
+
+describe('ATTACHMENT_ACCEPT', () => {
+  it('offers HEIC photos so the picker shows them for conversion', () => {
+    for (const entry of ['image/heic', 'image/heif', '.heic', '.heif', 'image/jpeg', 'application/pdf', '.jpg']) {
+      expect(ATTACHMENT_ACCEPT.split(',')).toContain(entry);
+    }
+  });
+});
+
+describe('convertToJpeg', () => {
+  const drawn: { width: number; height: number }[] = [];
+  let blobType = 'image/jpeg';
+  let context: { fillStyle: string; fillRect: ReturnType<typeof vi.fn>; drawImage: ReturnType<typeof vi.fn> } | null;
+  const close = vi.fn();
+
+  beforeEach(() => {
+    drawn.length = 0;
+    blobType = 'image/jpeg';
+    context = { fillStyle: '', fillRect: vi.fn(), drawImage: vi.fn() };
+    close.mockClear();
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 8000, height: 6000, close }));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      drawn.push({ width: this.width, height: this.height });
+      return context as unknown as CanvasRenderingContext2D;
+    } as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+      callback(new Blob(['jpeg'], { type: blobType }));
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('draws the photo upright, scaled to the longest side, on white, and names it .jpg', async () => {
+    const photo = new File(['heic'], 'IMG_0001.HEIC', { type: 'image/heic', lastModified: 5 });
+    const result = await convertToJpeg(photo, 4096, 0.85);
+    expect(createImageBitmap).toHaveBeenCalledWith(photo, { imageOrientation: 'from-image' });
+    expect(drawn).toEqual([{ width: 4096, height: 3072 }]);
+    expect(context!.fillStyle).toBe('#fff');
+    expect(context!.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 4096, 3072);
+    expect(HTMLCanvasElement.prototype.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.85);
+    expect(result).toEqual(expect.objectContaining({ name: 'IMG_0001.jpg', type: 'image/jpeg', lastModified: 5 }));
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('keeps a small photo at its own size', async () => {
+    vi.mocked(createImageBitmap).mockResolvedValue({ width: 600, height: 800, close } as unknown as ImageBitmap);
+    await convertToJpeg(new File(['x'], 'scan.png', { type: 'image/png' }), 4096, 0.85);
+    expect(drawn).toEqual([{ width: 600, height: 800 }]);
+  });
+
+  it('returns null when the browser cannot read the photo', async () => {
+    vi.mocked(createImageBitmap).mockRejectedValue(new DOMException('decode'));
+    expect(await convertToJpeg(new File(['x'], 'IMG.heic'), 4096, 0.85)).toBeNull();
+  });
+
+  it('returns null without a 2D canvas, or when the browser cannot save a JPEG', async () => {
+    context = null;
+    expect(await convertToJpeg(new File(['x'], 'a.jpg'), 4096, 0.85)).toBeNull();
+    context = { fillStyle: '', fillRect: vi.fn(), drawImage: vi.fn() };
+    blobType = 'image/png';
+    expect(await convertToJpeg(new File(['x'], 'a.jpg'), 4096, 0.85)).toBeNull();
+    expect(close).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns null where createImageBitmap is missing', async () => {
+    vi.stubGlobal('createImageBitmap', undefined);
+    expect(await convertToJpeg(new File(['x'], 'a.jpg'), 4096, 0.85)).toBeNull();
+  });
+
+  it('is what prepareAttachment uses by default', async () => {
+    const heic = new File(['heic'], 'IMG_0002.heic', { type: 'image/heic' });
+    const result = await prepareAttachment(heic);
+    expect(result).toEqual({ file: expect.objectContaining({ name: 'IMG_0002.jpg', type: 'image/jpeg' }) });
   });
 });
