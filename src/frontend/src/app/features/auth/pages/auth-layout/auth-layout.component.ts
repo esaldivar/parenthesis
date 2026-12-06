@@ -93,7 +93,8 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
       color: inherit;
       border: 1px solid var(--color-divider);
       border-radius: 0.5rem;
-      padding-inline: var(--space-2);
+      /* Room on the arrow side, so the native arrow doesn't sit on the border (#855). */
+      padding-inline: var(--space-3);
     }
     .auth-header a {
       display: inline-flex;

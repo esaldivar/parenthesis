@@ -94,8 +94,9 @@ describe('Public landing page (#804)', () => {
         .filter((a) => a.textContent!.trim() === name)
         .map((a) => a.getAttribute('href'));
 
-    expect(links('Sign in')).toEqual(['/sign-in', '/sign-in']);
-    expect(links('Create account')).toEqual(['/register', '/register']);
+    // Once each, in the header (#855).
+    expect(links('Sign in')).toEqual(['/sign-in']);
+    expect(links('Create account')).toEqual(['/register']);
     expect(links('Privacy Notice')).toEqual(['/privacy']);
     expect(links('Terms of Service')).toEqual(['/terms']);
     expect(links('Help & Support')).toEqual(['/help']);
