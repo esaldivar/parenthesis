@@ -1,6 +1,6 @@
-import { HttpClient, HttpEventType } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, firstValueFrom, filter, tap } from 'rxjs';
+import { catchError, firstValueFrom, filter, from, switchMap, tap, throwError, timeout } from 'rxjs';
 import { LocaleService } from '../i18n/locale.service';
 import { rememberProblemLocale } from './problem';
 
@@ -1083,6 +1083,9 @@ export interface NotificationItem {
 }
 
 /** Thin, typed wrappers over the /api endpoints. Relative URLs, so Angular attaches the X-XSRF-TOKEN header. */
+/** How long a report with its attachment may take to send before the form says it couldn't reach the server. */
+export const REPORT_UPLOAD_TIMEOUT_MS = 120_000;
+
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
@@ -1336,14 +1339,22 @@ export class Api {
   entryAttachmentUrl = (familyId: string, entryId: string) =>
     `/api/families/${familyId}/shared-records/entries/${entryId}/attachment`;
 
-  /** The file is the request body; the report's details travel in the query, so nothing is recorded without it. */
+  /**
+   * The file is the request body; the report's details travel in the query, so nothing is recorded without it.
+   * The body is the file's bytes, not the file: iPhone Safari has sent file bodies empty or not at all (#847), while
+   * plain bytes go up like any other request. A send that hasn't finished in two minutes stops with the "couldn't
+   * reach Parenthesis" message instead of spinning; the request id makes sending again safe.
+   */
   private sendReport(path: string, report: ReportDraft) {
     const params: Record<string, string> = {
       amountMinor: String(report.amountMinor), paidOn: report.paidOn, paidTo: report.paidTo, requestId: report.requestId,
     };
-    return this.call(this.http.post<RecordEntry>(path, report.file, {
-      params, headers: { 'Content-Type': report.file.type || 'application/octet-stream' },
-    }));
+    return this.call(from(report.file.arrayBuffer()).pipe(
+      switchMap((bytes) => this.http.post<RecordEntry>(path, bytes, {
+        params, headers: { 'Content-Type': report.file.type || 'application/octet-stream' },
+      })),
+      timeout({ first: REPORT_UPLOAD_TIMEOUT_MS, with: () => throwError(() => new HttpErrorResponse({ status: 0, url: path })) }),
+    ));
   }
 
   // Approvals inbox (ADR-0003).
