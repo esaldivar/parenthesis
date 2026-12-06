@@ -1,4 +1,4 @@
-import { ATTACHMENT_ACCEPT, attachmentType, convertToJpeg, isHeic, prepareAttachment, withAttachmentType } from './attachment';
+import { ATTACHMENT_ACCEPT, attachmentType, convertToJpeg, isHeic, prepareAttachment, sniffAttachment, withAttachmentType } from './attachment';
 
 describe('attachmentType', () => {
   const file = (name: string, type: string) => ({ name, type });
@@ -47,65 +47,104 @@ describe('withAttachmentType', () => {
 });
 
 describe('prepareAttachment', () => {
-  const bytes = (size: number) => new Uint8Array(size);
-  const jpeg = (name: string, size: number) => new File([bytes(size)], name, { type: 'image/jpeg' });
-  const converted = (size: number) => new File([bytes(size)], 'IMG_0001.jpg', { type: 'image/jpeg' });
+  const JPEG = [0xff, 0xd8, 0xff, 0xe0];
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const PDF = [...'%PDF-1.7'].map((c) => c.charCodeAt(0));
+  const HEIC = [0, 0, 0, 0x18, ...'ftypheic'].map((c) => (typeof c === 'string' ? c.charCodeAt(0) : c));
+  /** A file of `size` bytes that starts with `head`. */
+  const made = (head: number[], size: number, name: string, type = '') => {
+    const bytes = new Uint8Array(Math.max(size, head.length));
+    bytes.set(head);
+    return new File([bytes], name, { type });
+  };
+  const converted = (size: number) => new File([new Uint8Array(size)], 'IMG_0001.jpg', { type: 'image/jpeg' });
 
-  it('keeps a file that already fits, relabelled with the standard type', async () => {
+  it('keeps a real JPEG that fits, relabelled with the standard type', async () => {
     const convert = vi.fn();
-    const result = await prepareAttachment(new File([bytes(10)], 'photo.jpg', { type: 'image/pjpeg' }), convert, 100);
+    const result = await prepareAttachment(made(JPEG, 10, 'photo.jpg', 'image/pjpeg'), convert, 100);
     expect(result).toEqual({ file: expect.objectContaining({ type: 'image/jpeg', name: 'photo.jpg' }) });
     expect(convert).not.toHaveBeenCalled();
   });
 
-  it('turns an iPhone HEIC photo into a JPEG when the browser can read it', async () => {
-    const heic = new File([bytes(50)], 'IMG_0001.HEIC', { type: 'image/heic' });
-    const convert = vi.fn().mockResolvedValue(converted(40));
-    const result = await prepareAttachment(heic, convert, 100);
-    expect(result).toEqual({ file: converted(40) });
-    expect(convert).toHaveBeenCalledWith(heic, 4096, 0.85);
+  it('labels a file by its content, not its name', async () => {
+    const result = await prepareAttachment(made(PNG, 10, 'scan.jpg', 'image/jpeg'), vi.fn(), 100);
+    expect(result).toEqual({ file: expect.objectContaining({ type: 'image/png' }) });
   });
 
-  it('recognises HEIC by extension when the type is missing', async () => {
+  it('converts an iPhone HEIC photo named and typed as a JPEG (#847)', async () => {
+    const photo = made(HEIC, 50, 'IMG_5677.jpeg', 'image/jpeg');
     const convert = vi.fn().mockResolvedValue(converted(40));
-    await prepareAttachment(new File([bytes(50)], 'IMG_0001.heif'), convert, 100);
-    expect(convert).toHaveBeenCalled();
+    const result = await prepareAttachment(photo, convert, 100);
+    expect(result).toEqual({ file: converted(40) });
+    expect(convert).toHaveBeenCalledWith(photo, 4096, 0.85);
+  });
+
+  it('turns a HEIC photo into a JPEG, by its bytes or its name', async () => {
+    const convert = vi.fn().mockResolvedValue(converted(40));
+    expect(await prepareAttachment(made(HEIC, 50, 'IMG_0001.HEIC', 'image/heic'), convert, 100)).toEqual({ file: converted(40) });
+    expect(await prepareAttachment(made([1, 2, 3], 50, 'IMG_0001.heif'), convert, 100)).toEqual({ file: converted(40) });
   });
 
   it('explains HEIC when the browser cannot read it', async () => {
-    const result = await prepareAttachment(new File([bytes(50)], 'IMG_0001.heic', { type: 'image/heic' }), vi.fn().mockResolvedValue(null), 100);
+    const result = await prepareAttachment(made(HEIC, 50, 'IMG_0001.jpeg', 'image/jpeg'), vi.fn().mockResolvedValue(null), 100);
     expect(result).toEqual({ problem: 'heic' });
+  });
+
+  it('converts another image the browser can read, such as a WebP named .jpg', async () => {
+    const webp = made([...'RIFF0000WEBP'].map((c) => c.charCodeAt(0)), 50, 'photo.jpg', 'image/jpeg');
+    expect(await prepareAttachment(webp, vi.fn().mockResolvedValue(converted(40)), 100)).toEqual({ file: converted(40) });
+    expect(await prepareAttachment(webp, vi.fn().mockResolvedValue(null), 100)).toEqual({ problem: 'format' });
   });
 
   it('makes a photo over the limit smaller, trying smaller sizes until it fits', async () => {
     const convert = vi.fn().mockResolvedValueOnce(converted(150)).mockResolvedValueOnce(converted(90));
-    const result = await prepareAttachment(jpeg('big.jpg', 200), convert, 100);
+    const result = await prepareAttachment(made(JPEG, 200, 'big.jpg', 'image/jpeg'), convert, 100);
     expect(result).toEqual({ file: converted(90) });
     expect(convert.mock.calls.map(([, edge]) => edge)).toEqual([4096, 3072]);
   });
 
   it('reports the size when a photo cannot be made small enough', async () => {
-    const result = await prepareAttachment(jpeg('big.jpg', 200), vi.fn().mockResolvedValue(converted(150)), 100);
+    const result = await prepareAttachment(made(JPEG, 200, 'big.jpg', 'image/jpeg'), vi.fn().mockResolvedValue(converted(150)), 100);
     expect(result).toEqual({ problem: 'size' });
   });
 
   it('never changes a PDF', async () => {
     const convert = vi.fn();
-    const result = await prepareAttachment(new File([bytes(200)], 'statement.pdf', { type: 'application/pdf' }), convert, 100);
-    expect(result).toEqual({ problem: 'size' });
+    expect(await prepareAttachment(made(PDF, 200, 'statement.pdf', 'application/pdf'), convert, 100)).toEqual({ problem: 'size' });
+    expect(await prepareAttachment(made(PDF, 20, 'statement', ''), convert, 100)).toEqual({
+      file: expect.objectContaining({ type: 'application/pdf' }),
+    });
     expect(convert).not.toHaveBeenCalled();
   });
 
-  it('refuses empty and unsupported files', async () => {
+  it('refuses empty files, and files that are neither a PDF nor an image', async () => {
     const convert = vi.fn();
     expect(await prepareAttachment(new File([], 'photo.jpg', { type: 'image/jpeg' }), convert, 100)).toEqual({ problem: 'format' });
-    expect(await prepareAttachment(new File([bytes(5)], 'notes.txt', { type: 'text/plain' }), convert, 100)).toEqual({ problem: 'format' });
+    expect(await prepareAttachment(made([0x68, 0x69], 5, 'notes.txt', 'text/plain'), convert, 100)).toEqual({ problem: 'format' });
+    expect(await prepareAttachment(made([0x68, 0x69], 5, 'fake.pdf', 'application/pdf'), convert, 100)).toEqual({ problem: 'format' });
     expect(convert).not.toHaveBeenCalled();
   });
 
   it('treats a converter error like a browser that cannot read the photo', async () => {
-    const heic = new File([bytes(50)], 'IMG_0001.heic', { type: 'image/heic' });
+    const heic = made(HEIC, 50, 'IMG_0001.heic', 'image/heic');
     expect(await prepareAttachment(heic, vi.fn().mockRejectedValue(new Error('decode')), 100)).toEqual({ problem: 'heic' });
+  });
+});
+
+describe('sniffAttachment', () => {
+  const bytes = (...values: (number | string)[]) =>
+    new Uint8Array(values.flatMap((v) => (typeof v === 'string' ? [...v].map((c) => c.charCodeAt(0)) : [v])));
+
+  it('matches the server’s signatures and iPhone image containers', () => {
+    expect(sniffAttachment(bytes('%PDF-1.4'))).toBe('application/pdf');
+    expect(sniffAttachment(bytes(0x89, 'PNG', 0x0d, 0x0a, 0x1a, 0x0a))).toBe('image/png');
+    expect(sniffAttachment(bytes(0xff, 0xd8, 0xff, 0xe1))).toBe('image/jpeg');
+    for (const brand of ['heic', 'heix', 'mif1', 'avif']) {
+      expect(sniffAttachment(bytes(0, 0, 0, 0x18, 'ftyp', brand))).toBe('iso-image');
+    }
+    expect(sniffAttachment(bytes(0, 0, 0, 0x18, 'ftyp', 'isom'))).toBeNull(); // an MP4 video
+    expect(sniffAttachment(bytes('hello'))).toBeNull();
+    expect(sniffAttachment(new Uint8Array())).toBeNull();
   });
 });
 

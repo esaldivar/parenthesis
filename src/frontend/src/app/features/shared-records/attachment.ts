@@ -59,12 +59,34 @@ export type PreparedAttachment = { file: File } | { problem: 'format' | 'size' |
 /** Tries large then smaller sizes, so a photo fits the limit while staying legible. */
 const ATTEMPTS: readonly [maxEdge: number, quality: number][] = [[4096, 0.85], [3072, 0.8], [2048, 0.75]];
 
+/** What a file's first bytes say it is: a type the server keeps, an ISO media image (HEIC, HEIF, AVIF), or neither. */
+export type SniffedType = 'application/pdf' | 'image/png' | 'image/jpeg' | 'iso-image' | null;
+
+const ISO_IMAGE_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1', 'avif', 'avis']);
+
+/** The same signatures the server checks (`AttachmentFiles.Detect`), plus HEIC/HEIF/AVIF so they can be converted. */
+export function sniffAttachment(head: Uint8Array): SniffedType {
+  const starts = (...bytes: number[]) => bytes.every((b, i) => head[i] === b);
+  if (starts(0x25, 0x50, 0x44, 0x46, 0x2d)) return 'application/pdf'; // %PDF-
+  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg';
+  const text = (from: number) => String.fromCharCode(...head.subarray(from, from + 4));
+  if (head.length >= 12 && text(4) === 'ftyp' && ISO_IMAGE_BRANDS.has(text(8))) return 'iso-image';
+  return null;
+}
+
+async function readHead(file: Blob): Promise<Uint8Array> {
+  return new Uint8Array(await file.slice(0, 16).arrayBuffer());
+}
+
 /**
- * Checks a chosen file and, where it helps, turns it into one the server keeps.
- * - iPhone HEIC photos (for example from Files or AirDrop) become JPEGs when the browser can read them, as iPhone
- *   Safari can; elsewhere they get their own message.
- * - Photos over the size limit (an iPhone photo saved as a JPEG often is) are made smaller.
- * PDFs are never changed.
+ * Checks a chosen file by its own bytes, as the server will, and where it helps turns it into one the server keeps.
+ * A file's name and reported type aren't trusted: an iPhone can label a HEIC photo `IMG_1234.jpeg` / `image/jpeg`
+ * (#847), which the server then refuses.
+ * - A real PDF, PNG or JPEG that fits is sent as it is, labelled by its content.
+ * - A photo that isn't one of those (HEIC/HEIF from an iPhone, or another image the browser can read) becomes a JPEG
+ *   when the browser can read it, as iPhone Safari and Chrome can; otherwise HEIC gets its own message.
+ * - Photos over the size limit are made smaller. PDFs are never changed.
  */
 export async function prepareAttachment(
   file: File,
@@ -72,18 +94,23 @@ export async function prepareAttachment(
   maxBytes = MAX_ATTACHMENT_BYTES,
 ): Promise<PreparedAttachment> {
   if (file.size === 0) return { problem: 'format' };
-  const heic = isHeic(file);
-  const type = heic ? null : attachmentType(file);
-  if (!heic && !type) return { problem: 'format' };
-  if (type && file.size <= maxBytes) return { file: withAttachmentType(file, type) };
-  if (type === 'application/pdf') return { problem: 'size' };
+  const sniffed = sniffAttachment(await readHead(file).catch(() => new Uint8Array()));
+  const kept = sniffed === 'iso-image' ? null : sniffed;
+  if (kept && file.size <= maxBytes) return { file: withAttachmentType(file, kept) };
+  if (kept === 'application/pdf') return { problem: 'size' };
+
+  const heic = sniffed === 'iso-image' || isHeic(file);
+  const claimed = attachmentType(file);
+  const anImage = kept !== null || heic || file.type.startsWith('image/') || (claimed !== null && claimed !== 'application/pdf');
+  if (!anImage) return { problem: 'format' };
 
   for (const [maxEdge, quality] of ATTEMPTS) {
     const converted = await convert(file, maxEdge, quality).catch(() => null);
     if (!converted) break;
     if (converted.size > 0 && converted.size <= maxBytes) return { file: converted };
   }
-  return { problem: heic ? 'heic' : 'size' };
+  if (kept) return { problem: 'size' };
+  return { problem: heic ? 'heic' : 'format' };
 }
 
 /** Draws the photo on a canvas and saves it as a JPEG, following its orientation and dropping its metadata. */
