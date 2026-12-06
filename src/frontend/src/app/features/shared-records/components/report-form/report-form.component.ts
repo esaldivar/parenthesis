@@ -179,9 +179,11 @@ export class ReportForm {
     const choice = ++this.choice;
     this.problem.set('');
     this.preparing.set(true);
-    // Clear the picker only once the file is read: iPhone Safari can drop a photo's temporary copy with it.
-    const prepared = await prepareAttachment(chosen).finally(() => { picker.value = ''; });
+    // Clear the picker only once the file is read, as iPhone Safari can drop a photo's temporary copy with it, and
+    // only for the latest choice, so a slow earlier photo can't clear one chosen after it.
+    const prepared = await prepareAttachment(chosen);
     if (choice !== this.choice) return;
+    picker.value = '';
     this.preparing.set(false);
     if ('problem' in prepared) {
       this.problem.set(translate(`records.attachment.${prepared.problem}`, this.copyLocale.locale()));

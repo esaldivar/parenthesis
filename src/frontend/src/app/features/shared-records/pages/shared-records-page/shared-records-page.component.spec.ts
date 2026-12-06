@@ -306,6 +306,40 @@ describe('SharedRecordsPage', () => {
     expect([...new Uint8Array(await sent.arrayBuffer())]).toEqual([0xff, 0xd8, 0xff, 0xe0, 1, 2]);
   });
 
+  it('lets only the latest choice clear the picker, so a slow photo cannot clear the next one', async () => {
+    const { open, button, fixture, page } = await render([openFund]);
+    open('School supplies');
+    button('Report contribution')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const picker = page.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const cleared = vi.fn();
+    Object.defineProperty(picker, 'value', { get: () => '', set: cleared, configurable: true });
+    const jpeg = [0xff, 0xd8, 0xff, 0xe0, 1, 2];
+    const slow = new File([new Uint8Array(jpeg)], 'IMG_0001.jpeg', { type: 'image/jpeg' });
+    let read!: (bytes: ArrayBuffer) => void;
+    vi.spyOn(slow, 'arrayBuffer').mockReturnValue(new Promise((resolve) => { read = resolve; }));
+    const next = new File([new Uint8Array(jpeg)], 'IMG_0002.jpeg', { type: 'image/jpeg' });
+
+    Object.defineProperty(picker, 'files', { value: [slow], configurable: true });
+    picker.dispatchEvent(new Event('change'));
+    Object.defineProperty(picker, 'files', { value: [next], configurable: true });
+    picker.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.textContent).toContain('IMG_0002.jpeg');
+    });
+    expect(cleared).toHaveBeenCalledTimes(1);
+
+    read(new Uint8Array(jpeg).buffer);
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    expect(cleared).toHaveBeenCalledTimes(1);
+    expect(page.textContent).toContain('IMG_0002.jpeg');
+    expect(page.textContent).not.toContain('IMG_0001.jpeg');
+  });
+
   it('keeps the report and its request id when sending fails, then records it on retry', async () => {
     const { open, api, button, fixture, page } = await render([openFund]);
     open('School supplies');
