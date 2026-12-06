@@ -214,6 +214,8 @@ that points back here.
   - [x] With the service worker bypassed, the iPhone's send never finished ("Reporting contribution…" forever). The
     report now sends the photo's bytes rather than the file, and stops after two minutes with the connection
     message instead of spinning (#847).
+  - [x] Photos over 500 KB are shrunk to 2,048 px on the longest side before upload (a 3.9 MB photo becomes about
+    0.34 MB), so uploads finish several times faster on cellular; PDFs and small images are unchanged (#847).
   - [ ] Owner, physical iPhone on Dev: a library photo attaches and the contribution is recorded (#847).
   - [ ] Proposal revisions before agreement (today the other parent requests changes and a new proposal is sent).
   - [ ] In-app notices on submission and when acknowledged entries reach a target, once the notifications feed (#178)
