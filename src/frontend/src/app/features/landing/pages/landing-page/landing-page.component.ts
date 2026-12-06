@@ -9,6 +9,7 @@ import {
 import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
+import { AuthStore } from '../../../../core/auth/auth.store';
 import { AppLocale, LocaleService } from '../../../../core/i18n/locale.service';
 import { AppearanceService } from '../../../../core/theme/appearance.service';
 import { Logo } from '../../../../shared/components/brand/logo';
@@ -31,6 +32,9 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
 })
 export class LandingPage {
   protected readonly locale = inject(LocaleService);
+  private readonly auth = inject(AuthStore);
+  /** A shared family device whose picker this visitor may use: the header links to it (#854). */
+  protected readonly sharedDevice = computed(() => this.auth.device()?.deviceKind === 'Household' && this.auth.pickerOffered());
   private readonly appearance = inject(AppearanceService);
   private readonly meta = inject(Meta);
 

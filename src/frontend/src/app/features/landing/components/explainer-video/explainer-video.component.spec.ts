@@ -67,7 +67,7 @@ describe('Explainer video (#804)', () => {
     };
     const button = (name: string) =>
       [...el.querySelectorAll<HTMLButtonElement>('button')].find(
-        (b) => b.textContent!.trim() === name,
+        (b) => b.textContent!.trim() === name || b.getAttribute('aria-label') === name,
       );
     return { fixture, el, settle, scroll, button, video: el.querySelector('video')! };
   }
@@ -86,8 +86,8 @@ describe('Explainer video (#804)', () => {
     expect(play).not.toHaveBeenCalled();
   });
 
-  it('plays once when half of it is on screen, then offers Pause', async () => {
-    const { el, scroll, button, video } = await render();
+  it('plays once when half of it is on screen, then the video itself pauses it (#855)', async () => {
+    const { el, scroll, video } = await render();
 
     await scroll(0.2);
     expect(play).not.toHaveBeenCalled();
@@ -98,20 +98,24 @@ describe('Explainer video (#804)', () => {
     expect(video.getAttribute('src')).toBe(EXPLAINER_VIDEO);
     expect(el.getAttribute('data-state')).toBe('playing');
     expect(el.querySelector('img.poster')).toBeNull();
-    expect(button('Pause')!.getAttribute('aria-label')).toBe('Pause the explainer video');
+    const surface = el.querySelector<HTMLButtonElement>('button.surface')!;
+    expect(surface.getAttribute('aria-label')).toBe('Pause the explainer video');
+    expect(surface.textContent!.trim()).toBe('');
   });
 
-  it('respects a visitor’s Pause, and plays again only when they choose Play', async () => {
-    const { el, scroll, button, settle } = await render();
+  it('respects a visitor’s Pause, and plays again only when they select the video again', async () => {
+    const { el, scroll, settle } = await render();
     await scroll(1);
+    const surface = () => el.querySelector<HTMLButtonElement>('button.surface')!;
 
-    button('Pause')!.click();
+    surface().click();
     await settle();
     expect(el.getAttribute('data-state')).toBe('paused');
+    expect(surface().getAttribute('aria-label')).toBe('Play the explainer video');
     await scroll(1);
     expect(play).toHaveBeenCalledTimes(1);
 
-    button('Play')!.click();
+    surface().click();
     await settle();
     expect(play).toHaveBeenCalledTimes(2);
     expect(el.getAttribute('data-state')).toBe('playing');
@@ -151,23 +155,26 @@ describe('Explainer video (#804)', () => {
     expect(button('Watch explainer')).toBeDefined();
   });
 
-  it('keeps the poster and opens the text alternative if the video fails', async () => {
+  it('keeps the poster and shows the text alternative if the video fails', async () => {
     const { el, video, settle } = await render();
 
     video.dispatchEvent(new Event('error'));
     await settle();
     expect(el.querySelector('img.poster')).not.toBeNull();
     expect(el.querySelector('[role="status"]')!.textContent).toContain('couldn’t load');
-    expect(el.querySelector('details')!.open).toBe(true);
+    expect(el.querySelector('#explainer-scenes')!.classList).not.toContain('visually-hidden');
     expect(el.querySelectorAll('button')).toHaveLength(0);
   });
 
   it('describes every scene in text, in English and Spanish, with no axe violations', async () => {
     const { el, fixture } = await render();
     const scenes = () =>
-      [...el.querySelectorAll('details li strong')].map((s) => s.textContent!.trim());
+      [...el.querySelectorAll('#explainer-scenes li strong')].map((s) => s.textContent!.trim());
 
     expect(el.querySelector('video')!.getAttribute('aria-describedby')).toBe('explainer-scenes');
+    // No visible "What the video shows" link: the text is there for screen readers (#855).
+    expect(el.querySelector('details')).toBeNull();
+    expect(el.querySelector('#explainer-scenes')!.classList).toContain('visually-hidden');
     expect(scenes()).toHaveLength(8);
     expect(scenes()[0]).toBe('Two homes. One family.');
     expect(await axeViolations(el)).toEqual([]);
