@@ -142,17 +142,21 @@ import { SkipLink } from '../../../../shared/directives/skip-link/skip-link';
         font-size: 2.2rem;
       }
     }
-    /* In em, so enlarged text keeps the picker beside the logo until both fit with the picker in the corner. The
-       header keeps the picker's width clear on both sides, so the centred logo never runs under it. */
+    /* Desktop: the logo centred and the language picker in the top-right corner (#852), as three columns: an empty
+       one, the logo, and the picker's. The side columns share what's left, so nothing overlaps or overflows. In em,
+       so enlarged text keeps the picker beside the logo until both fit this way. */
     @media (min-width: 52em) {
       .auth-header {
-        position: relative;
-        padding-inline: 15rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+        align-items: start;
+      }
+      .auth-header > a {
+        grid-column: 2;
       }
       .language-picker {
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline-end: 0;
+        grid-column: 3;
+        justify-self: end;
       }
     }
     @media (min-width: 480px) {

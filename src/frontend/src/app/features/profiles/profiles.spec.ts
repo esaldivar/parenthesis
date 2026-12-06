@@ -188,6 +188,20 @@ describe('profile picker, parent PIN, parent password and child PIN (ADR-0006, #
       await vi.waitFor(() => expect(body.querySelector('app-landing-page a[href="/profiles"]')).not.toBeNull());
     });
 
+    it('reaches the home page when signing out from Home itself, already at "/" (#854)', async () => {
+      const { harness, body, router } = await open('/', fakeAuth({ device: { ...PICKER, isYours: true } }));
+      expect(router.url).toBe('/');
+      expect(body.querySelector('app-landing-page')).toBeNull();
+
+      await signOutFromMenu(harness, body);
+
+      await vi.waitFor(async () => {
+        await settle(harness);
+        expect(body.querySelector('app-landing-page')).not.toBeNull();
+      });
+      expect(router.url).toBe('/');
+    });
+
     it('sends the other parent to sign-in, never to the device owner’s picker, and keeps it there on Back (#405)', async () => {
       const { harness, body, router } = await open('/settings', fakeAuth({ device: { ...PICKER, isYours: false } }));
 

@@ -158,6 +158,7 @@ export class ParentShell {
    */
   protected async signOut(): Promise<void> {
     await this.auth.signOut();
-    await this.router.navigateByUrl('/', { replaceUrl: true });
+    // Signing out from Home is already at "/": navigate again anyway, so the routes are matched afresh, signed out.
+    await this.router.navigateByUrl('/', { replaceUrl: true, onSameUrlNavigation: 'reload' });
   }
 }
