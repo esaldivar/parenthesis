@@ -6,9 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { FundCurrency, PaidTo, ReportDraft } from '../../../../core/api/api';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { localToday, parseMinor } from '../../money';
-
-const MAX_BYTES = 10 * 1024 * 1024;
-const TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg']);
+import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, attachmentType, withAttachmentType } from '../../attachment';
 
 /**
  * Report a contribution to a Shared Fund, or a Child Support payment (#477). The attachment is required. If sending
@@ -66,7 +64,7 @@ const TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg']);
             </button>
           }
           <input #picker class="visually-hidden" type="file" tabindex="-1" aria-hidden="true"
-            accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg" (change)="choose(picker)" />
+            [accept]="accept" (change)="choose(picker)" />
           <p id="attachment-hint" class="hint">{{ 'feature.pdf.png.or.jpeg.up.to.10' | tr }}</p>
         </div>
         @if (problem(); as message) {
@@ -165,6 +163,7 @@ export class ReportForm {
   protected readonly paidTo = signal<PaidTo>('Vendor');
   protected readonly file = signal<File | null>(null);
   protected readonly problem = signal('');
+  protected readonly accept = ATTACHMENT_ACCEPT;
   /** One id for this report, kept across retries. */
   private readonly requestId = crypto.randomUUID();
 
@@ -172,16 +171,17 @@ export class ReportForm {
     const chosen = picker.files?.[0];
     picker.value = '';
     if (!chosen) return;
-    if (!TYPES.has(chosen.type) || chosen.size === 0) {
+    const type = attachmentType(chosen);
+    if (!type || chosen.size === 0) {
       this.problem.set(translate('records.attachment.format', this.copyLocale.locale()));
       return;
     }
-    if (chosen.size > MAX_BYTES) {
+    if (chosen.size > MAX_ATTACHMENT_BYTES) {
       this.problem.set(translate('records.attachment.size', this.copyLocale.locale()));
       return;
     }
     this.problem.set('');
-    this.file.set(chosen);
+    this.file.set(withAttachmentType(chosen, type));
   }
 
   protected describe(file: File): string {

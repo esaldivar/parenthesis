@@ -199,6 +199,11 @@ that points back here.
   - [ ] Create the `shared-records` storage container, its role and `SharedRecords__BlobServiceUri` on development and
     production (`docs/runbooks/azure-environments.md`); until then reports answer "Attachments can't be saved yet."
   - [ ] Verify the approved paper-and-ribbon header on Development in both themes and with enlarged text.
+  - [x] JPEG attachments labelled `image/pjpeg`, `image/jpg` or with no type are accepted by extension and sent as
+    `image/jpeg` (#847, December 6, 2026).
+  - [ ] After deploy, attach a JPEG photo from an iPhone, an Android phone and Windows and macOS desktops to a
+    contribution and a support payment (#847).
+  - [ ] Decide whether to accept iPhone HEIC photos (converted or stored as is); they are still refused (#847).
   - [ ] Proposal revisions before agreement (today the other parent requests changes and a new proposal is sent).
   - [ ] In-app notices on submission and when acknowledged entries reach a target, once the notifications feed (#178)
     exists; the navigation dot stands in until then.
