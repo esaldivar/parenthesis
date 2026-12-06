@@ -9,7 +9,7 @@ import { savedSchedule } from '../../../testing/offline-fixtures';
 import { AuthStore } from '../auth/auth.store';
 import { Connectivity } from './connectivity';
 import { OfflineScheduleStore } from './offline-schedule';
-import { OfflineScheduleSync, refreshOfflineScheduleOnWrite } from './offline-schedule-sync';
+import { OFFLINE_SYNC_RETRY_MS, OfflineScheduleSync, refreshOfflineScheduleOnWrite } from './offline-schedule-sync';
 
 /** Synthetic family only. */
 const FAMILY = { id: 'family-1', name: 'Rivera Family', timeZone: 'America/Chicago', createdAt: '2026-10-01T00:00:00Z', members: MEMBERS };
@@ -160,5 +160,42 @@ describe('OfflineScheduleSync (#815)', () => {
     const again = sync.sync(false, () => NOW + 120_000);
     await answer();
     expect(await again).toBe(true);
+  });
+
+  describe('after a failed read while online', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => vi.useRealTimers());
+
+    it('reads again shortly, so the saved copy doesn’t wait for the next interval', async () => {
+      setUp();
+      store.save(savedSchedule());
+      const failed = sync.sync(true, () => NOW);
+      await answer(EVENTS, 503);
+      expect(await failed).toBe(false);
+      http.expectNone(() => true);
+
+      vi.advanceTimersByTime(OFFLINE_SYNC_RETRY_MS[0]);
+      await answer();
+      await vi.waitFor(() => expect(store.load()?.syncedAt).toBe('2026-10-19T14:05:00.000Z'));
+    });
+
+    it('stops after a few tries', async () => {
+      setUp();
+      await Promise.all([sync.sync(true, () => NOW), answer(EVENTS, 503)]);
+      for (const wait of OFFLINE_SYNC_RETRY_MS) {
+        vi.advanceTimersByTime(wait);
+        await answer(EVENTS, 503);
+      }
+      vi.advanceTimersByTime(60_000);
+      http.expectNone(() => true);
+    });
+
+    it('doesn’t try again once the browser is offline', async () => {
+      setUp();
+      await Promise.all([sync.sync(true, () => NOW), answer(EVENTS, 503)]);
+      TestBed.inject(Connectivity).online.set(false);
+      vi.advanceTimersByTime(60_000);
+      http.expectNone(() => true);
+    });
   });
 });

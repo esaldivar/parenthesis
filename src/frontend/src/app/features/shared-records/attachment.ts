@@ -1,9 +1,13 @@
 /** Largest attachment the server keeps. */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
-/** What the file picker offers: the standard types, the non-standard JPEG types some devices report, and extensions. */
+/**
+ * What the file picker offers: the standard types, the non-standard JPEG types some devices report, iPhone HEIC/HEIF
+ * photos (converted to JPEG before upload, see `prepareAttachment`), and extensions.
+ */
 export const ATTACHMENT_ACCEPT =
-  'application/pdf,image/png,image/jpeg,image/pjpeg,image/jpg,.pdf,.png,.jpg,.jpeg,.jpe,.jfif';
+  'application/pdf,image/png,image/jpeg,image/pjpeg,image/jpg,image/heic,image/heif,'
+  + '.pdf,.png,.jpg,.jpeg,.jpe,.jfif,.heic,.heif';
 
 const BY_TYPE: Record<string, string> = {
   'application/pdf': 'application/pdf',
@@ -87,7 +91,7 @@ export async function convertToJpeg(file: File, maxEdge: number, quality: number
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return null;
   let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(file);
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
     return null;
   }

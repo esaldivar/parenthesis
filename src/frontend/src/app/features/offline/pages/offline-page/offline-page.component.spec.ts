@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../../../app.routes';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { Connectivity } from '../../../../core/offline/connectivity';
+import { OFFLINE_SYNC_RETRY_MS } from '../../../../core/offline/offline-schedule-sync';
 import { OfflineScheduleStore } from '../../../../core/offline/offline-schedule';
 import { PageTitleStrategy } from '../../../../core/routing/page-title.strategy';
 import { axeViolations } from '../../../../../testing/axe';
@@ -132,5 +133,41 @@ describe('Offline screen (#815)', () => {
       harness.fixture.detectChanges();
       expect(router.url).not.toBe('/offline');
     });
+  });
+
+  it('checks again shortly when the server can’t be reached just after the connection comes back', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(NOW);
+    const { harness, router } = await open('/offline', { signedIn: true });
+    const http = TestBed.inject(HttpTestingController);
+
+    TestBed.inject(Connectivity).online.set(true);
+    (await vi.waitFor(() => http.expectOne('/api/me'))).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+    await harness.fixture.whenStable();
+    expect(router.url).toBe('/offline');
+
+    vi.advanceTimersByTime(OFFLINE_SYNC_RETRY_MS[0]);
+    (await vi.waitFor(() => http.expectOne('/api/me'))).flush({ id: 'user-1' });
+    await vi.waitFor(async () => {
+      await harness.fixture.whenStable();
+      expect(router.url).not.toBe('/offline');
+    });
+  });
+
+  it('stops checking by itself after a few tries, and Try again still works', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(NOW);
+    const { harness, router } = await open('/offline', { signedIn: true });
+    const http = TestBed.inject(HttpTestingController);
+
+    TestBed.inject(Connectivity).online.set(true);
+    for (const wait of [0, ...OFFLINE_SYNC_RETRY_MS]) {
+      vi.advanceTimersByTime(wait);
+      (await vi.waitFor(() => http.expectOne('/api/me'))).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      await harness.fixture.whenStable();
+    }
+    vi.advanceTimersByTime(60_000);
+    http.expectNone('/api/me');
+    expect(router.url).toBe('/offline');
   });
 });

@@ -853,6 +853,8 @@ December 4, 2026). Screenshots in the project files under `offline-schedule-815/
   synced time, Try again, the reconnect refresh and the banner, in light and dark. Repeat in a browser tab. Playwright
   covers the browser tab in Chromium, not an installed app or iOS Safari.
 - [ ] Owner, development site: sign out while online, go offline and reopen: the screen must say nothing is saved.
+- [x] Reconnect: when the first check or schedule read after the connection returns fails, the offline screen and the
+  saved schedule try again after 2, 5 and 15 seconds instead of waiting (release gate failure on #850, December 6, 2026).
 - [ ] Check the app icon on the home screen and in the app switcher (Android and iOS) against the approved mark. The
   192 and 512 px exports are made the same way as the favicons (#579); there is no maskable icon, so Android chooses the
   background behind the mark.
