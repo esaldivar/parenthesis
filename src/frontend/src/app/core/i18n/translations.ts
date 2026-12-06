@@ -377,6 +377,8 @@ export const translations = {
   'profile.pin.saveError': ["We couldn’t confirm your PIN was saved. {reason}", "No pudimos confirmar que se guardó tu PIN. {reason}"],
   'records.attachment.format': ["Attach a PDF, PNG or JPEG file.", "Adjunta un archivo PDF, PNG o JPEG."],
   'records.attachment.size': ["Attach a file of 10 MB or less.", "Adjunta un archivo de 10 MB o menos."],
+  'records.attachment.heic': ["This browser can’t read HEIC photos. Choose it from your photo library so it’s added as a JPEG, or export it as a JPEG.", "Este navegador no puede leer fotos HEIC. Elígela desde tu galería para que se agregue como JPEG, o expórtala como JPEG."],
+  'records.attachment.preparing': ["Preparing your photo…", "Preparando tu foto…"],
   'records.report.amount': ["Enter an amount above zero, using up to two decimal places.", "Ingresa un monto mayor que cero, con hasta dos decimales."],
   'records.report.date': ["Enter the date the money moved. It can’t be in the future.", "Ingresa la fecha del pago. No puede ser una fecha futura."],
   'records.report.attachment': ["Attach a payment confirmation. A report can’t be sent without one.", "Adjunta un comprobante de pago para enviar el registro."],

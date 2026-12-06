@@ -290,8 +290,10 @@ describe('SharedRecordsPage', () => {
     const file = new File(['%PDF-1.4'], 'soccer-payment.pdf', { type: 'application/pdf' });
     Object.defineProperty(picker, 'files', { value: [file], configurable: true });
     picker.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    expect(page.textContent).toContain('soccer-payment.pdf');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.textContent).toContain('soccer-payment.pdf');
+    });
 
     let fail!: (reason: Error) => void;
     api.reportContribution.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
@@ -403,7 +405,10 @@ describe('SharedRecordsPage', () => {
     const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'image.jpg', { type: 'image/jpeg' });
     Object.defineProperty(picker, 'files', { value: [file], configurable: true });
     picker.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.textContent).toContain('image.jpg');
+    });
 
     api.reportContribution.mockRejectedValueOnce(new HttpErrorResponse({
       status: 503, error: { title: 'Attachments can\'t be saved yet. Try again later.', reason: 'storage-off' },

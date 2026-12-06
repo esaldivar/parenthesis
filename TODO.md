@@ -203,7 +203,9 @@ that points back here.
     `image/jpeg` (#847, December 6, 2026).
   - [ ] After deploy, attach a JPEG photo from an iPhone, an Android phone and Windows and macOS desktops to a
     contribution and a support payment (#847).
-  - [ ] Decide whether to accept iPhone HEIC photos (converted or stored as is); they are still refused (#847).
+  - [x] iPhone HEIC photos become JPEGs in the browser where it can read them (iPhone Safari), and photos over 10 MB
+    are made smaller (longest side 4,096 px, then smaller) before upload; other browsers explain HEIC (#847).
+  - [ ] Owner, physical iPhone: attach a HEIC photo from Files and a photo from the library; both arrive as JPEGs (#847).
   - [ ] Proposal revisions before agreement (today the other parent requests changes and a new proposal is sent).
   - [ ] In-app notices on submission and when acknowledged entries reach a target, once the notifications feed (#178)
     exists; the navigation dot stands in until then.

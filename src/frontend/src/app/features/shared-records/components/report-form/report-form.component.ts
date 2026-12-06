@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { FundCurrency, PaidTo, ReportDraft } from '../../../../core/api/api';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { localToday, parseMinor } from '../../money';
-import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, attachmentType, withAttachmentType } from '../../attachment';
+import { ATTACHMENT_ACCEPT, prepareAttachment } from '../../attachment';
 
 /**
  * Report a contribution to a Shared Fund, or a Child Support payment (#477). The attachment is required. If sending
@@ -66,6 +66,7 @@ import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, attachmentType, withAttachment
           <input #picker class="visually-hidden" type="file" tabindex="-1" aria-hidden="true"
             [accept]="accept" (change)="choose(picker)" />
           <p id="attachment-hint" class="hint">{{ 'feature.pdf.png.or.jpeg.up.to.10' | tr }}</p>
+          <p class="hint" aria-live="polite">{{ preparing() ? ('records.attachment.preparing' | tr) : '' }}</p>
         </div>
         @if (problem(); as message) {
           <p class="error" role="alert">{{ message }}</p>
@@ -75,7 +76,7 @@ import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, attachmentType, withAttachment
         <!-- The page passes its loading indicator here, beside the submit action, so it stays in view (#496). -->
         <ng-content select="app-loading-indicator" />
         <div class="actions">
-          <button type="submit" class="primary" [disabled]="submitting()">
+          <button type="submit" class="primary" [disabled]="submitting() || preparing()">
             {{ submitting() ? ('feature.sending' | tr) : kind() === 'fund' ? ('feature.submit.contribution' | tr) : ('feature.submit.payment' | tr) }}
           </button>
           <button type="button" [disabled]="submitting()" (click)="cancelled.emit()">{{ 'feature.cancel' | tr }}</button>
@@ -167,21 +168,26 @@ export class ReportForm {
   /** One id for this report, kept across retries. */
   private readonly requestId = crypto.randomUUID();
 
-  protected choose(picker: HTMLInputElement): void {
+  /** True while a chosen photo is converted or made smaller, before it can be sent. */
+  protected readonly preparing = signal(false);
+  /** Counts choices, so a slow conversion can't replace a file chosen after it. */
+  private choice = 0;
+
+  protected async choose(picker: HTMLInputElement): Promise<void> {
     const chosen = picker.files?.[0];
     picker.value = '';
     if (!chosen) return;
-    const type = attachmentType(chosen);
-    if (!type || chosen.size === 0) {
-      this.problem.set(translate('records.attachment.format', this.copyLocale.locale()));
-      return;
-    }
-    if (chosen.size > MAX_ATTACHMENT_BYTES) {
-      this.problem.set(translate('records.attachment.size', this.copyLocale.locale()));
-      return;
-    }
+    const choice = ++this.choice;
     this.problem.set('');
-    this.file.set(withAttachmentType(chosen, type));
+    this.preparing.set(true);
+    const prepared = await prepareAttachment(chosen);
+    if (choice !== this.choice) return;
+    this.preparing.set(false);
+    if ('problem' in prepared) {
+      this.problem.set(translate(`records.attachment.${prepared.problem}`, this.copyLocale.locale()));
+      return;
+    }
+    this.file.set(prepared.file);
   }
 
   protected describe(file: File): string {
@@ -189,7 +195,7 @@ export class ReportForm {
   }
 
   protected submit(): void {
-    if (this.submitting()) return;
+    if (this.submitting() || this.preparing()) return;
     const amountMinor = parseMinor(this.amount());
     const file = this.file();
     if (!amountMinor) {
