@@ -240,8 +240,16 @@ internal static partial class RecordEndpoints
             return Problem(StatusCodes.Status413PayloadTooLarge, "too-large", "Attach a file of 10 MB or less.");
         }
 
+        if (content.Length == 0)
+        {
+            return Problem(StatusCodes.Status415UnsupportedMediaType, "empty", "The file arrived empty. Choose it again.");
+        }
+
         if (AttachmentFiles.Detect(content) is not { } type)
         {
+            // Only the length and the file signature, never the content: enough to tell a HEIC or a cut-off upload apart.
+            LogUnsupported(services.Loggers.CreateLogger(typeof(RecordEndpoints)), content.Length,
+                Convert.ToHexString(content.AsSpan(0, Math.Min(12, content.Length))));
             return Problem(StatusCodes.Status415UnsupportedMediaType, "unsupported", "Attach a PDF, PNG or JPEG file.");
         }
 
@@ -368,6 +376,10 @@ internal static partial class RecordEndpoints
 
     private static ProblemHttpResult Problem(int status, string reason, string title) =>
         TypedResults.Problem(title: title, statusCode: status, extensions: new Dictionary<string, object?> { ["reason"] = reason });
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "A shared record attachment was refused: {Length} bytes starting {Signature}, not a PDF, PNG or JPEG")]
+    private static partial void LogUnsupported(ILogger logger, int length, string signature);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A shared record attachment couldn't be written to storage")]
     private static partial void LogStorageFailed(ILogger logger, Exception exception);

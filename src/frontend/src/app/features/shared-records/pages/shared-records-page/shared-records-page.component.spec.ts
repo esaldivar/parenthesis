@@ -270,6 +270,42 @@ describe('SharedRecordsPage', () => {
     expect(progress).toContain('$40.00 flagged as a mismatch, not counted');
   });
 
+  it('reads a chosen photo before clearing the picker, and sends that copy (#847)', async () => {
+    const { open, api, button, fixture, page } = await render([openFund]);
+    open('School supplies');
+    button('Report contribution')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const amount = page.querySelector<HTMLInputElement>('input[name="amount"]')!;
+    amount.value = '40';
+    amount.dispatchEvent(new Event('input'));
+
+    const picker = page.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const photo = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2])], 'IMG_5677.jpeg', { type: 'image/jpeg' });
+    let read!: (bytes: ArrayBuffer) => void;
+    vi.spyOn(photo, 'arrayBuffer').mockReturnValue(new Promise((resolve) => { read = resolve; }));
+    const cleared = vi.fn();
+    Object.defineProperty(picker, 'files', { value: [photo], configurable: true });
+    Object.defineProperty(picker, 'value', { get: () => '', set: cleared, configurable: true });
+    picker.dispatchEvent(new Event('change'));
+    await Promise.resolve();
+    expect(cleared).not.toHaveBeenCalled();
+    read(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2]).buffer);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.textContent).toContain('IMG_5677.jpeg');
+    });
+    expect(cleared).toHaveBeenCalledWith('');
+
+    api.reportContribution.mockResolvedValueOnce(entry({ id: 'new', yours: true, amountMinor: 4000 }));
+    page.querySelector('app-report-form form')!.dispatchEvent(new Event('submit'));
+    await vi.waitFor(() => expect(api.reportContribution).toHaveBeenCalled());
+    const sent = api.reportContribution.mock.calls[0][2].file as File;
+    expect(sent).not.toBe(photo);
+    expect([...new Uint8Array(await sent.arrayBuffer())]).toEqual([0xff, 0xd8, 0xff, 0xe0, 1, 2]);
+  });
+
   it('keeps the report and its request id when sending fails, then records it on retry', async () => {
     const { open, api, button, fixture, page } = await render([openFund]);
     open('School supplies');
