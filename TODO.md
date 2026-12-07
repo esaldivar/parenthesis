@@ -196,16 +196,21 @@ that points back here.
   attachments, acknowledgment and mismatch history, the progress thermometer, one-time Child Support records, and the
   navigation link with a waiting-on-you dot are built (November 7, 2026; decisions in
   `docs/design/shared-records-issue-477.md`).
-  - [ ] Create the `shared-records` storage container, its role and `SharedRecords__BlobServiceUri` on development and
-    production (`docs/runbooks/azure-environments.md`); until then reports answer "Attachments can't be saved yet."
+  - [ ] Create the `shared-records` storage container, its role and `SharedRecords__BlobServiceUri` on production
+    (`docs/runbooks/azure-environments.md`); until then reports there answer "Attachments can't be saved yet."
+    Development is done: attachments save there (December 7, 2026).
   - [ ] Verify the approved paper-and-ribbon header on Development in both themes and with enlarged text.
   - [x] JPEG attachments labelled `image/pjpeg`, `image/jpg` or with no type are accepted by extension and sent as
     `image/jpeg` (#847, December 6, 2026).
-  - [ ] After deploy, attach a JPEG photo from an iPhone, an Android phone and Windows and macOS desktops to a
-    contribution and a support payment (#847).
+  - [x] After deploy, attach a JPEG photo from an iPhone, an Android phone and Windows and macOS desktops to a
+    contribution and a support payment (#847). December 7, 2026 on Development: the owner's iPhone saved a library
+    photo; Chromium emulating a Pixel 7, Windows and macOS saved a 1.28 MB photo, sent as a 0.34 MB JPEG, to both a
+    Shared Fund contribution and a Child Support payment. Firefox and desktop Safari weren't available to test.
   - [x] iPhone HEIC photos become JPEGs in the browser where it can read them (iPhone Safari), and photos over 10 MB
-    are made smaller (longest side 4,096 px, then smaller) before upload; other browsers explain HEIC (#847).
+    are made smaller (longest side 2,048 px, then 1,600 and 1,280; photos over 500 KB since #870) before upload; other browsers explain HEIC (#847).
   - [ ] Owner, physical iPhone: attach a HEIC photo from Files and a photo from the library; both arrive as JPEGs (#847).
+    The library photo is confirmed (December 7, 2026); the HEIC file from Files is still to try. Chromium on
+    Development shows the HEIC explanation and sends nothing.
   - [x] iPhone library photos still refused after #856 (server saw a non-JPEG or empty body): the form now reads the
     whole photo when it's chosen, clears the picker only afterwards and uploads that in-memory copy; an empty upload
     gets its own message, and a refused upload logs its length and a fixed kind name such as heic, never its bytes (#847, December 6, 2026).
