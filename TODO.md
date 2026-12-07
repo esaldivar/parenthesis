@@ -216,7 +216,7 @@ that points back here.
     message instead of spinning (#847).
   - [x] Photos over 500 KB are shrunk to 2,048 px on the longest side before upload (a 3.9 MB photo becomes about
     0.34 MB), so uploads finish several times faster on cellular; PDFs and small images are unchanged (#847).
-  - [ ] Owner, physical iPhone on Dev: a library photo attaches and the contribution is recorded (#847).
+  - [x] Owner, physical iPhone on Dev: a library photo attaches and the contribution is recorded (#847). Confirmed by the owner on December 7, 2026 after #871: the photo uploaded quickly and saved.
   - [ ] Proposal revisions before agreement (today the other parent requests changes and a new proposal is sent).
   - [ ] In-app notices on submission and when acknowledged entries reach a target, once the notifications feed (#178)
     exists; the navigation dot stands in until then.
