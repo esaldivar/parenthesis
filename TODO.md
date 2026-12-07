@@ -208,9 +208,9 @@ that points back here.
     Shared Fund contribution and a Child Support payment. Firefox and desktop Safari weren't available to test.
   - [x] iPhone HEIC photos become JPEGs in the browser where it can read them (iPhone Safari), and photos over 10 MB
     are made smaller (longest side 2,048 px, then 1,600 and 1,280; photos over 500 KB since #870) before upload; other browsers explain HEIC (#847).
-  - [ ] Owner, physical iPhone: attach a HEIC photo from Files and a photo from the library; both arrive as JPEGs (#847).
-    The library photo is confirmed (December 7, 2026); the HEIC file from Files is still to try. Chromium on
-    Development shows the HEIC explanation and sends nothing.
+  - [x] Owner, physical iPhone: attach a HEIC photo from Files and a photo from the library; both arrive as JPEGs (#847).
+    Both confirmed by the owner on Development (December 7, 2026). Chromium shows the HEIC explanation and sends
+    nothing.
   - [x] iPhone library photos still refused after #856 (server saw a non-JPEG or empty body): the form now reads the
     whole photo when it's chosen, clears the picker only afterwards and uploads that in-memory copy; an empty upload
     gets its own message, and a refused upload logs its length and a fixed kind name such as heic, never its bytes (#847, December 6, 2026).
