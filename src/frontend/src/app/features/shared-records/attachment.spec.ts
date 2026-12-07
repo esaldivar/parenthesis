@@ -76,7 +76,7 @@ describe('prepareAttachment', () => {
     const convert = vi.fn().mockResolvedValue(converted(40));
     const result = await prepareAttachment(photo, convert, 100);
     expect(result).toEqual({ file: converted(40) });
-    expect(convert).toHaveBeenCalledWith(photo, 4096, 0.85);
+    expect(convert).toHaveBeenCalledWith(photo, 2048, 0.8);
   });
 
   it('turns a HEIC photo into a JPEG, by its bytes or its name', async () => {
@@ -106,7 +106,28 @@ describe('prepareAttachment', () => {
     const convert = vi.fn().mockResolvedValueOnce(converted(150)).mockResolvedValueOnce(converted(90));
     const result = await prepareAttachment(made(JPEG, 200, 'big.jpg', 'image/jpeg'), convert, 100);
     expect(result).toEqual({ file: converted(90) });
-    expect(convert.mock.calls.map(([, edge]) => edge)).toEqual([4096, 3072]);
+    expect(convert.mock.calls.map(([, edge]) => edge)).toEqual([2048, 1600]);
+  });
+
+  it('shrinks a photo that fits but is large, so it uploads quickly', async () => {
+    const convert = vi.fn().mockResolvedValue(converted(30));
+    expect(await prepareAttachment(made(JPEG, 80, 'IMG_5695.jpeg', 'image/jpeg'), convert, 100, 50)).toEqual({ file: converted(30) });
+    expect(convert).toHaveBeenCalledWith(expect.objectContaining({ name: 'IMG_5695.jpeg' }), 2048, 0.8);
+  });
+
+  it('sends a small photo as it is, without re-encoding it', async () => {
+    const convert = vi.fn();
+    const result = await prepareAttachment(made(PNG, 40, 'screenshot.png', ''), convert, 100, 50);
+    expect(result).toEqual({ file: expect.objectContaining({ name: 'screenshot.png', type: 'image/png', size: 40 }) });
+    expect(convert).not.toHaveBeenCalled();
+  });
+
+  it('keeps the original when shrinking does not make it smaller, or the browser cannot read it', async () => {
+    const original = expect.objectContaining({ name: 'IMG_5695.jpeg', type: 'image/jpeg', size: 80 });
+    expect(await prepareAttachment(made(JPEG, 80, 'IMG_5695.jpeg', 'image/jpeg'), vi.fn().mockResolvedValue(converted(90)), 100, 50))
+      .toEqual({ file: original });
+    expect(await prepareAttachment(made(JPEG, 80, 'IMG_5695.jpeg', 'image/jpeg'), vi.fn().mockResolvedValue(null), 100, 50))
+      .toEqual({ file: original });
   });
 
   it('reports the size when a photo cannot be made small enough', async () => {
