@@ -56,8 +56,14 @@ export type JpegConverter = (file: File, maxEdge: number, quality: number) => Pr
 /** The chosen file, ready to upload, or why it can't be attached. */
 export type PreparedAttachment = { file: File } | { problem: 'format' | 'size' | 'heic' | 'unreadable' };
 
-/** Tries large then smaller sizes, so a photo fits the limit while staying legible. */
-const ATTEMPTS: readonly [maxEdge: number, quality: number][] = [[4096, 0.85], [3072, 0.8], [2048, 0.75]];
+/**
+ * Photo sizes to try, largest first. 2,048 px on the longest side keeps a receipt or statement legible at a fraction
+ * of a phone photo's size, so it uploads several times faster on a cellular connection.
+ */
+const ATTEMPTS: readonly [maxEdge: number, quality: number][] = [[2048, 0.8], [1600, 0.75], [1280, 0.7]];
+
+/** Photos this small already upload quickly and are sent as they are. */
+export const SMALL_PHOTO_BYTES = 500 * 1024;
 
 /** What a file's first bytes say it is: a type the server keeps, an iPhone HEIC/HEIF photo, an AVIF, or neither. */
 export type SniffedType = 'application/pdf' | 'image/png' | 'image/jpeg' | 'heic' | 'avif' | null;
@@ -83,15 +89,17 @@ export function sniffAttachment(head: Uint8Array): SniffedType {
  * Checks a chosen file by its own bytes, as the server will, and where it helps turns it into one the server keeps.
  * A file's name and reported type aren't trusted: an iPhone can label a HEIC photo `IMG_1234.jpeg` / `image/jpeg`
  * (#847), which the server then refuses.
- * - A real PDF, PNG or JPEG that fits is sent as it is, labelled by its content.
- * - A photo that isn't one of those (HEIC/HEIF from an iPhone, or another image the browser can read) becomes a JPEG
- *   when the browser can read it, as iPhone Safari and Chrome can; otherwise HEIC gets its own message.
- * - Photos over the size limit are made smaller. PDFs are never changed.
+ * - A PDF is never changed; it's sent as it is when it fits.
+ * - A PNG or JPEG of 500 KB or less is sent as it is, labelled by its content.
+ * - Any other photo becomes a JPEG of at most 2,048 px on its longest side, so it uploads quickly; HEIC/HEIF from an
+ *   iPhone included, where the browser can read it (iPhone Safari and Chrome can). If that isn't smaller, or this
+ *   browser can't read the photo, a PNG or JPEG that fits is sent as it is; otherwise HEIC gets its own message.
  */
 export async function prepareAttachment(
   file: File,
   convert: JpegConverter = convertToJpeg,
   maxBytes = MAX_ATTACHMENT_BYTES,
+  smallBytes = SMALL_PHOTO_BYTES,
 ): Promise<PreparedAttachment> {
   // Read the whole file now, while it's chosen. iPhone Safari hands over photos as temporary copies that can be gone
   // or empty by the time the form is sent, so the upload is built from these bytes, never from the picked file.
@@ -101,8 +109,9 @@ export async function prepareAttachment(
 
   const sniffed = sniffAttachment(new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)));
   const kept = sniffed === 'heic' || sniffed === 'avif' ? null : sniffed;
-  if (kept && copy.size <= maxBytes) return { file: withAttachmentType(copy, kept) };
-  if (kept === 'application/pdf') return { problem: 'size' };
+  if (kept === 'application/pdf') return copy.size <= maxBytes ? { file: withAttachmentType(copy, kept) } : { problem: 'size' };
+  const original = kept && copy.size <= maxBytes ? withAttachmentType(copy, kept) : null;
+  if (original && original.size <= smallBytes) return { file: original };
 
   // Only HEIC/HEIF gets the HEIC message; an AVIF the browser can't read gets the general one, even if misnamed.
   const heic = sniffed === 'heic' || (sniffed !== 'avif' && isHeic(file));
@@ -113,8 +122,11 @@ export async function prepareAttachment(
   for (const [maxEdge, quality] of ATTEMPTS) {
     const converted = await convert(copy, maxEdge, quality).catch(() => null);
     if (!converted) break;
-    if (converted.size > 0 && converted.size <= maxBytes) return { file: converted };
+    if (converted.size > 0 && converted.size <= maxBytes) {
+      return { file: original && original.size <= converted.size ? original : converted };
+    }
   }
+  if (original) return { file: original };
   if (kept) return { problem: 'size' };
   return { problem: heic ? 'heic' : 'format' };
 }
