@@ -28,7 +28,11 @@ export class ApiSession {
     options: { walkthrough?: 'seen' | 'unseen' } = {},
   ): Promise<ApiSession & { email: string }> {
     const session = await ApiSession.start();
-    expect((await session.post('/api/auth/register', { email, password: PASSWORD, displayName })).status()).toBe(202);
+    // Agrees to the current Terms of Service (#878), as ticking the box on the sign-up page does.
+    const terms = (await (await session.get('/api/auth/terms')).json()) as { version: string };
+    expect(
+      (await session.post('/api/auth/register', { email, password: PASSWORD, displayName, termsVersion: terms.version })).status(),
+    ).toBe(202);
     const link = await linkFromEmail(email, 'Confirm your email', '/confirm-email');
     const confirm = await session.post('/api/auth/confirm-email', {
       userId: link.searchParams.get('userId'),

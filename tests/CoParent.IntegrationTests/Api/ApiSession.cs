@@ -13,6 +13,9 @@ public sealed class ApiSession : IDisposable
 {
     public const string Password = "correct horse battery staple";
 
+    /// <summary>The Terms of Service version a new account agrees to (#878), as the sign-up page sends it.</summary>
+    public const string TermsVersion = "2026-12-02";
+
     private string? _xsrfToken;
 
     private ApiSession(HttpClient client, FakeEmailSender emails)
@@ -83,7 +86,7 @@ public sealed class ApiSession : IDisposable
     public Task<HttpResponseMessage> GetAsync(string path) => Client.GetAsync(path, TestContext.Current.CancellationToken);
 
     public async Task<HttpResponseMessage> RegisterAsync(string email, string password = Password, string displayName = "Alex Rivera") =>
-        await PostAsync("/api/auth/register", new { email, password, displayName });
+        await PostAsync("/api/auth/register", new { email, password, displayName, termsVersion = TermsVersion });
 
     /// <summary>A confirmed, signed-in user ready to make authenticated calls.</summary>
     public static async Task<ApiSession> SignedInAsync(
