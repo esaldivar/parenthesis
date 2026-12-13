@@ -14,7 +14,7 @@ internal sealed record TermsVersionView(string Version);
 internal static class TermsAgreement
 {
     /// <summary>Set on the 409 when the terms changed during sign-up, so the page can ask the person to agree again.</summary>
-    public const string ChangedCode = "terms-changed";
+    public const string ChangedReason = "terms-changed";
 
     public static TermsVersionView Current() => new(TermsOfService.CurrentVersion);
 
@@ -27,7 +27,7 @@ internal static class TermsAgreement
         title: "The Terms of Service have changed.",
         detail: "Review the updated Terms of Service and agree to them to create your account.",
         statusCode: StatusCodes.Status409Conflict,
-        extensions: new Dictionary<string, object?> { ["code"] = ChangedCode, ["termsVersion"] = TermsOfService.CurrentVersion });
+        extensions: new Dictionary<string, object?> { ["reason"] = ChangedReason, ["termsVersion"] = TermsOfService.CurrentVersion });
 
     public static ProblemHttpResult NotSaved() => TypedResults.Problem(
         title: "Your account wasn't created.",

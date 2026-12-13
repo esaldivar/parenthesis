@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, WritableSignal, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,6 +10,7 @@ import { AuthStore } from '../../../../core/auth/auth.store';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
 import { PendingInvitation } from '../../../../core/invitations/pending-invitation';
+import { TermsAgreement } from '../../../../shared/components/terms-agreement/terms-agreement';
 import { Toasts } from '../../../../shared/components/toast/toasts';
 import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-styles';
 
@@ -18,11 +19,13 @@ import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-st
  * decides what happens: a linked account signs in; a new verified email starts a new account, which then goes through
  * the same family and co-parent onboarding as an email sign-up; an existing account with that email must be proven
  * (its password, or a link emailed to it) and then the person confirms "Link Google". Nothing links without that "Yes".
+ * A new account needs the current Terms of Service agreed to (#878): when that didn't happen on the sign-up page (or
+ * the terms changed meanwhile), this page asks for it, and nothing is created until the person agrees.
  */
 @Component({
   selector: 'app-google-callback-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, TranslatePipe, TermsAgreement],
   template: `
     <h1>{{ heading() | tr }}</h1>
 
@@ -78,6 +81,21 @@ import { AUTH_PAGE_STYLES, FORM_STYLES } from '../../../../shared/styles/form-st
           <a [routerLink]="signedIn ? '/settings' : '/sign-in'">{{ 'google.link.cancel' | tr }}</a>
         </div>
       }
+      @case ('terms') {
+        <p class="lead">{{ 'google.terms.lead' | tr: { email: email() } }}</p>
+        @if (error(); as error) {
+          <div class="alert" role="alert">{{ error }}</div>
+        }
+        <app-terms-agreement [(agreed)]="agreed" [error]="termsError()" [changedOnArrival]="termsChanged()" />
+        <div class="actions">
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="acceptTerms()">
+            {{ (busy() ? 'register.creating' : 'register.create') | tr }}
+          </button>
+        </div>
+        <div class="links">
+          <a routerLink="/sign-in">{{ 'google.terms.cancel' | tr }}</a>
+        </div>
+      }
       @case ('confirm') {
         <p class="lead">{{ 'google.link.confirmBody' | tr: { email: email() } }}</p>
         @if (error(); as error) {
@@ -120,7 +138,12 @@ export class GoogleCallbackPage implements OnInit {
 
   /** A signed-in parent linking Google from Settings, rather than someone signing in. */
   protected readonly signedIn = this.auth.status() === 'signed-in';
-  protected readonly step = signal<'working' | 'failed' | 'prove' | 'confirm'>('working');
+  protected readonly step = signal<'working' | 'failed' | 'prove' | 'confirm' | 'terms'>('working');
+  /** The Terms of Service agreement for a new account (#878); it starts unchecked. */
+  protected readonly agreed = signal(false);
+  protected readonly termsError = signal<string | null>(null);
+  protected readonly termsChanged = signal(false);
+  private readonly terms = viewChild(TermsAgreement);
   protected readonly email = signal('');
   protected readonly hasPassword = signal(true);
   protected readonly busy = signal(false);
@@ -129,9 +152,11 @@ export class GoogleCallbackPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   private linkToken = '';
 
-  protected readonly heading = computed(() =>
-    this.step() === 'prove' || this.step() === 'confirm' ? 'google.link.title' : 'google.callback.title',
-  );
+  protected readonly heading = computed(() => {
+    const step = this.step();
+    if (step === 'terms') return 'google.terms.title';
+    return step === 'prove' || step === 'confirm' ? 'google.link.title' : 'google.callback.title';
+  });
   protected readonly form = inject(NonNullableFormBuilder).group({ password: ['', Validators.required] });
 
   ngOnInit(): void {
@@ -173,6 +198,34 @@ export class GoogleCallbackPage implements OnInit {
     await this.run(this.busy, async () => this.handle(await this.api.googleConfirmLink(this.linkToken)));
   }
 
+  /** "Create account" on the terms step: makes the account with the agreement and signs in. */
+  protected async acceptTerms(): Promise<void> {
+    const terms = this.terms();
+    if (!terms) return;
+    this.busy.set(true);
+    this.error.set(null);
+    this.termsError.set(null);
+    try {
+      const version = await terms.confirm();
+      if (version) await this.handle(await this.api.googleAcceptTerms(this.linkToken, version));
+    } catch (error) {
+      const problem = toProblem(error);
+      if (problem.status === 409 && problem.reason === 'terms-changed') {
+        await terms.termsChanged();
+      } else if (problem.status === 400 && problem.errors['terms']) {
+        this.termsError.set(fullMessage(problem));
+        terms.focus();
+      } else if (problem.status === 400) {
+        // The ten-minute sign-in expired or belongs to another browser: only starting again helps.
+        this.fail(fullMessage(problem));
+      } else {
+        this.error.set(fullMessage(problem));
+      }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   private async run(flag: WritableSignal<boolean>, action: () => Promise<void>): Promise<void> {
     flag.set(true);
     this.error.set(null);
@@ -197,6 +250,12 @@ export class GoogleCallbackPage implements OnInit {
         this.linkToken = result.linkToken ?? '';
         this.hasPassword.set(result.hasPassword !== false);
         this.step.set('prove');
+        return;
+      case 'TermsRequired':
+        this.linkToken = result.linkToken ?? '';
+        this.step.set('terms');
+        // Agreed on the sign-up page, but the terms changed before Google sent the person back.
+        this.termsChanged.set(result.termsChanged === true);
         return;
       case 'ConfirmLink':
         this.linkToken = result.linkToken ?? '';

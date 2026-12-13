@@ -453,7 +453,7 @@ public sealed class GoogleSignInTests(ApiFactory api) : IAsyncLifetime
             "/api/auth/google/accept-terms", new { linkToken = view.GetProperty("linkToken").GetString(), termsVersion = "2026-01-01" });
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
         var problem = await JsonAsync(stale);
-        Assert.Equal("terms-changed", problem.GetProperty("code").GetString());
+        Assert.Equal("terms-changed", problem.GetProperty("reason").GetString());
         Assert.Equal(ApiSession.TermsVersion, problem.GetProperty("termsVersion").GetString());
         Assert.Equal(0L, await AccountsWithEmailAsync(email));
     }

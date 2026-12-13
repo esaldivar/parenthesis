@@ -75,7 +75,7 @@ public sealed class TermsAcceptanceTests(ApiFactory api) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var problem = await JsonAsync(response);
-        Assert.Equal("terms-changed", problem.GetProperty("code").GetString());
+        Assert.Equal("terms-changed", problem.GetProperty("reason").GetString());
         Assert.Equal(ApiSession.TermsVersion, problem.GetProperty("termsVersion").GetString());
         Assert.Equal(0L, await AccountsAsync(email));
         Assert.Empty(_session.Emails.SentTo(email));

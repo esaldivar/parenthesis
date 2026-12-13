@@ -8,6 +8,7 @@ namespace CoParent.Modules.Identity.Domain;
 internal static class TermsOfService
 {
     /// <summary>The date the current wording was published to <c>/terms</c>.</summary>
+    // TODO(terms): set to the final #803 wording's date when it's published (TODO.md, "Terms acceptance at sign-up").
     public const string CurrentVersion = "2026-12-02";
 
     public static bool IsCurrent(string? version) => string.Equals(version, CurrentVersion, StringComparison.Ordinal);

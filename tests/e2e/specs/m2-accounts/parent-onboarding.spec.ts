@@ -12,6 +12,14 @@ test.describe('Parent onboarding', { tag: '@m2' }, () => {
       await page.getByLabel('Email').fill(email);
       await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
       await page.getByLabel('Confirm password').fill(PASSWORD);
+      // The Terms of Service box starts unchecked, and sign-up waits for it (#878).
+      const terms = page.getByRole('checkbox', { name: 'I agree to the Terms of Service' });
+      await expect(terms).not.toBeChecked();
+      await expect(page.getByRole('link', { name: 'Terms of Service (opens in a new tab)' })).toHaveAttribute('href', '/terms');
+      await page.getByRole('button', { name: 'Create account' }).click();
+      await expect(page.getByText('Agree to the Terms of Service to create an account.')).toBeVisible();
+      await expect(terms).toBeFocused();
+      await terms.check();
       await page.getByRole('button', { name: 'Create account' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible();
     });

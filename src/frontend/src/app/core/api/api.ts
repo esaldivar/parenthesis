@@ -1122,7 +1122,11 @@ export class Api {
   /** `termsVersion`: the Terms of Service version agreed to on the sign-up page (#878), when the box is ticked. */
   googleStart = (intent: 'SignIn' | 'Link', language?: string, termsVersion?: string | null) =>
     this.call(
-      this.http.post<{ url: string }>('/api/auth/google/start', { intent, language: language ?? null, termsVersion: termsVersion ?? null }),
+      this.http.post<{ url: string }>('/api/auth/google/start', {
+        intent,
+        language: language ?? null,
+        ...(termsVersion ? { termsVersion } : {}),
+      }),
     );
   /** Agrees to the Terms of Service after a `TermsRequired` Google sign-in (#878): creates the account and signs in. */
   googleAcceptTerms = (linkToken: string, termsVersion: string) =>
