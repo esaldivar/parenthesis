@@ -371,9 +371,148 @@ public sealed class GoogleSignInTests(ApiFactory api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/me")).StatusCode);
     }
 
-    private static async Task<JsonElement> SignInAsync(ApiSession browser, FakeGoogle google, string? language = null)
+    [Fact]
+    public async Task A_new_Google_account_records_the_exact_terms_version_with_the_server_time()
     {
-        var response = await CompleteAsync(browser, google, await StartAsync(browser, "SignIn", language));
+        var google = new FakeGoogle();
+        using var host = Host(google);
+        using var browser = await ApiSession.StartAsync(host);
+        google.Next = new Identity("google-sub-terms-agreed", ApiSession.NewEmail());
+        var before = DateTimeOffset.UtcNow;
+
+        Assert.Equal("Created", (await SignInAsync(browser, google)).GetProperty("outcome").GetString());
+
+        var id = (await JsonAsync(await browser.GetAsync("/api/me"))).GetProperty("id").GetGuid();
+        Assert.Equal(ApiSession.TermsVersion, await TermsVersionsAsync(id));
+        var acceptedAt = await api.QueryScalarAsync<DateTime>(
+            "SELECT accepted_at FROM identity.terms_acceptances WHERE user_id = @id", ("id", id));
+        Assert.InRange(new DateTimeOffset(acceptedAt, TimeSpan.Zero), before.AddSeconds(-5), DateTimeOffset.UtcNow.AddSeconds(5));
+    }
+
+    [Fact]
+    public async Task Continue_with_Google_without_agreeing_makes_no_account_until_the_person_agrees()
+    {
+        var google = new FakeGoogle();
+        using var host = Host(google);
+        using var browser = await ApiSession.StartAsync(host);
+        var email = ApiSession.NewEmail();
+        google.Next = new Identity("google-sub-terms-needed", email, Name: "Sam Rivera");
+
+        // As from the sign-in page, where there's no checkbox.
+        var view = await SignInAsync(browser, google, language: "es-419", termsVersion: null);
+
+        Assert.Equal("TermsRequired", view.GetProperty("outcome").GetString());
+        Assert.False(view.GetProperty("termsChanged").GetBoolean());
+        Assert.Equal(0L, await AccountsWithEmailAsync(email));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/me")).StatusCode);
+        var token = view.GetProperty("linkToken").GetString();
+
+        // Missing agreement is refused, and still makes nothing.
+        var missing = await browser.PostAsync("/api/auth/google/accept-terms", new { linkToken = token });
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.True((await JsonAsync(missing)).GetProperty("errors").TryGetProperty("terms", out _));
+        Assert.Equal(0L, await AccountsWithEmailAsync(email));
+
+        var agreed = await browser.PostAsync("/api/auth/google/accept-terms", new { linkToken = token, termsVersion = ApiSession.TermsVersion });
+        Assert.Equal(HttpStatusCode.OK, agreed.StatusCode);
+        Assert.Equal("Created", (await JsonAsync(agreed)).GetProperty("outcome").GetString());
+        await browser.RefreshAntiforgeryAsync();
+        var me = await JsonAsync(await browser.GetAsync("/api/me"));
+        Assert.Equal("Sam Rivera", me.GetProperty("displayName").GetString());
+        Assert.Equal("es-419", me.GetProperty("language").GetString());
+        Assert.Equal(ApiSession.TermsVersion, await TermsVersionsAsync(me.GetProperty("id").GetGuid()));
+
+        // A retry (double tap, or a second tab) signs in to the same account: no second account or record.
+        var retry = await browser.PostAsync("/api/auth/google/accept-terms", new { linkToken = token, termsVersion = ApiSession.TermsVersion });
+        Assert.Equal("SignedIn", (await JsonAsync(retry)).GetProperty("outcome").GetString());
+        Assert.Equal(1L, await AccountsWithEmailAsync(email));
+        Assert.Equal(1L, await api.QueryScalarAsync<long>(
+            "SELECT count(*) FROM identity.terms_acceptances WHERE user_id = @id", ("id", me.GetProperty("id").GetGuid())));
+
+        // Signing in later with Google needs no agreement again.
+        using var later = await ApiSession.StartAsync(host);
+        Assert.Equal("SignedIn", (await SignInAsync(later, google, termsVersion: null)).GetProperty("outcome").GetString());
+    }
+
+    [Fact]
+    public async Task Terms_that_changed_during_Google_sign_up_must_be_agreed_to_again()
+    {
+        var google = new FakeGoogle();
+        using var host = Host(google);
+        using var browser = await ApiSession.StartAsync(host);
+        var email = ApiSession.NewEmail();
+        google.Next = new Identity("google-sub-terms-stale", email);
+
+        var view = await SignInAsync(browser, google, termsVersion: "2026-01-01");
+
+        Assert.Equal("TermsRequired", view.GetProperty("outcome").GetString());
+        Assert.True(view.GetProperty("termsChanged").GetBoolean());
+        Assert.Equal(0L, await AccountsWithEmailAsync(email));
+
+        var stale = await browser.PostAsync(
+            "/api/auth/google/accept-terms", new { linkToken = view.GetProperty("linkToken").GetString(), termsVersion = "2026-01-01" });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var problem = await JsonAsync(stale);
+        Assert.Equal("terms-changed", problem.GetProperty("reason").GetString());
+        Assert.Equal(ApiSession.TermsVersion, problem.GetProperty("termsVersion").GetString());
+        Assert.Equal(0L, await AccountsWithEmailAsync(email));
+    }
+
+    [Fact]
+    public async Task The_terms_step_belongs_to_the_browser_that_signed_in_with_Google()
+    {
+        var google = new FakeGoogle();
+        using var host = Host(google);
+        using var browser = await ApiSession.StartAsync(host);
+        using var stranger = await ApiSession.StartAsync(host);
+        var email = ApiSession.NewEmail();
+        google.Next = new Identity("google-sub-terms-bound", email);
+        var token = (await SignInAsync(browser, google, termsVersion: null)).GetProperty("linkToken").GetString();
+
+        var stolen = await stranger.PostAsync("/api/auth/google/accept-terms", new { linkToken = token, termsVersion = ApiSession.TermsVersion });
+
+        Assert.Equal(HttpStatusCode.BadRequest, stolen.StatusCode);
+        Assert.Equal(0L, await AccountsWithEmailAsync(email));
+    }
+
+    [Fact]
+    public async Task A_Google_account_is_not_kept_when_its_terms_acceptance_cannot_be_saved()
+    {
+        var google = new FakeGoogle();
+        using var host = Host(google);
+        using var browser = await ApiSession.StartAsync(host);
+        var email = ApiSession.NewEmail();
+        google.Next = new Identity("google-sub-terms-fails", email);
+
+        await using (await TermsAcceptanceFailure.StartAsync(api))
+        {
+            var response = await CompleteAsync(browser, google, await StartAsync(browser));
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        }
+
+        Assert.Equal(0L, await AccountsWithEmailAsync(email));
+        Assert.Equal(0L, await api.QueryScalarAsync<long>(
+            "SELECT count(*) FROM identity.user_logins WHERE provider_key = @subject", ("subject", "google-sub-terms-fails")));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/me")).StatusCode);
+
+        // Trying again once saving works makes the account, with its acceptance.
+        using var again = await ApiSession.StartAsync(host);
+        Assert.Equal("Created", (await SignInAsync(again, google)).GetProperty("outcome").GetString());
+        Assert.Equal(1L, await AccountsWithEmailAsync(email));
+    }
+
+    private async Task<long> AccountsWithEmailAsync(string email) =>
+        await api.QueryScalarAsync<long>("SELECT count(*) FROM identity.users WHERE normalized_email = upper(@email)", ("email", email));
+
+    private async Task<string?> TermsVersionsAsync(Guid userId) =>
+        await api.QueryScalarAsync<string>(
+            "SELECT string_agg(terms_version, ',') FROM identity.terms_acceptances WHERE user_id = @id", ("id", userId));
+
+    /// <summary>"Continue with Google" from the sign-up page, with the Terms of Service box ticked (#878).</summary>
+    private static async Task<JsonElement> SignInAsync(
+        ApiSession browser, FakeGoogle google, string? language = null, string? termsVersion = ApiSession.TermsVersion)
+    {
+        var response = await CompleteAsync(browser, google, await StartAsync(browser, "SignIn", language, termsVersion));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var view = await JsonAsync(response);
         if (view.GetProperty("outcome").GetString() is "SignedIn" or "Created")
@@ -384,9 +523,10 @@ public sealed class GoogleSignInTests(ApiFactory api) : IAsyncLifetime
         return view;
     }
 
-    private static async Task<Started> StartAsync(ApiSession browser, string intent = "SignIn", string? language = null)
+    private static async Task<Started> StartAsync(
+        ApiSession browser, string intent = "SignIn", string? language = null, string? termsVersion = ApiSession.TermsVersion)
     {
-        var response = await browser.PostAsync("/api/auth/google/start", new { intent, language });
+        var response = await browser.PostAsync("/api/auth/google/start", new { intent, language, termsVersion });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var query = QueryHelpers.ParseQuery(new Uri((await JsonAsync(response)).GetProperty("url").GetString()!).Query);
         return new Started(query["state"].ToString(), query["nonce"].ToString(), query["code_challenge"].ToString());

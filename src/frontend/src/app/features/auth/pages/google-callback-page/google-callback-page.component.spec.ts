@@ -57,6 +57,59 @@ describe('Google sign-in callback (#642)', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/welcome'));
   });
 
+  it('asks a new Google parent to agree to the Terms of Service before any account is made (#878)', async () => {
+    const harness = await arrive('/sign-in/google?code=one-time&state=signed-state');
+    (await vi.waitFor(() => http.expectOne(COMPLETE))).flush({ outcome: 'TermsRequired', email: 'sam@example.test', linkToken: 'pending-signup', termsChanged: false });
+    await settle(harness);
+    http.match('/api/auth/terms').forEach((r) => r.flush({ version: '2026-12-02' }));
+    await settle(harness);
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('h1')!.textContent).toContain('Agree to create your account');
+    expect(text(page)).toContain('You’re signing up with Google as sam@example.test.');
+    expect(page.querySelector('app-terms-agreement [role=status]')).toBeNull();
+    const box = page.querySelector<HTMLInputElement>('app-terms-agreement input[type=checkbox]')!;
+    expect(box.checked).toBe(false);
+    expect(await axeViolations(page)).toEqual([]);
+
+    button(page, 'Create account').click();
+    await settle(harness);
+    http.expectNone('/api/auth/google/accept-terms');
+    expect(text(page)).toContain('Agree to the Terms of Service to create an account.');
+
+    box.click();
+    harness.detectChanges();
+    button(page, 'Create account').click();
+    await settle(harness);
+    const accept = http.expectOne('/api/auth/google/accept-terms');
+    expect(accept.request.body).toEqual({ linkToken: 'pending-signup', termsVersion: '2026-12-02' });
+    accept.flush({ outcome: 'Created', email: 'sam@example.test' });
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/welcome'));
+  });
+
+  it('says the terms changed when they did during a Google sign-up, and asks again (#878)', async () => {
+    const harness = await arrive('/sign-in/google?code=one-time&state=signed-state');
+    (await vi.waitFor(() => http.expectOne(COMPLETE))).flush({ outcome: 'TermsRequired', email: 'sam@example.test', linkToken: 'pending-signup', termsChanged: true });
+    await settle(harness);
+    http.match('/api/auth/terms').forEach((r) => r.flush({ version: '2027-01-01' }));
+    await settle(harness);
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('app-terms-agreement [role=status]')!.textContent).toContain('The Terms of Service have changed.');
+
+    page.querySelector<HTMLInputElement>('app-terms-agreement input[type=checkbox]')!.click();
+    harness.detectChanges();
+    button(page, 'Create account').click();
+    await settle(harness);
+    http.expectOne('/api/auth/google/accept-terms').flush(
+      { title: 'The Terms of Service have changed.', reason: 'terms-changed' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await settle(harness);
+    http.match('/api/auth/terms').forEach((r) => r.flush({ version: '2027-02-01' }));
+    await settle(harness);
+    expect(page.querySelector<HTMLInputElement>('app-terms-agreement input[type=checkbox]')!.checked).toBe(false);
+    expect(TestBed.inject(Router).url).toBe('/sign-in/google');
+  });
+
   it('never links an existing account without its password and an explicit “Link Google”', async () => {
     const harness = await arrive('/sign-in/google?code=one-time&state=signed-state');
     (await vi.waitFor(() => http.expectOne(COMPLETE))).flush({

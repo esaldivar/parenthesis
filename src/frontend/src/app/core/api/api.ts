@@ -418,7 +418,7 @@ export interface ProposedTimes {
 }
 
 /** How a Google sign-in ended (#642), for the callback page to act on. */
-export type GoogleOutcome = 'SignedIn' | 'Created' | 'LinkRequired' | 'ConfirmLink' | 'Linked';
+export type GoogleOutcome = 'SignedIn' | 'Created' | 'LinkRequired' | 'ConfirmLink' | 'Linked' | 'TermsRequired';
 
 export interface GoogleSignInResult {
   readonly outcome: GoogleOutcome;
@@ -428,6 +428,8 @@ export interface GoogleSignInResult {
   readonly linkToken?: string | null;
   /** Whether the existing account has a password to prove it with (otherwise only the emailed link). */
   readonly hasPassword?: boolean | null;
+  /** With `TermsRequired` (#878): the person agreed to an older Terms of Service version during sign-up. */
+  readonly termsChanged?: boolean | null;
 }
 
 /** The signed-in parent's sign-in methods (#642). */
@@ -1097,8 +1099,11 @@ export class Api {
   /** Records that the parent finished or skipped the website walkthrough, for every device (#817). */
   setWalkthrough = (outcome: WalkthroughOutcome) => this.call(this.http.put<Me>('/api/me/walkthrough', { outcome }));
 
-  register = (body: { email: string; password: string; displayName: string; language?: 'en' | 'es-419' }) =>
+  /** `termsVersion` is the Terms of Service version the person agreed to (#878), sent only when the box is ticked. */
+  register = (body: { email: string; password: string; displayName: string; language?: 'en' | 'es-419'; termsVersion?: string | null }) =>
     this.call(this.http.post<void>('/api/auth/register', body));
+  /** The Terms of Service version a new account agrees to (#878). Readable while signed out. */
+  termsVersion = () => this.call(this.http.get<{ version: string }>('/api/auth/terms'));
   login = (body: { email: string; password: string }) => this.call(this.http.post<void>('/api/auth/login', body));
   logout = () => this.call(this.http.post<void>('/api/auth/logout', {}));
   /** Permanently deletes the signed-in parent's account (A-12). A wrong password is a 400 with a `password` error. */
@@ -1114,8 +1119,18 @@ export class Api {
   // Sign in with Google (#642). The session is still Parenthesis's own cookie; Google's tokens never reach the browser.
   googleAvailable = () => this.call(this.http.get<{ available: boolean }>('/api/auth/google/available'));
   /** Google's consent page for this browser. `Link` adds Google to the signed-in account. */
-  googleStart = (intent: 'SignIn' | 'Link', language?: string) =>
-    this.call(this.http.post<{ url: string }>('/api/auth/google/start', { intent, language: language ?? null }));
+  /** `termsVersion`: the Terms of Service version agreed to on the sign-up page (#878), when the box is ticked. */
+  googleStart = (intent: 'SignIn' | 'Link', language?: string, termsVersion?: string | null) =>
+    this.call(
+      this.http.post<{ url: string }>('/api/auth/google/start', {
+        intent,
+        language: language ?? null,
+        ...(termsVersion ? { termsVersion } : {}),
+      }),
+    );
+  /** Agrees to the Terms of Service after a `TermsRequired` Google sign-in (#878): creates the account and signs in. */
+  googleAcceptTerms = (linkToken: string, termsVersion: string) =>
+    this.call(this.http.post<GoogleSignInResult>('/api/auth/google/accept-terms', { linkToken, termsVersion }));
   googleComplete = (code: string, state: string) =>
     this.call(this.http.post<GoogleSignInResult>('/api/auth/google/complete', { code, state }));
   googleLinkWithPassword = (linkToken: string, password: string) =>

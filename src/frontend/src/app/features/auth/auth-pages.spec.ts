@@ -34,6 +34,23 @@ describe('auth and onboarding routes', () => {
     harness.fixture.detectChanges();
   }
 
+  /** Answers the sign-up page's Terms of Service version request (#878) and, unless told not to, ticks the box. */
+  async function agree(harness: RouterTestingHarness, http: HttpTestingController, tick = true) {
+    http.match('/api/auth/terms').forEach((request) => request.flush({ version: '2026-12-02' }));
+    await settle(harness);
+    if (tick) {
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('app-terms-agreement input[type=checkbox]')!.click();
+      harness.fixture.detectChanges();
+    }
+  }
+
+  async function fillRegister(harness: RouterTestingHarness) {
+    await type(harness, 'input[autocomplete=name]', 'Alex Rivera');
+    await type(harness, 'input[type=email]', 'alex@example.test');
+    await type(harness, 'input[formcontrolname=password]', 'twelve chars ok');
+    await type(harness, 'input[formcontrolname=confirmPassword]', 'twelve chars ok');
+  }
+
   describe('help and support', () => {
     it('offers public help, sends support requests, and confirms only after success', async () => {
       const { harness, body, http } = await open('/sign-in');
@@ -201,7 +218,9 @@ describe('auth and onboarding routes', () => {
       await type(harness, 'input[type=email]', 'alex@example.test');
       await type(harness, 'input[formcontrolname=password]', 'twelve chars ok');
       await type(harness, 'input[formcontrolname=confirmPassword]', 'twelve chars ok');
+      await agree(harness, http);
       harness.routeNativeElement!.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle(harness);
       http.expectOne('/api/auth/register').flush(
         { title: 'One or more validation errors occurred.', errors: { password: ['Passwords must be at least 12 characters.'] } },
         { status: 400, statusText: 'Bad Request' },
@@ -219,7 +238,9 @@ describe('auth and onboarding routes', () => {
       await type(harness, 'input[type=email]', 'alex@example.test');
       await type(harness, 'input[formcontrolname=password]', 'twelve chars ok');
       await type(harness, 'input[formcontrolname=confirmPassword]', 'twelve chars ok');
+      await agree(harness, http);
       harness.routeNativeElement!.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle(harness);
       http.expectOne('/api/auth/register').flush(
         {
           title: 'Sign-up here is by invitation only.',
@@ -261,6 +282,98 @@ describe('auth and onboarding routes', () => {
 
       http.expectNone('/api/auth/register');
       expect(text(body)).toContain('The passwords don’t match.');
+    });
+
+    it('needs the Terms of Service box ticked before signing up, and sends the version agreed to (#878)', async () => {
+      const { harness, http, body } = await open('/register');
+      await fillRegister(harness);
+      await agree(harness, http, false);
+      const page = harness.routeNativeElement!;
+      const box = page.querySelector<HTMLInputElement>('app-terms-agreement input[type=checkbox]')!;
+      const link = page.querySelector<HTMLAnchorElement>('app-terms-agreement a')!;
+      expect(box.checked).toBe(false);
+      expect(link.getAttribute('href')).toBe('/terms');
+      expect(link.target).toBe('_blank');
+      expect(link.textContent!.replace(/\s+/g, ' ').trim()).toBe('Terms of Service (opens in a new tab)');
+
+      page.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle(harness);
+      http.expectNone('/api/auth/register');
+      expect(text(body)).toContain('Agree to the Terms of Service to create an account.');
+      expect(box.getAttribute('aria-invalid')).toBe('true');
+      expect(document.getElementById(box.getAttribute('aria-describedby')!)!.textContent).toContain('Agree to the Terms');
+      expect(document.activeElement).toBe(box);
+      expect(await axeViolations(page)).toEqual([]);
+
+      box.click();
+      harness.fixture.detectChanges();
+      expect(text(body)).not.toContain('Agree to the Terms of Service to create an account.');
+      page.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle(harness);
+      const register = http.expectOne('/api/auth/register');
+      expect(register.request.body).toEqual(expect.objectContaining({ email: 'alex@example.test', termsVersion: '2026-12-02' }));
+    });
+
+    it('uses the same agreement for “Continue with Google” on the sign-up page (#878)', async () => {
+      const { harness, http, body } = await open('/register');
+      http.expectOne('/api/auth/google/available').flush({ available: true });
+      await agree(harness, http, false);
+      const google = () => [...harness.routeNativeElement!.querySelectorAll('button')].find((b) => b.textContent!.includes('Continue with Google'))!;
+
+      google().click();
+      await settle(harness);
+      http.expectNone('/api/auth/google/start');
+      expect(text(body)).toContain('Agree to the Terms of Service to create an account.');
+
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('app-terms-agreement input[type=checkbox]')!.click();
+      harness.fixture.detectChanges();
+      google().click();
+      await settle(harness);
+      const start = http.expectOne('/api/auth/google/start');
+      expect(start.request.body).toEqual({ intent: 'SignIn', language: 'en', termsVersion: '2026-12-02' });
+    });
+
+    it('asks to agree again when the terms changed during sign-up (#878)', async () => {
+      const { harness, http, body } = await open('/register');
+      await fillRegister(harness);
+      await agree(harness, http);
+      harness.routeNativeElement!.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle(harness);
+      http.expectOne('/api/auth/register').flush(
+        { title: 'The Terms of Service have changed.', reason: 'terms-changed', termsVersion: '2027-01-01' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await settle(harness);
+      http.expectOne('/api/auth/terms').flush({ version: '2027-01-01' });
+      await settle(harness);
+
+      const box = harness.routeNativeElement!.querySelector<HTMLInputElement>('app-terms-agreement input[type=checkbox]')!;
+      expect(box.checked).toBe(false);
+      expect(body.querySelector('app-terms-agreement [role=status]')!.textContent).toContain('The Terms of Service have changed.');
+
+      box.click();
+      harness.fixture.detectChanges();
+      harness.routeNativeElement!.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle(harness);
+      expect(http.expectOne('/api/auth/register').request.body.termsVersion).toBe('2027-01-01');
+    });
+
+    it('says no account was made when the agreement could not be saved (#878)', async () => {
+      const { harness, http, body } = await open('/register');
+      await fillRegister(harness);
+      await agree(harness, http);
+      harness.routeNativeElement!.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle(harness);
+      http.expectOne('/api/auth/register').flush(
+        {
+          title: "Your account wasn't created.",
+          detail: "Parenthesis couldn't save your agreement to the Terms of Service. Nothing was kept; try again.",
+        },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+      await settle(harness);
+
+      expect(body.querySelector('[role=alert]')!.textContent).toContain("Your account wasn't created.");
     });
 
     it('keeps an invitation from a "sign up to join" email and takes it off the address bar', async () => {

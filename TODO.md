@@ -26,6 +26,13 @@ that points back here.
   as of the #803 verification PR, which also fixed the skip link leaving the page. Still to do: a real NVDA or
   VoiceOver pass on a phone or desktop, and Eric's call on the two Figma differences (the Privacy Notice link is
   underlined in code, and the language picker is the native select rather than Figma's chevron control).
+- [ ] **Terms acceptance at sign-up (#878).** Built (Figma page 17, section "#878 · Terms of Service agreement at
+  sign-up", approved December 13, 2026): both sign-up paths need the current version, saved with the account in one
+  transaction. Still to do: Eric's dev-site check of email sign-up and a real Google sign-up (from Sign up with the box
+  ticked, and from Sign in, which asks on the way back); a real NVDA or VoiceOver pass of the checkbox and error.
+  Before production: publish the final #803 wording and set `TermsOfService.CurrentVersion` to its date in the same PR
+  (until then new accounts record agreement to the 2026-12-02 draft). Asking existing accounts to agree to updated
+  terms is separate work.
 - [ ] **Parent page layout (#635).** Roll the shared container out beyond Notifications, starting with
   Child Essentials (#636). Review before/after at 320, 768, 1280 and 1920px in both themes, and check
   that 200% text zoom keeps actions reachable.

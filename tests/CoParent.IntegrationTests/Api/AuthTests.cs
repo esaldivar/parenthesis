@@ -193,9 +193,9 @@ public sealed class AuthTests(ApiFactory api) : IAsyncLifetime
         using var session = await ApiSession.StartAsync(inviteOnly);
 
         var listed = await session.PostAsync(
-            "/api/auth/register", new { email = tester, password = ApiSession.Password, displayName = "Alex" });
+            "/api/auth/register", new { email = tester, password = ApiSession.Password, displayName = "Alex", termsVersion = ApiSession.TermsVersion });
         var unlisted = await session.PostAsync(
-            "/api/auth/register", new { email = stranger, password = ApiSession.Password, displayName = "Sam" });
+            "/api/auth/register", new { email = stranger, password = ApiSession.Password, displayName = "Sam", termsVersion = ApiSession.TermsVersion });
 
         Assert.Equal(HttpStatusCode.Accepted, listed.StatusCode);
         Assert.Single(session.Emails.SentTo(tester));
