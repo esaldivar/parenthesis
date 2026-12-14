@@ -18,8 +18,9 @@ real iPhone. Synthetic data only: use test parents in invite-only test families,
 ## Build on GitHub (owner decision, December 14, 2026)
 
 The project's own Mac (Intel, macOS 13) can't run Xcode 27, so the app is built by the **iOS build** workflow
-(`.github/workflows/ios-build.yml`) on GitHub's `xcode-27` runner. It runs only by hand (Actions, iOS build, Run
-workflow), because macOS minutes cost about ten times Linux minutes from the shared Actions allowance (about $0.062 a
+(`.github/workflows/ios-build.yml`) on GitHub's `xcode-27` runner. It runs by hand (Actions, iOS build, Run
+workflow; GitHub offers that only once the workflow is on `main`), and as an unsigned compile check on PRs that change
+`src/frontend/ios/`, the Capacitor config or the workflow, because macOS minutes cost about ten times Linux minutes from the shared Actions allowance (about $0.062 a
 minute; GitHub Free includes $12 a month across all Actions use, **verify** on the billing page).
 
 - **Upload unticked:** an unsigned compile check. Needs no secrets.

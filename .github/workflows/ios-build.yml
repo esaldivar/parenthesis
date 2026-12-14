@@ -1,14 +1,20 @@
 name: iOS build
 
 # The Capacitor iOS app (ADR-0011, #644). Capacitor 9 needs Xcode 27, which the project's own Mac can't run, so the
-# app is built on GitHub's Xcode 27 runner (owner decision, December 14, 2026). It runs only by hand: a macOS minute
-# costs about ten Linux minutes from the account's shared Actions allowance (owner rule: stay on free tiers).
+# app is built on GitHub's Xcode 27 runner (owner decision, December 14, 2026). A macOS minute costs about ten Linux
+# minutes from the account's shared Actions allowance (owner rule: stay on free tiers), so it runs by hand, or as a
+# compile check on PRs that change the iOS project itself. (A by-hand run needs this file on the default branch.)
 #
-# - Default: an unsigned compile check, no secrets.
+# - Default and on PRs: an unsigned compile check, no secrets.
 # - "Upload to TestFlight": signs with Xcode's automatic signing through an App Store Connect API key and uploads the
 #   build for internal testers. It runs in the `testflight` environment, whose secrets and approval the owner sets up
 #   (docs/runbooks/native-ios-proof-of-concept.md).
 on:
+  pull_request:
+    paths:
+      - src/frontend/ios/**
+      - src/frontend/capacitor.config.json
+      - .github/workflows/ios-build.yml
   workflow_dispatch:
     inputs:
       upload:
