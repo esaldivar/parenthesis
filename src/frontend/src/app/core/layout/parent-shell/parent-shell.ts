@@ -26,6 +26,7 @@ import { SharedRecordsAttentionStore } from '../../shared-records/shared-records
 import { Feedback } from '../../feedback/feedback';
 import { SkipLink } from '../../../shared/directives/skip-link/skip-link';
 import { OfflineBanner } from '../../offline/offline-banner';
+import { NativeApp } from '../../native/native-app';
 
 /** Where the website walkthrough (#817) points for each destination; More on a phone holds the last three. */
 const TOUR_TARGETS: Readonly<Record<string, string>> = {
@@ -66,6 +67,7 @@ export class ParentShell {
     return TOUR_TARGETS[path] ?? null;
   }
   protected readonly auth = inject(AuthStore);
+  private readonly native = inject(NativeApp);
   /** The account corner shows the parent's own photo on every screen size (#388). */
   protected readonly photos = inject(ProfilePhotos);
   private readonly router = inject(Router);
@@ -154,11 +156,12 @@ export class ParentShell {
   /**
    * Sign out goes to the home page, signed out (#854). A shared device stays shared, and the home page links to its
    * picker; "Switch profile" goes to the picker directly, and "Stop sharing this device" in Settings ends sharing.
-   * In the installed app, "/" leads on to the picker or sign-in.
+   * In the installed web app (PWA), "/" leads on to the picker or sign-in. In the iOS and Android apps, sign out goes
+   * straight to sign-in (owner decision, December 14, 2026, ADR-0011).
    */
   protected async signOut(): Promise<void> {
     await this.auth.signOut();
     // Signing out from Home is already at "/": navigate again anyway, so the routes are matched afresh, signed out.
-    await this.router.navigateByUrl('/', { replaceUrl: true, onSameUrlNavigation: 'reload' });
+    await this.router.navigateByUrl(this.native.isNative ? '/sign-in' : '/', { replaceUrl: true, onSameUrlNavigation: 'reload' });
   }
 }

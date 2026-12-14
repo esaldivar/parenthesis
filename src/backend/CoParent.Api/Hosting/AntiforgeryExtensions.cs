@@ -24,7 +24,10 @@ internal static class AntiforgeryExtensions
 
     /// <summary>
     /// GET /api/antiforgery issues a token for the current user. Tokens are tied to the signed-in user, so the SPA
-    /// calls this on startup and again after signing in or out.
+    /// calls this on startup and again after signing in or out. The request token is also sent as the
+    /// <c>X-XSRF-TOKEN</c> response header for the iOS and Android apps (ADR-0011): their cookies live in the native
+    /// cookie store, where the app's web view can't read <c>XSRF-TOKEN</c>. Other sites still can't read it: the API
+    /// sends no CORS headers, and the token is useless without this client's own antiforgery cookie.
     /// </summary>
     public static IEndpointRouteBuilder MapAntiforgeryTokenEndpoint(this IEndpointRouteBuilder api)
     {
@@ -38,6 +41,7 @@ internal static class AntiforgeryExtensions
                     SameSite = SameSiteMode.Strict,
                     Path = "/",
                 });
+                context.Response.Headers[RequestTokenHeader] = tokens.RequestToken;
                 return TypedResults.NoContent();
             })
             .AllowAnonymous()

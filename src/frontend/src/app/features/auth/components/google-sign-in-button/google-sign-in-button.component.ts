@@ -5,6 +5,7 @@ import { LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
 import { OPEN_EXTERNAL } from '../../../../core/navigation/open-external';
 import type { TermsAgreement } from '../../../../shared/components/terms-agreement/terms-agreement';
+import { NativeApp } from '../../../../core/native/native-app';
 
 /**
  * "Continue with Google" beside email and password (#642), on the sign-in and registration pages. Shown only when the
@@ -84,6 +85,7 @@ export class GoogleSignInButton implements OnInit {
   private readonly api = inject(Api);
   private readonly locale = inject(LocaleService);
   private readonly openExternal = inject(OPEN_EXTERNAL);
+  private readonly native = inject(NativeApp);
 
   protected readonly available = signal(false);
   protected readonly busy = signal(false);
@@ -92,6 +94,9 @@ export class GoogleSignInButton implements OnInit {
   readonly terms = input<TermsAgreement | null>(null);
 
   ngOnInit(): void {
+    // The installed app can't use Google yet: it needs the system sign-in sheet, the proof of concept's second step
+    // (ADR-0011). Email and password still work there.
+    if (this.native.isNative) return;
     // Unknown or unreachable means not offered: email and password still work.
     this.api.googleAvailable().then(
       (result) => this.available.set(result.available),

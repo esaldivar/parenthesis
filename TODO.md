@@ -855,12 +855,24 @@ store on December 14, 2026.
 - [ ] Build the iPhone proof of concept (throwaway Capacitor shell, development site, synthetic families) and run the
   ADR's checks 1–8; then Google sign-in (check 9) as the second step.
 - [ ] Owner: mark ADR-0011 Accepted once checks 1–7 pass, or ask for the Option 2 (token) ADR if check 3 or 6 fails.
-- [ ] Backend for Option 1: `/api/antiforgery` returns the request token; Google app-return redirect (custom scheme);
-  SignalR from the app (hub origin allowlist or long polling).
-- [ ] In the native apps, Sign out goes to sign-in (owner decision, December 14, 2026); the website keeps the home page.
+- [x] Backend for Option 1: `/api/antiforgery` also sends the request token as the `X-XSRF-TOKEN` header (proof-of-concept
+  PR, December 14, 2026).
+- [ ] Backend for Option 1, still to do: Google app-return redirect (custom scheme); SignalR from the app (hub origin
+  allowlist or long polling).
+- [x] In the native apps, Sign out goes to sign-in (owner decision, December 14, 2026); the website keeps the home page
+  (proof-of-concept PR).
+- [ ] App: photos and attachments shown with `<img src>` or `<a href>` load through the web view, which doesn't have the
+  native session cookie, so they won't load in the app yet. Fetch them through `HttpClient` (native HTTP) or sync
+  cookies to the web view; decide in the build phase.
+- [ ] Owner: confirm the bundle ID `com.parenthesisfamily.app` before it's registered with Apple (it can't be changed
+  after a TestFlight upload).
+- [ ] App icon and splash are Capacitor's placeholders; replace them only with approved brand exports (no logo changes).
+- [ ] Owner: choose how the iOS app is built and signed (Capacitor 9 needs Xcode 27; the project's Intel Mac on macOS 13
+  can't run it).
 - [ ] Deferred (owner decision, December 14, 2026): real server-side sign-out revocation for web and app. Today sign-out
   deletes the cookie, and a copied cookie stays valid until it expires or the security stamp changes.
-- [ ] Fix the stale comment on `POST /api/auth/logout` (it still says sign-out returns to the picker; #854 changed that).
+- [x] Fix the stale comment on `POST /api/auth/logout` (it said sign-out returns to the picker; #854 changed that;
+  proof-of-concept PR).
 - [ ] Check whether the deployed site sends a Content-Security-Policy; none is set in the repository.
 
 ## Website walkthrough (#817)
