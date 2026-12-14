@@ -14,7 +14,7 @@ policy pages before acting, because those rules change.
 | Google Calendar | One-way export of confirmed family events into a secondary calendar the app creates; connect and disconnect under Settings; off until client ID and secret are set | `calendar.app.created` only | `docs/runbooks/google-calendar-sync.md` (#386, closed) |
 | Google Photos | Parent-chosen event photos exported into albums the app creates; nothing read back; disconnect revokes | `photoslibrary.appendonly` only | `docs/runbooks/google-photos-export.md` (#404) |
 | Google Maps | Address suggestions through the server (Places API (New), API key server-side, daily cap, rate limit) (#354); event locations open in external Google Maps (#113) | API key, no OAuth | `docs/runbooks/google-places-suggestions.md` |
-| Sign in with Google | Not built. Sign-in is email and password with same-origin cookies (ADR-0004) | — | — |
+| Sign in with Google | Built behind configuration (#642, `GoogleSignIn__*` settings); same-origin cookie session (ADR-0004) | `openid email profile` | `docs/runbooks/google-sign-in.md` (#642) |
 
 Calendar sync is **one way by owner decision (October 30, 2026)**. Two-way sync is not planned and is not part of M6.
 The Photos design already fits Google's 2025 Photos API limits: no library-wide read access, only app-created albums.
@@ -69,7 +69,7 @@ rewrite (React Native, Flutter, Swift/Kotlin) would duplicate every screen and i
 same build as iOS and Android apps and adds native plugins (camera, files, share, push, secure storage, deep links),
 so most code and the M5 design system carry over. Ionic components are not needed; keep Angular Material.
 
-**Architecture decision needed before building (new ADR):** a Capacitor app is served from `capacitor://localhost`
+**Architecture decision ([ADR-0011](../adr/0011-native-app-authentication.md), Proposed December 14, 2026: native HTTP with a native cookie store):** a Capacitor app is served from `capacitor://localhost`
 (iOS) or `https://localhost` (Android), so API calls are **cross-origin**. That breaks the same-origin cookie and
 antiforgery model of ADR-0004. Options to evaluate in the spike:
 1. Native HTTP (Capacitor's HTTP plugin) with a native cookie store, keeping cookie sessions and antiforgery.

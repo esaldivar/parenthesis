@@ -849,6 +849,20 @@ Code, tests, runbook ([google-sign-in.md](docs/runbooks/google-sign-in.md)) and 
 - [ ] Native sign-in with Google (system browser, never an embedded web view) stays with the native-app issues (M6
   epic B), and Apple sign-in stays deferred, per #642.
 
+## Native app authentication (#644, ADR-0011)
+[ADR-0011](docs/adr/0011-native-app-authentication.md) is Proposed: the owner chose native HTTP with the native cookie
+store on December 14, 2026.
+- [ ] Build the iPhone proof of concept (throwaway Capacitor shell, development site, synthetic families) and run the
+  ADR's checks 1–8; then Google sign-in (check 9) as the second step.
+- [ ] Owner: mark ADR-0011 Accepted once checks 1–7 pass, or ask for the Option 2 (token) ADR if check 3 or 6 fails.
+- [ ] Backend for Option 1: `/api/antiforgery` returns the request token; Google app-return redirect (custom scheme);
+  SignalR from the app (hub origin allowlist or long polling).
+- [ ] In the native apps, Sign out goes to sign-in (owner decision, December 14, 2026); the website keeps the home page.
+- [ ] Deferred (owner decision, December 14, 2026): real server-side sign-out revocation for web and app. Today sign-out
+  deletes the cookie, and a copied cookie stays valid until it expires or the security stamp changes.
+- [ ] Fix the stale comment on `POST /api/auth/logout` (it still says sign-out returns to the picker; #854 changed that).
+- [ ] Check whether the deployed site sends a Content-Security-Policy; none is set in the repository.
+
 ## Website walkthrough (#817)
 Spec: [website-walkthrough-817.md](docs/design/website-walkthrough-817.md). Screenshots in `docs/design/reviews/issue-817/`.
 - [x] #816: the Help & Support page has the **Website walkthrough** button; Help in the account menu opens the page
