@@ -15,7 +15,31 @@ real iPhone. Synthetic data only: use test parents in invite-only test families,
 - In the app, Sign out goes to sign-in, the service worker isn't registered, and Continue with Google is hidden until
   the proof of concept's second step.
 
-## Build
+## Build on GitHub (owner decision, December 14, 2026)
+
+The project's own Mac (Intel, macOS 13) can't run Xcode 27, so the app is built by the **iOS build** workflow
+(`.github/workflows/ios-build.yml`) on GitHub's `xcode-27` runner. It runs only by hand (Actions, iOS build, Run
+workflow), because macOS minutes cost about ten times Linux minutes from the shared Actions allowance (about $0.062 a
+minute; GitHub Free includes $12 a month across all Actions use, **verify** on the billing page).
+
+- **Upload unticked:** an unsigned compile check. Needs no secrets.
+- **Upload ticked:** archives with Xcode's automatic signing, through an App Store Connect API key, and uploads the
+  build for internal TestFlight testers only. The build number is the workflow's run number.
+
+### One-time owner setup for TestFlight
+
+1. Apple Developer Program membership (owner).
+2. Confirm the bundle ID `com.parenthesisfamily.app`, register it under Identifiers, and create the app record in App
+   Store Connect with it. The ID can't change after the first upload.
+3. App Store Connect, Users and Access, Integrations: create a **Team** API key whose role can manage signing (Admin
+   for cloud-managed certificates, **verify**). Download the `.p8` file once.
+4. GitHub, Settings, Environments: create `testflight` with **Required reviewers: esaldivar**, then add:
+   - variable `APPLE_TEAM_ID` (Membership details),
+   - secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_KEY` (the whole `.p8`
+     text).
+5. After the first upload, answer export compliance in App Store Connect, and add yourself as an internal tester.
+
+## Build on a Mac (optional)
 
 Needs a Mac with Xcode 27 or later, Node 24, and an Apple Developer team for signing.
 

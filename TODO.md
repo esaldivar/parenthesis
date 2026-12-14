@@ -867,8 +867,12 @@ store on December 14, 2026.
 - [ ] Owner: confirm the bundle ID `com.parenthesisfamily.app` before it's registered with Apple (it can't be changed
   after a TestFlight upload).
 - [ ] App icon and splash are Capacitor's placeholders; replace them only with approved brand exports (no logo changes).
-- [ ] Owner: choose how the iOS app is built and signed (Capacitor 9 needs Xcode 27; the project's Intel Mac on macOS 13
-  can't run it).
+- [x] Owner: choose how the iOS app is built and signed. Decided December 14, 2026: GitHub Actions on the `xcode-27`
+  runner, run by hand (`.github/workflows/ios-build.yml`).
+- [ ] Owner, TestFlight setup: Apple Developer Program, bundle ID and app record, App Store Connect API key, the
+  `testflight` environment with required reviewer, secrets and `APPLE_TEAM_ID` (runbook
+  `docs/runbooks/native-ios-proof-of-concept.md`).
+- [ ] Run the iOS build workflow's unsigned compile once and fix anything it finds.
 - [ ] Deferred (owner decision, December 14, 2026): real server-side sign-out revocation for web and app. Today sign-out
   deletes the cookie, and a copied cookie stays valid until it expires or the security stamp changes.
 - [x] Fix the stale comment on `POST /api/auth/logout` (it said sign-out returns to the picker; #854 changed that;
