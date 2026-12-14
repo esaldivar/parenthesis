@@ -47,6 +47,7 @@ public static class IdentityModule
             .AddSignInManager()
             .AddDefaultTokenProviders();
         services.AddScoped<AccountEmails>();
+        services.AddScoped<TermsAcceptances>();
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<IAccountRemoval, AccountRemoval>();
         services.AddScoped<IParentSessions, ParentSessions>();

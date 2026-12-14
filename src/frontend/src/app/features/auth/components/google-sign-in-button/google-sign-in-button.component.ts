@@ -1,14 +1,17 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Api } from '../../../../core/api/api';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { TranslatePipe, translate } from '../../../../core/i18n/translations';
 import { OPEN_EXTERNAL } from '../../../../core/navigation/open-external';
+import type { TermsAgreement } from '../../../../shared/components/terms-agreement/terms-agreement';
 
 /**
  * "Continue with Google" beside email and password (#642), on the sign-in and registration pages. Shown only when the
  * server has sign-in with Google set up; otherwise nothing is rendered. New and existing parents use the same button:
  * the server decides whether that signs them in, starts a new account, or asks them to prove an existing one first.
+ * On the sign-up page the Terms of Service agreement (#878) must be ticked first, and its version goes with the start.
+ * From the sign-in page there's no box: a new Google account is asked to agree on the way back (#878).
  */
 @Component({
   selector: 'app-google-sign-in-button',
@@ -85,6 +88,8 @@ export class GoogleSignInButton implements OnInit {
   protected readonly available = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** The sign-up page's Terms of Service agreement (#878). Without one (the sign-in page), nothing is agreed here. */
+  readonly terms = input<TermsAgreement | null>(null);
 
   ngOnInit(): void {
     // Unknown or unreachable means not offered: email and password still work.
@@ -98,7 +103,13 @@ export class GoogleSignInButton implements OnInit {
     this.busy.set(true);
     this.error.set(null);
     try {
-      const { url } = await this.api.googleStart('SignIn', this.locale.locale());
+      const terms = this.terms();
+      const termsVersion = terms ? await terms.confirm() : null;
+      if (terms && !termsVersion) {
+        this.busy.set(false);
+        return;
+      }
+      const { url } = await this.api.googleStart('SignIn', this.locale.locale(), termsVersion);
       this.openExternal(url);
     } catch {
       this.error.set(translate('google.signIn.startError', this.locale.locale()));

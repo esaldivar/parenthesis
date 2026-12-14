@@ -2,6 +2,7 @@ using System.Net.Mail;
 using System.Security.Claims;
 using CoParent.Modules.Identity.Contracts;
 using CoParent.Modules.Identity.Domain;
+using CoParent.Modules.Identity.Infrastructure;
 using CoParent.SharedKernel.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -12,7 +13,12 @@ using Microsoft.Extensions.Options;
 
 namespace CoParent.Modules.Identity.Endpoints;
 
-internal sealed record RegisterRequest(string? Email, string? Password, string? DisplayName, string? Language = null);
+/// <param name="Email">The new account's email.</param>
+/// <param name="Password">The new account's password.</param>
+/// <param name="DisplayName">The name shown to the family.</param>
+/// <param name="Language">The language chosen on the page, saved to the account.</param>
+/// <param name="TermsVersion">The Terms of Service version the person agreed to (#878); sent only when they ticked the box.</param>
+internal sealed record RegisterRequest(string? Email, string? Password, string? DisplayName, string? Language = null, string? TermsVersion = null);
 
 internal sealed record LoginRequest(string? Email, string? Password);
 
@@ -38,6 +44,7 @@ internal static class AuthEndpoints
         var anonymous = api.MapGroup("/auth").WithTags("Auth").AllowAnonymous().RequireRateLimiting(RateLimitPolicy);
         anonymous.MapPost("/register", RegisterAsync);
         anonymous.MapPost("/login", LoginAsync);
+        anonymous.MapGet("/terms", TermsAgreement.Current);
         AccountRecoveryEndpoints.Map(anonymous);
         GoogleSignInEndpoints.Map(anonymous, api);
 
@@ -47,10 +54,15 @@ internal static class AuthEndpoints
         api.MapPut("/me/walkthrough", SetWalkthroughAsync).WithTags("Me");
     }
 
+    /// <summary>
+    /// Email and password sign-up. The person must agree to the current Terms of Service (#878): the account and its
+    /// acceptance are saved together or not at all.
+    /// </summary>
     private static async Task<Results<Accepted, ValidationProblem, ProblemHttpResult>> RegisterAsync(
         RegisterRequest request,
         UserManager<AppUser> users,
         AccountEmails emails,
+        TermsAcceptances terms,
         IOptions<SignUpOptions> signUp,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -59,6 +71,16 @@ internal static class AuthEndpoints
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
+        }
+
+        if (string.IsNullOrWhiteSpace(request.TermsVersion))
+        {
+            return TermsAgreement.Missing();
+        }
+
+        if (!TermsOfService.IsCurrent(request.TermsVersion))
+        {
+            return TermsAgreement.Changed();
         }
 
         var email = request.Email!.Trim();
@@ -79,7 +101,24 @@ internal static class AuthEndpoints
             CreatedAt = clock.GetUtcNow(),
         };
 
-        var result = await users.CreateAsync(user, request.Password!);
+        IdentityResult result;
+        try
+        {
+            result = await terms.CreateAccountAsync(TermsOfService.CurrentVersion, async () =>
+            {
+                var created = await users.CreateAsync(user, request.Password!);
+                return (created.Succeeded ? user : null, created);
+            }, cancellationToken);
+        }
+        catch (TermsAcceptanceFailedException)
+        {
+            return TermsAgreement.NotSaved();
+        }
+        catch (AccountAlreadyExistsException)
+        {
+            // A concurrent sign-up for the same email committed first: answer exactly as for any duplicate below.
+            result = IdentityResult.Failed(new IdentityErrorDescriber().DuplicateEmail(email));
+        }
 
         // A duplicate email is reported exactly like success, so the endpoint can't be used to find accounts.
         var remaining = result.Errors.Where(e => e.Code is not (nameof(IdentityErrorDescriber.DuplicateEmail)

@@ -26,6 +26,16 @@ internal sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbC
         builder.Entity<IdentityUserClaim<Guid>>().ToTable("user_claims");
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("user_logins");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("user_tokens");
+
+        // Terms of Service acceptance (#878): one record per account and version; deleted with the account.
+        builder.Entity<TermsAcceptance>(acceptance =>
+        {
+            acceptance.ToTable("terms_acceptances");
+            acceptance.HasKey(a => a.Id);
+            acceptance.Property(a => a.TermsVersion).HasMaxLength(TermsAcceptance.VersionMaxLength);
+            acceptance.HasIndex(a => new { a.UserId, a.TermsVersion }).IsUnique();
+            acceptance.HasOne<AppUser>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }
 

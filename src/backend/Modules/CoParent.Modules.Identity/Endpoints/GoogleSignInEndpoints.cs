@@ -44,9 +44,18 @@ internal enum GoogleOutcome
 
     /// <summary>Google is now linked to the account.</summary>
     Linked,
+
+    /// <summary>
+    /// A new account would be made, but the person hasn't agreed to the current Terms of Service (#878): they must agree
+    /// first. Nothing is made yet.
+    /// </summary>
+    TermsRequired,
 }
 
-internal sealed record GoogleStartRequest(GoogleIntent? Intent, string? Language = null);
+/// <param name="Intent">Signing in (or up), or linking Google to the signed-in account.</param>
+/// <param name="Language">The language chosen on the page, saved to a new account.</param>
+/// <param name="TermsVersion">The Terms of Service version agreed to on the sign-up page (#878), if the box was ticked.</param>
+internal sealed record GoogleStartRequest(GoogleIntent? Intent, string? Language = null, string? TermsVersion = null);
 
 internal sealed record GoogleStartView(Uri Url);
 
@@ -56,13 +65,17 @@ internal sealed record GoogleLinkPasswordRequest(string? LinkToken, string? Pass
 
 internal sealed record GoogleLinkTokenRequest(string? LinkToken);
 
+internal sealed record GoogleAcceptTermsRequest(string? LinkToken, string? TermsVersion);
+
 internal sealed record GoogleEmailLinkRequest(string? Token);
 
 /// <param name="Outcome">How the sign-in ended.</param>
 /// <param name="Email">The Google account's email, shown so the person knows which account they're linking.</param>
 /// <param name="LinkToken">Carries the pending link to the next step; encrypted and short-lived.</param>
 /// <param name="HasPassword">Whether the existing account has a password to prove it with (otherwise only the email link).</param>
-internal sealed record GoogleSignInView(GoogleOutcome Outcome, string? Email = null, string? LinkToken = null, bool? HasPassword = null);
+/// <param name="TermsChanged">With <see cref="GoogleOutcome.TermsRequired"/>: the person agreed to an older version.</param>
+internal sealed record GoogleSignInView(
+    GoogleOutcome Outcome, string? Email = null, string? LinkToken = null, bool? HasPassword = null, bool? TermsChanged = null);
 
 /// <param name="Available">False when sign-in with Google isn't set up on this server.</param>
 /// <param name="Linked">Whether Google is linked as a way to sign in to this account.</param>
@@ -94,6 +107,7 @@ internal static class GoogleSignInEndpoints
     private const string StatePurpose = "CoParent.Identity.GoogleSignIn.State.v1";
     private const string LinkPurpose = "CoParent.Identity.GoogleSignIn.Link.v1";
     private const string EmailLinkPurpose = "CoParent.Identity.GoogleSignIn.EmailLink.v1";
+    private const string SignUpPurpose = "CoParent.Identity.GoogleSignIn.SignUp.v1";
     private const string EmailTokenPurpose = "LinkGoogle";
     private const int MaxInputLength = 4096;
 
@@ -103,6 +117,7 @@ internal static class GoogleSignInEndpoints
         google.MapGet("/available", (IOptions<GoogleSignInOptions> options) => TypedResults.Ok(new GoogleAvailability(options.Value.IsOn)));
         google.MapPost("/start", Start);
         google.MapPost("/complete", CompleteAsync);
+        google.MapPost("/accept-terms", AcceptTermsAsync);
         google.MapPost("/link/password", LinkWithPasswordAsync);
         google.MapPost("/link/email", LinkWithEmailAsync);
         google.MapPost("/link/confirm", ConfirmLinkAsync);
@@ -148,7 +163,11 @@ internal static class GoogleSignInEndpoints
         var nonce = Random();
         var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
         var language = UserLanguage.IsSupported(request?.Language) ? request!.Language : null;
-        var state = Protect(protection, StatePurpose, new SignInState(intent, userId, verifier, nonce, Hash(binding), language), FlowLifetime);
+        // Only a short version label; it's checked against the current version when Google sends the person back.
+        var terms = intent == GoogleIntent.SignIn && Bounded(request?.TermsVersion) && request!.TermsVersion!.Length <= TermsAcceptance.VersionMaxLength
+            ? request.TermsVersion
+            : null;
+        var state = Protect(protection, StatePurpose, new SignInState(intent, userId, verifier, nonce, Hash(binding), language, terms), FlowLifetime);
         http.Response.Cookies.Append(BindingCookie, binding, new CookieOptions
         {
             HttpOnly = true,
@@ -175,6 +194,7 @@ internal static class GoogleSignInEndpoints
         GoogleSignInClient google,
         IDataProtectionProvider protection,
         PublicUrls urls,
+        TermsAcceptances terms,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -263,36 +283,143 @@ internal static class GoogleSignInEndpoints
                 statusCode: StatusCodes.Status403Forbidden);
         }
 
+        var signUpRequest = new PendingGoogleSignUp(identity.Subject, identity.Email, DisplayName(identity), state.Binding, state.Language);
+        if (!TermsOfService.IsCurrent(state.TermsVersion))
+        {
+            // Not agreed on the sign-up page (or "Continue with Google" on the sign-in page), or the terms changed since:
+            // the person must agree to the current version before an account is made (#878).
+            return TypedResults.Ok(new GoogleSignInView(
+                GoogleOutcome.TermsRequired, identity.Email, Protect(protection, SignUpPurpose, signUpRequest, FlowLifetime),
+                TermsChanged: state.TermsVersion is not null));
+        }
+
+        return (await CreateAccountAsync(http, signUpRequest, users, signIn, devices, terms, clock, cancellationToken)).Result switch
+        {
+            Ok<GoogleSignInView> ok => ok,
+            ValidationProblem invalid => invalid,
+            ProblemHttpResult problem => problem,
+            var other => throw new InvalidOperationException($"Unexpected result {other.GetType().Name}."),
+        };
+    }
+
+    /// <summary>
+    /// "I agree" after <see cref="GoogleOutcome.TermsRequired"/> (#878): makes the account with its acceptance and signs
+    /// in. Retrying after the account was made just signs in to it, with no second account or acceptance record.
+    /// </summary>
+    private static async Task<Results<Ok<GoogleSignInView>, ValidationProblem, ProblemHttpResult>> AcceptTermsAsync(
+        GoogleAcceptTermsRequest request,
+        HttpContext http,
+        UserManager<AppUser> users,
+        SignInManager<AppUser> signIn,
+        ISharedDeviceSessions devices,
+        IOptions<SignUpOptions> signUp,
+        IDataProtectionProvider protection,
+        TermsAcceptances terms,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (!Bounded(request.LinkToken) || Unprotect<PendingGoogleSignUp>(protection, SignUpPurpose, request.LinkToken!) is not { } pending
+            || !BoundToThisBrowser(http, pending.Binding))
+        {
+            return ExpiredLink();
+        }
+
+        if (string.IsNullOrWhiteSpace(request.TermsVersion))
+        {
+            return TermsAgreement.Missing();
+        }
+
+        if (!TermsOfService.IsCurrent(request.TermsVersion))
+        {
+            return TermsAgreement.Changed();
+        }
+
+        if (await users.FindByLoginAsync(Provider, pending.Subject) is { } linked)
+        {
+            // A retry after the account was made (or another tab made it): sign in to it, as Google sign-in would.
+            return await SignInLinkedAsync(http, linked, pending.Email, signIn, users, devices, cancellationToken);
+        }
+
+        if (await users.FindByEmailAsync(pending.Email) is not null || !signUp.Value.Allows(pending.Email))
+        {
+            // Someone registered this email in the meantime, or sign-up closed: start again so the usual checks apply.
+            return ExpiredLink();
+        }
+
+        return await CreateAccountAsync(http, pending, users, signIn, devices, terms, clock, cancellationToken);
+    }
+
+    /// <summary>
+    /// Makes a parent account from a verified Google email, linked to that Google account, together with its acceptance of
+    /// the current Terms of Service (#878): all three are saved in one transaction, or none is. Then signs in.
+    /// </summary>
+    private static async Task<Results<Ok<GoogleSignInView>, ValidationProblem, ProblemHttpResult>> CreateAccountAsync(
+        HttpContext http,
+        PendingGoogleSignUp pending,
+        UserManager<AppUser> users,
+        SignInManager<AppUser> signIn,
+        ISharedDeviceSessions devices,
+        TermsAcceptances terms,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
         var user = new AppUser
         {
-            UserName = identity.Email,
-            Email = identity.Email,
+            UserName = pending.Email,
+            Email = pending.Email,
             // Google verified the address, so there's nothing to confirm.
             EmailConfirmed = true,
-            DisplayName = DisplayName(identity),
+            DisplayName = pending.DisplayName,
             CreatedAt = clock.GetUtcNow(),
         };
-        var created = await users.CreateAsync(user);
-        if (!created.Succeeded)
+
+        Results<Ok<GoogleSignInView>, ValidationProblem, ProblemHttpResult>? refused;
+        try
         {
-            return TypedResults.ValidationProblem(AuthEndpoints.ToValidationErrors(created.Errors));
+            refused = await terms.CreateAccountAsync<Results<Ok<GoogleSignInView>, ValidationProblem, ProblemHttpResult>?>(
+                TermsOfService.CurrentVersion,
+                async () =>
+                {
+                    var created = await users.CreateAsync(user);
+                    if (!created.Succeeded)
+                    {
+                        return (null, TypedResults.ValidationProblem(AuthEndpoints.ToValidationErrors(created.Errors)));
+                    }
+
+                    // Another request may have linked this Google account first: then nothing here is kept.
+                    var login = await users.AddLoginAsync(user, new UserLoginInfo(Provider, pending.Subject, pending.Email));
+                    return login.Succeeded ? (user, null) : (null, AlreadyUsed());
+                },
+                cancellationToken);
+        }
+        catch (TermsAcceptanceFailedException)
+        {
+            return TermsAgreement.NotSaved();
+        }
+        catch (AccountAlreadyExistsException)
+        {
+            // A concurrent request (another tab, a double submit) made the account or linked this Google account first.
+            // Nothing from this attempt was kept: sign in to the account that won, or refuse as the earlier checks would.
+            if (await users.FindByLoginAsync(Provider, pending.Subject) is { } winner)
+            {
+                return await SignInLinkedAsync(http, winner, pending.Email, signIn, users, devices, cancellationToken);
+            }
+
+            return await users.FindByEmailAsync(pending.Email) is not null ? ExpiredLink() : AlreadyUsed();
         }
 
-        var login = await users.AddLoginAsync(user, new UserLoginInfo(Provider, identity.Subject, identity.Email));
-        if (!login.Succeeded)
+        if (refused is { } result)
         {
-            // Another request linked this Google account first: don't leave an account nobody can sign in to.
-            await users.DeleteAsync(user);
-            return AlreadyUsed();
+            return result;
         }
 
-        if (state.Language is { } language)
+        if (pending.Language is { } language)
         {
             await UserLanguage.SetAsync(users, user, language);
         }
 
         await SignInAsync(http, user, signIn, devices, cancellationToken);
-        return TypedResults.Ok(new GoogleSignInView(GoogleOutcome.Created, identity.Email));
+        return TypedResults.Ok(new GoogleSignInView(GoogleOutcome.Created, pending.Email));
     }
 
     /// <summary>Proves the existing account with its password. Nothing is linked yet: "Link Google" comes next.</summary>
@@ -519,6 +646,25 @@ internal static class GoogleSignInEndpoints
         (await users.GetLoginsAsync(user)).FirstOrDefault(l => l.LoginProvider == Provider);
 
     /// <summary>Signs in exactly as a password sign-in does, including the binding to this parent's shared device (#153).</summary>
+    /// <summary>Signs in to the parent account already linked to this Google account, unless it can't sign in.</summary>
+    private static async Task<Results<Ok<GoogleSignInView>, ValidationProblem, ProblemHttpResult>> SignInLinkedAsync(
+        HttpContext http,
+        AppUser linked,
+        string email,
+        SignInManager<AppUser> signIn,
+        UserManager<AppUser> users,
+        ISharedDeviceSessions devices,
+        CancellationToken cancellationToken)
+    {
+        if (linked.UserType != UserType.Adult || await users.IsLockedOutAsync(linked))
+        {
+            return CantSignIn();
+        }
+
+        await SignInAsync(http, linked, signIn, devices, cancellationToken);
+        return TypedResults.Ok(new GoogleSignInView(GoogleOutcome.SignedIn, email));
+    }
+
     private static async Task SignInAsync(
         HttpContext http, AppUser user, SignInManager<AppUser> signIn, ISharedDeviceSessions devices, CancellationToken cancellationToken)
     {
@@ -602,7 +748,11 @@ internal static class GoogleSignInEndpoints
         detail: "Try again later, or sign in with your email and password.",
         statusCode: StatusCodes.Status403Forbidden);
 
-    private sealed record SignInState(GoogleIntent Intent, Guid? UserId, string Verifier, string Nonce, string Binding, string? Language);
+    private sealed record SignInState(
+        GoogleIntent Intent, Guid? UserId, string Verifier, string Nonce, string Binding, string? Language, string? TermsVersion = null);
+
+    /// <summary>A verified Google identity waiting for the person to agree to the Terms of Service before an account is made.</summary>
+    private sealed record PendingGoogleSignUp(string Subject, string Email, string DisplayName, string Binding, string? Language);
 
     private sealed record PendingGoogleLink(Guid UserId, string Subject, string Email, string Binding, bool Proven);
 
