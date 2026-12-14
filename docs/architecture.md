@@ -41,6 +41,9 @@ flowchart LR
 
 - **One origin.** The API container serves the Angular build, so cookies stay HttpOnly and `SameSite=Strict`
   without CORS ([ADR-0004](adr/0004-cookie-authentication.md)).
+- **Native apps (proposed).** The planned Capacitor apps keep the same cookie session and antiforgery, sent through
+  native HTTP and the native cookie store, so server-side authorization is unchanged
+  ([ADR-0011](adr/0011-native-app-authentication.md), proof of concept pending).
 - **Authorization happens on the server.** Every family route resolves the caller's membership before a module
   runs; hiding something in the UI is never the boundary ([ADR-0002](adr/0002-tenant-isolation.md)).
 - **Secrets** reach the container app as Key Vault references through its managed identity
