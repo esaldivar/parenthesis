@@ -114,6 +114,11 @@ internal static class AuthEndpoints
         {
             return TermsAgreement.NotSaved();
         }
+        catch (AccountAlreadyExistsException)
+        {
+            // A concurrent sign-up for the same email committed first: answer exactly as for any duplicate below.
+            result = IdentityResult.Failed(new IdentityErrorDescriber().DuplicateEmail(email));
+        }
 
         // A duplicate email is reported exactly like success, so the endpoint can't be used to find accounts.
         var remaining = result.Errors.Where(e => e.Code is not (nameof(IdentityErrorDescriber.DuplicateEmail)

@@ -337,13 +337,7 @@ internal static class GoogleSignInEndpoints
         if (await users.FindByLoginAsync(Provider, pending.Subject) is { } linked)
         {
             // A retry after the account was made (or another tab made it): sign in to it, as Google sign-in would.
-            if (linked.UserType != UserType.Adult || await users.IsLockedOutAsync(linked))
-            {
-                return CantSignIn();
-            }
-
-            await SignInAsync(http, linked, signIn, devices, cancellationToken);
-            return TypedResults.Ok(new GoogleSignInView(GoogleOutcome.SignedIn, pending.Email));
+            return await SignInLinkedAsync(http, linked, pending.Email, signIn, users, devices, cancellationToken);
         }
 
         if (await users.FindByEmailAsync(pending.Email) is not null || !signUp.Value.Allows(pending.Email))
@@ -401,6 +395,17 @@ internal static class GoogleSignInEndpoints
         catch (TermsAcceptanceFailedException)
         {
             return TermsAgreement.NotSaved();
+        }
+        catch (AccountAlreadyExistsException)
+        {
+            // A concurrent request (another tab, a double submit) made the account or linked this Google account first.
+            // Nothing from this attempt was kept: sign in to the account that won, or refuse as the earlier checks would.
+            if (await users.FindByLoginAsync(Provider, pending.Subject) is { } winner)
+            {
+                return await SignInLinkedAsync(http, winner, pending.Email, signIn, users, devices, cancellationToken);
+            }
+
+            return await users.FindByEmailAsync(pending.Email) is not null ? ExpiredLink() : AlreadyUsed();
         }
 
         if (refused is { } result)
@@ -641,6 +646,25 @@ internal static class GoogleSignInEndpoints
         (await users.GetLoginsAsync(user)).FirstOrDefault(l => l.LoginProvider == Provider);
 
     /// <summary>Signs in exactly as a password sign-in does, including the binding to this parent's shared device (#153).</summary>
+    /// <summary>Signs in to the parent account already linked to this Google account, unless it can't sign in.</summary>
+    private static async Task<Results<Ok<GoogleSignInView>, ValidationProblem, ProblemHttpResult>> SignInLinkedAsync(
+        HttpContext http,
+        AppUser linked,
+        string email,
+        SignInManager<AppUser> signIn,
+        UserManager<AppUser> users,
+        ISharedDeviceSessions devices,
+        CancellationToken cancellationToken)
+    {
+        if (linked.UserType != UserType.Adult || await users.IsLockedOutAsync(linked))
+        {
+            return CantSignIn();
+        }
+
+        await SignInAsync(http, linked, signIn, devices, cancellationToken);
+        return TypedResults.Ok(new GoogleSignInView(GoogleOutcome.SignedIn, email));
+    }
+
     private static async Task SignInAsync(
         HttpContext http, AppUser user, SignInManager<AppUser> signIn, ISharedDeviceSessions devices, CancellationToken cancellationToken)
     {
