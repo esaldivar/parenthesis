@@ -113,6 +113,23 @@ public sealed class TermsAcceptanceTests(ApiFactory api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Concurrent_sign_ups_for_one_email_make_one_account_and_answer_alike()
+    {
+        var email = ApiSession.NewEmail();
+
+        HttpResponseMessage[] responses;
+        await using (await SlowAccountCreation.StartAsync(api))
+        {
+            // Both pass Identity's duplicate checks; the database's unique constraint refuses the second insert.
+            responses = await Task.WhenAll(_session.RegisterAsync(email), _session.RegisterAsync(email));
+        }
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.Accepted, response.StatusCode));
+        Assert.Equal(1L, await AccountsAsync(email));
+        Assert.Equal(1L, await AcceptancesAsync(email));
+    }
+
+    [Fact]
     public async Task An_account_with_no_acceptance_record_still_signs_in()
     {
         var email = ApiSession.NewEmail();

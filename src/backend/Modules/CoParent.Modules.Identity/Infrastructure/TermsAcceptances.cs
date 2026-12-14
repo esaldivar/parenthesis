@@ -17,6 +17,10 @@ internal sealed class TermsAcceptances(IdentityModuleDbContext db, IUnitOfWork u
     /// its result returned.
     /// </summary>
     /// <exception cref="TermsAcceptanceFailedException">The acceptance couldn't be saved; nothing was kept.</exception>
+    /// <exception cref="AccountAlreadyExistsException">
+    /// A concurrent request saved the same user name, email or external login first (a unique constraint refused this
+    /// one); nothing was kept, and the caller can look up the account that won.
+    /// </exception>
     public async Task<T> CreateAccountAsync<T>(string version, Func<Task<(AppUser? User, T Result)>> create, CancellationToken cancellationToken)
     {
         T result = default!;
@@ -24,7 +28,16 @@ internal sealed class TermsAcceptances(IdentityModuleDbContext db, IUnitOfWork u
         {
             await unitOfWork.ExecuteAsync(async ct =>
             {
-                (var user, result) = await create();
+                AppUser? user;
+                try
+                {
+                    (user, result) = await create();
+                }
+                catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+                {
+                    throw new AccountAlreadyExistsException(exception);
+                }
+
                 if (user is null)
                 {
                     throw new Declined();
@@ -41,11 +54,11 @@ internal sealed class TermsAcceptances(IdentityModuleDbContext db, IUnitOfWork u
                 }
             }, cancellationToken);
         }
-        catch (Exception exception) when (exception is Declined or TermsAcceptanceFailedException)
+        catch (Exception exception) when (exception is Declined or TermsAcceptanceFailedException or AccountAlreadyExistsException)
         {
             // Rolled back: forget what this context tracked, so nothing from the attempt is saved later in the request.
             db.ChangeTracker.Clear();
-            if (exception is TermsAcceptanceFailedException)
+            if (exception is not Declined)
             {
                 throw;
             }
@@ -59,9 +72,16 @@ internal sealed class TermsAcceptances(IdentityModuleDbContext db, IUnitOfWork u
         return result;
     }
 
+    /// <summary>PostgreSQL's unique_violation: Identity's own duplicate checks passed, but another request committed first.</summary>
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is System.Data.Common.DbException { SqlState: "23505" };
+
     /// <summary>Rolls the transaction back when the account wasn't made.</summary>
     private sealed class Declined : Exception;
 }
 
 internal sealed class TermsAcceptanceFailedException(Exception inner)
     : Exception("The Terms of Service acceptance could not be saved.", inner);
+
+internal sealed class AccountAlreadyExistsException(Exception inner)
+    : Exception("Another request created this account first.", inner);

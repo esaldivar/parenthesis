@@ -435,6 +435,41 @@ public sealed class GoogleSignInTests(ApiFactory api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Concurrent_agreements_make_one_Google_account_and_both_sign_in()
+    {
+        var google = new FakeGoogle();
+        using var host = Host(google);
+        using var browser = await ApiSession.StartAsync(host);
+        var email = ApiSession.NewEmail();
+        google.Next = new Identity("google-sub-terms-race", email);
+        var token = (await SignInAsync(browser, google, termsVersion: null)).GetProperty("linkToken").GetString();
+        var agree = new { linkToken = token, termsVersion = ApiSession.TermsVersion };
+
+        HttpResponseMessage[] responses;
+        await using (await SlowAccountCreation.StartAsync(api))
+        {
+            // A double tap or a second tab: both pass the lookups, and the unique constraint refuses the second account.
+            responses = await Task.WhenAll(
+                browser.PostAsync("/api/auth/google/accept-terms", agree), browser.PostAsync("/api/auth/google/accept-terms", agree));
+        }
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        var outcomes = new List<string?>();
+        foreach (var response in responses)
+        {
+            outcomes.Add((await JsonAsync(response)).GetProperty("outcome").GetString());
+        }
+
+        Assert.Equal(["Created", "SignedIn"], outcomes.Order());
+        Assert.Equal(1L, await AccountsWithEmailAsync(email));
+        Assert.Equal(1L, await api.QueryScalarAsync<long>(
+            "SELECT count(*) FROM identity.user_logins WHERE provider_key = @subject", ("subject", "google-sub-terms-race")));
+        Assert.Equal(1L, await api.QueryScalarAsync<long>(
+            "SELECT count(*) FROM identity.terms_acceptances a JOIN identity.users u ON u.id = a.user_id WHERE u.normalized_email = upper(@email)",
+            ("email", email)));
+    }
+
+    [Fact]
     public async Task Terms_that_changed_during_Google_sign_up_must_be_agreed_to_again()
     {
         var google = new FakeGoogle();
