@@ -872,7 +872,8 @@ store on December 14, 2026.
 - [ ] Owner, TestFlight setup: Apple Developer Program, bundle ID and app record, App Store Connect API key, the
   `testflight` environment with required reviewer, secrets and `APPLE_TEAM_ID` (runbook
   `docs/runbooks/native-ios-proof-of-concept.md`).
-- [ ] Run the iOS build workflow's unsigned compile once and fix anything it finds.
+- [x] Run the iOS build workflow's unsigned compile once: passed on GitHub's `xcode-27` runner in about 3 minutes
+  (December 14, 2026, PR into `release/0.5.0`).
 - [ ] Deferred (owner decision, December 14, 2026): real server-side sign-out revocation for web and app. Today sign-out
   deletes the cookie, and a copied cookie stays valid until it expires or the security stamp changes.
 - [x] Fix the stale comment on `POST /api/auth/logout` (it said sign-out returns to the picker; #854 changed that;
