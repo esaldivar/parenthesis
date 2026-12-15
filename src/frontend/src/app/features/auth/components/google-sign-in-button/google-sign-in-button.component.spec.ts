@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { OPEN_EXTERNAL } from '../../../../core/navigation/open-external';
+import { IS_NATIVE_APP } from '../../../../core/native/native-app';
 import { axeViolations } from '../../../../../testing/axe';
 import { GoogleSignInButton } from './google-sign-in-button.component';
 
@@ -22,6 +23,18 @@ describe('Continue with Google (#642)', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it('isn’t offered in the iOS and Android apps yet, and doesn’t ask the server (ADR-0011)', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: IS_NATIVE_APP, useValue: true }],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(GoogleSignInButton);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.expectNone('/api/auth/google/available');
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+  });
 
   it('isn’t offered when the server has no Google sign-in set up', async () => {
     const fixture = await render(false);

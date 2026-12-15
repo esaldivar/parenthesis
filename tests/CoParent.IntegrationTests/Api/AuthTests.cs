@@ -167,6 +167,29 @@ public sealed class AuthTests(ApiFactory api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Antiforgery_token_also_comes_as_a_header_that_works_without_reading_the_cookie()
+    {
+        // The iOS and Android apps keep cookies in the native store, where the web view can't read XSRF-TOKEN (ADR-0011).
+        var email = ApiSession.NewEmail();
+        await _session.RegisterConfirmedAsync(email);
+        Assert.Equal(HttpStatusCode.NoContent, (await _session.LoginAsync(email)).StatusCode);
+
+        var issued = await _session.Client.GetAsync("/api/antiforgery", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NoContent, issued.StatusCode);
+        var token = Assert.Single(issued.Headers.GetValues("X-XSRF-TOKEN"));
+        Assert.False(string.IsNullOrEmpty(token));
+
+        using var write = new HttpRequestMessage(HttpMethod.Put, "/api/me/language")
+        {
+            Content = JsonContent.Create(new { language = "es-419" }),
+        };
+        write.Headers.Add("X-XSRF-TOKEN", token);
+        var response = await _session.Client.SendAsync(write, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Login_is_rate_limited_per_client()
     {
         await using var limited = api.WithWebHostBuilder(b => b.UseSetting("Identity:AuthRateLimit:PermitLimit", "2"));

@@ -1,0 +1,10 @@
+{
+  "appId": "com.parenthesisfamily.app",
+  "appName": "Parenthesis",
+  "webDir": "dist/parenthesis/browser",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

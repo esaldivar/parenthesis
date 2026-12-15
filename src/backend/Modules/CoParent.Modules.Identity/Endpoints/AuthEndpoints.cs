@@ -182,8 +182,9 @@ internal static class AuthEndpoints
     }
 
     /// <summary>
-    /// Sign out. A shared family device stays shared, so the browser goes back to "Who's using Parenthesis?" (owner
-    /// decision, October 28, 2026). Stopping sharing is removing the device in Settings (#153).
+    /// Sign out. A shared family device stays shared (owner decision, October 28, 2026): the website then shows the home
+    /// page, which links to the picker (#854), and the iOS and Android apps show sign-in (ADR-0011). Stopping sharing is
+    /// removing the device in Settings (#153).
     /// </summary>
     private static async Task<NoContent> LogoutAsync(SignInManager<AppUser> signIn)
     {
