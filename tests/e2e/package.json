@@ -14,12 +14,12 @@
     "trace": "playwright show-trace"
   },
   "devDependencies": {
-    "@guidepup/guidepup": "^0.40.0",
-    "@guidepup/playwright": "^0.21.0",
-    "@playwright/test": "1.65.2",
-    "@types/node": "26.6.11",
+    "@guidepup/guidepup": "^0.41.1",
+    "@guidepup/playwright": "^0.22.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
     "axe-core": "4.14.1",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
